@@ -17,6 +17,9 @@
 }
 
 app.buccanet.com, buccanet.laboetie.io {
+	# The access log keeps each request's address and route for CrowdSec, with no room id, invite token or
+	# Referer: the relay learns no member list, so neither does its log (vps-automation, edge.caddy.tmpl).
+	import edge_watch_private
 	import edge_cloudflare_only
 	# The relay refuses bodies above 256 KB itself (an approval carries a Welcome).
 	import edge_body_limit 512KB
