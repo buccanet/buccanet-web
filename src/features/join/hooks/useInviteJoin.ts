@@ -11,7 +11,7 @@ export type JoinStage = 'preview' | 'waiting' | 'failed';
 const messageOf = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
 
 /** Reads an invite, asks to join on request, and opens the room once the device is in it. */
-export const useInviteJoin = (token: string) => {
+export const useInviteJoin = (invite: string) => {
   const navigate = useNavigate();
   const state = useBuccanet();
   const session = useSession();
@@ -24,11 +24,11 @@ export const useInviteJoin = (token: string) => {
   };
 
   useEffect(() => {
-    previewInvite(session, token).then(setPreview, (cause: unknown) => {
+    previewInvite(session, invite).then(setPreview, (cause: unknown) => {
       setStage('failed');
       setError(messageOf(cause));
     });
-  }, [session, token]);
+  }, [session, invite]);
 
   const joined = preview ? state.rooms.some((room) => room.roomId === preview.roomId) : false;
   useEffect(() => {
@@ -37,6 +37,6 @@ export const useInviteJoin = (token: string) => {
     }
   }, [joined, preview, navigate]);
 
-  const ask = () => requestJoin(session, token).then(() => setStage('waiting'), fail);
+  const ask = () => requestJoin(session, invite).then(() => setStage('waiting'), fail);
   return { preview, stage, error, ask, name: state.me?.name ?? '' };
 };
