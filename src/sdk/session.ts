@@ -7,7 +7,7 @@
 
 import init, { BuccanetClient } from './pkg/buccanet.js';
 import { archiveState, loadState, saveState } from './storage';
-import type { ChatMessage, ClientEvent, DeviceKind, PendingJoin, RoomInfo } from './types';
+import type { Activity, ChatMessage, ClientEvent, DeviceKind, PendingJoin, RoomInfo } from './types';
 
 export {
   agentJoinCommand, agentPrompt, agentSilent, agentWakes, checkSecret, inviteMessage,
@@ -21,6 +21,8 @@ export interface Snapshot {
   rooms: RoomInfo[];
   messages: Record<string, ChatMessage[]>;
   pending: PendingJoin[];
+  /** What the members of each room do now, by room then device. */
+  activity: Record<string, Record<string, Activity>>;
   live: boolean;
   notice: string | null;
   /** Why the stored device did not open, or why the relay forgot it. */
@@ -54,7 +56,7 @@ const relayUrl = (): string => window.location.origin;
 export class DeviceSession {
   private client: BuccanetClient | null = null;
   private snapshot: Snapshot = {
-    status: 'loading', me: null, rooms: [], messages: {}, pending: [], live: false, notice: null, failure: null,
+    status: 'loading', me: null, rooms: [], messages: {}, pending: [], activity: {}, live: false, notice: null, failure: null,
   };
   private readonly listeners = new Set<() => void>();
   private readonly eventListeners = new Set<EventListener>();
@@ -163,6 +165,14 @@ export class DeviceSession {
       case 'connection':
         this.publish({ live: event.live });
         return;
+      case 'activity':
+        this.publish({
+          activity: {
+            ...this.snapshot.activity,
+            [event.roomId]: { ...this.snapshot.activity[event.roomId], [event.activity.deviceId]: event.activity },
+          },
+        });
+        return;
       case 'error':
         console.warn('buccanet', event.message);
     }
@@ -190,7 +200,14 @@ export class DeviceSession {
     await this.refreshRooms();
     await Promise.all(this.snapshot.rooms.map((room) => this.refreshMessages(room.roomId)));
     await this.loadPending();
+    this.followVisibility(instance);
     void instance.run();
+  }
+
+  /** Away while the page is hidden; the rooms hear it with their next heartbeat. */
+  private followVisibility(instance: BuccanetClient): void {
+    instance.setAway(document.hidden);
+    document.addEventListener('visibilitychange', () => instance.setAway(document.hidden));
   }
 
   /**

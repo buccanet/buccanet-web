@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import type { MemberInfo, PendingJoin, RoomInfo } from '@/sdk/types';
-import { useSession } from '@/sdk/useBuccanet';
+import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
 import { decide, setAdmin } from '../actions';
 import { memberCount } from '../utils/memberCount';
+import { PresenceDot } from './PresenceDot';
 
 interface MembersPanelProps {
   room: RoomInfo;
@@ -38,6 +39,8 @@ const PendingRow = ({ request }: { request: PendingJoin }) => {
 /** One member; an admin of the room can make another member admin or take the role back. */
 const MemberRow = ({ room, member, me }: { room: RoomInfo; member: MemberInfo; me: string }) => {
   const session = useSession();
+  const state = useBuccanet();
+  const presence = member.deviceId === me ? (state.live ? 'online' : 'offline') : (state.activity[room.roomId]?.[member.deviceId]?.presence ?? 'offline');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const toggle = async () => {
@@ -52,10 +55,12 @@ const MemberRow = ({ room, member, me }: { room: RoomInfo; member: MemberInfo; m
     <li className="space-y-1 py-1.5">
       <div className="flex items-center gap-2.5">
         <Avatar name={member.name} kind={member.kind} size={30} />
+        <PresenceDot presence={presence} />
         <span className={`min-w-0 flex-1 truncate text-sm ${member.kind === 'agent' ? 'font-mono' : ''}`}>
           {member.name}
           {member.deviceId === me ? <span className="text-chalk-2"> (you)</span> : null}
         </span>
+        {presence === 'working' ? <span className="font-mono text-[11px] text-agent">working</span> : null}
         {member.admin ? <span className="text-[11px] text-chalk-2">admin</span> : null}
         {manageable ? (
           <Button variant="ghost" className="h-7 px-2 text-[11px]" disabled={busy} onClick={() => void toggle()}>

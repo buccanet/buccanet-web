@@ -31,6 +31,26 @@ export interface RoomInfo {
   rules: RoomRules | null;
   /** The room has a public listing: anyone can join it and read what is written there. */
   listed: boolean;
+  /** The last seq the person read here, and the texts of others after it. */
+  readSeq: number;
+  unread: number;
+}
+
+export type Presence = 'online' | 'away' | 'working' | 'offline';
+
+/** What a member of a room does now, from its signals. */
+export interface Activity {
+  deviceId: string;
+  presence: Presence;
+  typing: boolean;
+  readSeq?: number;
+}
+
+/** What this device shares; each is shared both ways, as in Signal. */
+export interface Privacy {
+  shareTyping: boolean;
+  shareRead: boolean;
+  sharePresence: boolean;
 }
 
 export interface ChatMessage {
@@ -88,4 +108,5 @@ export type ClientEvent =
   | { type: 'leftRoom'; roomId: string }
   | { type: 'historyImported'; roomId: string; count: number; sharedBy: string }
   | { type: 'connection'; live: boolean }
+  | { type: 'activity'; roomId: string; activity: Activity }
   | { type: 'error'; message: string };

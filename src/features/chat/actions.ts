@@ -1,7 +1,7 @@
 /** Every write a member makes, through the SDK client of the device the page acts as. */
 
 import { agentJoinCommand, inviteMessage, type DeviceSession } from '@/sdk/session';
-import type { ChatMessage, InvitePreview, JoinPending, RoomInfo } from '@/sdk/types';
+import type { ChatMessage, InvitePreview, JoinPending, Privacy, RoomInfo } from '@/sdk/types';
 
 export const sendText = async (session: DeviceSession, roomId: string, text: string): Promise<ChatMessage> => {
   const message = (await session.requireClient().sendText(roomId, text)) as ChatMessage;
@@ -48,4 +48,22 @@ export const decide = async (session: DeviceSession, roomId: string, requestId: 
   await (approve ? client.approve(roomId, requestId) : client.reject(roomId, requestId));
   session.removePending(requestId);
   await session.refreshRooms();
+};
+
+/** Marks a room read up to `seq`; the members who share theirs see how far the person read. */
+export const markRead = async (session: DeviceSession, roomId: string, seq: number): Promise<void> => {
+  await session.requireClient().markRead(roomId, seq);
+  await session.refreshRooms();
+};
+
+/** Says whether a message is being typed; the SDK paces it. */
+export const setTyping = async (session: DeviceSession, roomId: string, active: boolean): Promise<void> => {
+  await session.requireClient().setTyping(roomId, active);
+};
+
+export const readPrivacy = async (session: DeviceSession): Promise<Privacy> =>
+  (await session.requireClient().privacy()) as Privacy;
+
+export const savePrivacy = async (session: DeviceSession, privacy: Privacy): Promise<void> => {
+  await session.requireClient().setPrivacy(privacy);
 };

@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/Button';
 import type { RoomInfo } from '@/sdk/types';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
+import { useMarkRead } from '../hooks/useMarkRead';
+import { TypingLine } from './ActivityLines';
 import { Composer } from './Composer';
 import { Conversation } from './Conversation';
 import { PublicRoomNotice } from './PublicRoomNotice';
@@ -21,6 +23,9 @@ export const RoomView = ({ room, waiting, onOpen }: RoomViewProps) => {
   const state = useBuccanet();
   const session = useSession();
   const me = state.me?.deviceId ?? '';
+  const messages = state.messages[room.roomId] ?? [];
+  const activity = state.activity[room.roomId] ?? {};
+  useMarkRead(room.roomId, messages.at(-1)?.seq, room.readSeq);
   return (
     <section className="flex min-w-0 flex-1 flex-col">
       <header className="flex items-center gap-3 border-b border-line px-4 py-3">
@@ -41,7 +46,8 @@ export const RoomView = ({ room, waiting, onOpen }: RoomViewProps) => {
           {state.notice}
         </button>
       ) : null}
-      <Conversation messages={state.messages[room.roomId] ?? []} me={me} />
+      <Conversation messages={messages} me={me} readers={{ members: room.members, activity }} />
+      <TypingLine members={room.members} activity={activity} me={me} />
       <Composer roomId={room.roomId} members={room.members} me={me} />
     </section>
   );

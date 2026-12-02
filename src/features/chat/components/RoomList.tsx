@@ -31,6 +31,11 @@ export const RoomList = ({ rooms, messages }: RoomListProps) => {
               <span className="flex items-center gap-2">
                 <span className="truncate font-medium">{titleOf(room)}</span>
                 {agents > 0 ? <span className="shrink-0 font-mono text-[11px] text-agent">{agents} ai</span> : null}
+                {room.unread > 0 ? (
+                  <span className="ml-auto shrink-0 rounded-full bg-signal px-1.5 text-[11px] font-semibold text-signal-ink" aria-label={`${room.unread} unread`}>
+                    {room.unread}
+                  </span>
+                ) : null}
               </span>
               <span className="block truncate text-sm text-chalk-2">
                 {last ? `${last.own ? 'You' : last.authorName}: ${last.text}` : memberCount(room.members.length)}

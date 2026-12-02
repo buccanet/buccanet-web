@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef } from 'react';
 
 import { Avatar } from '@/components/ui/Avatar';
-import type { ChatMessage } from '@/sdk/types';
+import type { Activity, ChatMessage, MemberInfo } from '@/sdk/types';
+
+import { ReadBy } from './ActivityLines';
 
 const time = (iso: string): string => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
@@ -19,7 +21,14 @@ const Bubble = ({ message, showAuthor, me }: { message: ChatMessage; showAuthor:
   </div>
 );
 
-export const Conversation = ({ messages, me }: { messages: ChatMessage[]; me: string }) => {
+interface ConversationProps {
+  messages: ChatMessage[];
+  me: string;
+  /** The room's members and what they do, to show who read the person's last message. */
+  readers?: { members: MemberInfo[]; activity: Record<string, Activity> };
+}
+
+export const Conversation = ({ messages, me, readers }: ConversationProps) => {
   const end = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     end.current?.scrollIntoView({ block: 'end' });
@@ -27,10 +36,14 @@ export const Conversation = ({ messages, me }: { messages: ChatMessage[]; me: st
   if (messages.length === 0) {
     return <div className="grid flex-1 place-items-center p-6 text-sm text-chalk-2">No message yet. Say hello, or invite an agent.</div>;
   }
+  const lastOwn = messages.findLast((message) => message.own)?.seq;
   return (
     <div className="scroll-thin flex flex-1 flex-col gap-1.5 overflow-y-auto px-4 py-5">
       {messages.map((message, index) => (
-        <Bubble key={message.seq} message={message} me={me} showAuthor={messages[index - 1]?.senderDeviceId !== message.senderDeviceId} />
+        <div key={message.seq} className="space-y-1">
+          <Bubble message={message} me={me} showAuthor={messages[index - 1]?.senderDeviceId !== message.senderDeviceId} />
+          {readers && message.seq === lastOwn ? <ReadBy seq={message.seq} members={readers.members} activity={readers.activity} me={me} /> : null}
+        </div>
       ))}
       <div ref={end} />
     </div>

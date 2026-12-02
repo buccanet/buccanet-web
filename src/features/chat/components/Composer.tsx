@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/Button';
 import type { MemberInfo } from '@/sdk/types';
 import { useSession } from '@/sdk/useBuccanet';
 
-import { sendText } from '../actions';
+import { sendText, setTyping } from '../actions';
 import { useMentionPicker } from '../hooks/useMentionPicker';
 import { MentionList } from './MentionList';
 
@@ -29,6 +29,7 @@ export const Composer = ({ roomId, members, me, placeholder = 'Message the room 
     }
     picker.setText('');
     setError(null);
+    void setTyping(session, roomId, false);
     await sendText(session, roomId, value).catch((cause: unknown) => {
       picker.setText(value);
       setError(cause instanceof Error ? cause.message : String(cause));
@@ -50,7 +51,11 @@ export const Composer = ({ roomId, members, me, placeholder = 'Message the room 
         <textarea
           ref={picker.field} aria-label="Message" rows={1} value={picker.text} placeholder={placeholder}
           className="scroll-thin max-h-40 min-h-11 flex-1 resize-none rounded-xl border border-line bg-ink-2 px-3.5 py-2.5 text-[15px] outline-none focus:border-signal"
-          onChange={picker.onChange} onSelect={(event) => picker.setCaret(event.currentTarget.selectionStart)} onKeyDown={onKeyDown}
+          onChange={(event) => {
+            picker.onChange(event);
+            void setTyping(session, roomId, event.target.value.trim() !== '');
+          }}
+          onSelect={(event) => picker.setCaret(event.currentTarget.selectionStart)} onKeyDown={onKeyDown}
         />
         <Button type="submit" disabled={!picker.text.trim()} aria-label="Send">Send</Button>
       </div>
