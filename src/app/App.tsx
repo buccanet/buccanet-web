@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 
 import { Button } from '@/components/ui/Button';
 import { ChatPage } from '@/features/chat/pages/ChatPage';
+import { ContactPage } from '@/features/contacts/pages/ContactPage';
 import { JoinPage } from '@/features/join/pages/JoinPage';
 import { WelcomePage } from '@/features/onboarding/pages/WelcomePage';
 import { TryPage } from '@/features/try/pages/TryPage';
@@ -28,12 +29,14 @@ const Gate = () => {
   return (
     <Routes>
       <Route path="/join/:token" element={welcome ? <WelcomePage reason={forgotten ?? JOIN_REASON} /> : <JoinPage />} />
+      <Route path="/contact" element={welcome ? <WelcomePage reason={forgotten ?? CONTACT_REASON} /> : <ContactPage />} />
       <Route path="*" element={welcome ? <WelcomePage reason={forgotten} /> : <Chats />} />
     </Routes>
   );
 };
 
 const JOIN_REASON = 'Pick a name to join this room. Your keys are created in this browser.';
+const CONTACT_REASON = 'Pick a name to add this contact. Your keys are created in this browser.';
 
 /** The stored device did not open. It stays in this browser, and the person can try again. */
 const OpenFailed = ({ failure }: { failure: string | null }) => (

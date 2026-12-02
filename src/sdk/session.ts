@@ -7,7 +7,7 @@
 
 import init, { BuccanetClient } from './pkg/buccanet.js';
 import { archiveState, loadState, saveState } from './storage';
-import type { Activity, ChatMessage, ClientEvent, DeviceKind, PendingJoin, RoomInfo } from './types';
+import type { Activity, ChatMessage, ClientEvent, Contact, DeviceKind, PendingJoin, RoomInfo } from './types';
 
 export {
   agentJoinCommand, agentPrompt, agentSilent, agentWakes, checkSecret, inviteMessage,
@@ -23,6 +23,7 @@ export interface Snapshot {
   pending: PendingJoin[];
   /** What the members of each room do now, by room then device. */
   activity: Record<string, Record<string, Activity>>;
+  contacts: Contact[];
   live: boolean;
   notice: string | null;
   /** Why the stored device did not open, or why the relay forgot it. */
@@ -56,7 +57,7 @@ const relayUrl = (): string => window.location.origin;
 export class DeviceSession {
   private client: BuccanetClient | null = null;
   private snapshot: Snapshot = {
-    status: 'loading', me: null, rooms: [], messages: {}, pending: [], activity: {}, live: false, notice: null, failure: null,
+    status: 'loading', me: null, rooms: [], messages: {}, pending: [], activity: {}, contacts: [], live: false, notice: null, failure: null,
   };
   private readonly listeners = new Set<() => void>();
   private readonly eventListeners = new Set<EventListener>();
@@ -165,6 +166,9 @@ export class DeviceSession {
       case 'connection':
         this.publish({ live: event.live });
         return;
+      case 'contactsUpdated':
+        this.publish({ contacts: event.contacts });
+        return;
       case 'activity':
         this.publish({
           activity: {
@@ -200,6 +204,7 @@ export class DeviceSession {
     await this.refreshRooms();
     await Promise.all(this.snapshot.rooms.map((room) => this.refreshMessages(room.roomId)));
     await this.loadPending();
+    this.publish({ contacts: (await instance.contacts()) as Contact[] });
     this.followVisibility(instance);
     void instance.run();
   }

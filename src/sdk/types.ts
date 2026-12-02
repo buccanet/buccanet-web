@@ -13,6 +13,8 @@ export interface MemberInfo {
   name: string;
   kind: DeviceKind;
   admin: boolean;
+  /** The person this device belongs to, once its card is known. */
+  personId?: string | null;
 }
 
 /** What the room admins ask of every member, people and agents alike. */
@@ -34,6 +36,15 @@ export interface RoomInfo {
   /** The last seq the person read here, and the texts of others after it. */
   readSeq: number;
   unread: number;
+}
+
+/** A person chosen as a contact, with all its devices. */
+export interface Contact {
+  personId: string;
+  name: string;
+  kind: DeviceKind;
+  devices: string[];
+  blocked: boolean;
 }
 
 export type Presence = 'online' | 'away' | 'working' | 'offline';
@@ -109,4 +120,5 @@ export type ClientEvent =
   | { type: 'historyImported'; roomId: string; count: number; sharedBy: string }
   | { type: 'connection'; live: boolean }
   | { type: 'activity'; roomId: string; activity: Activity }
+  | { type: 'contactsUpdated'; contacts: Contact[] }
   | { type: 'error'; message: string };
