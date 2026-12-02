@@ -38,6 +38,8 @@ export interface RoomInfo {
   unread: number;
   /** The other person, when the room is a direct chat. */
   peer?: string | null;
+  /** The person's own devices room, kept out of the room list. */
+  devices?: boolean;
 }
 
 /** An invitation from a person who is not a contact, waiting for an answer. */
@@ -99,6 +101,15 @@ export interface PendingJoin {
   deviceId: string;
   name: string;
   kind: DeviceKind;
+  /** For a device asking to join the person's devices: the code its screen shows. */
+  code?: string | null;
+}
+
+/** A device of this person. */
+export interface DeviceInfo {
+  deviceId: string;
+  name: string;
+  thisDevice: boolean;
 }
 
 export interface InvitePreview {
@@ -135,4 +146,5 @@ export type ClientEvent =
   | { type: 'activity'; roomId: string; activity: Activity }
   | { type: 'contactsUpdated'; contacts: Contact[] }
   | { type: 'invited'; invitation: Invitation }
+  | { type: 'devicesUpdated'; devices: DeviceInfo[] }
   | { type: 'error'; message: string };

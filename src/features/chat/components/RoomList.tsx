@@ -11,7 +11,9 @@ interface RoomListProps {
 }
 
 
-export const RoomList = ({ rooms, messages }: RoomListProps) => {
+export const RoomList = ({ rooms: all, messages }: RoomListProps) => {
+  // The person's devices room is no conversation: the Devices dialog handles it.
+  const rooms = all.filter((room) => !room.devices);
   if (rooms.length === 0) {
     return <p className="p-5 text-sm text-chalk-2">No room yet. Create one, or open an invite link someone sent you.</p>;
   }

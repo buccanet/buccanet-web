@@ -7,7 +7,7 @@
 
 import init, { BuccanetClient } from './pkg/buccanet.js';
 import { archiveState, loadState, saveState } from './storage';
-import type { Activity, ChatMessage, ClientEvent, Contact, DeviceKind, Invitation, PendingJoin, RoomInfo } from './types';
+import type { Activity, ChatMessage, ClientEvent, Contact, DeviceInfo, DeviceKind, Invitation, PendingJoin, RoomInfo } from './types';
 
 export {
   agentJoinCommand, agentPrompt, agentSilent, agentWakes, checkSecret, inviteMessage,
@@ -26,6 +26,8 @@ export interface Snapshot {
   contacts: Contact[];
   /** Invitations from persons who are not contacts, waiting for an answer. */
   invitations: Invitation[];
+  /** This person's devices. */
+  devices: DeviceInfo[];
   live: boolean;
   notice: string | null;
   /** Why the stored device did not open, or why the relay forgot it. */
@@ -59,7 +61,7 @@ const relayUrl = (): string => window.location.origin;
 export class DeviceSession {
   private client: BuccanetClient | null = null;
   private snapshot: Snapshot = {
-    status: 'loading', me: null, rooms: [], messages: {}, pending: [], activity: {}, contacts: [], invitations: [], live: false, notice: null, failure: null,
+    status: 'loading', me: null, rooms: [], messages: {}, pending: [], activity: {}, contacts: [], invitations: [], devices: [], live: false, notice: null, failure: null,
   };
   private readonly listeners = new Set<() => void>();
   private readonly eventListeners = new Set<EventListener>();
@@ -176,6 +178,9 @@ export class DeviceSession {
       case 'contactsUpdated':
         this.publish({ contacts: event.contacts });
         return;
+      case 'devicesUpdated':
+        this.publish({ devices: event.devices });
+        return;
       case 'invited':
         void this.refreshInvitations();
         return;
@@ -216,6 +221,7 @@ export class DeviceSession {
     await this.loadPending();
     this.publish({ contacts: (await instance.contacts()) as Contact[] });
     await this.refreshInvitations();
+    this.publish({ devices: (await instance.devices()) as DeviceInfo[] });
     this.followVisibility(instance);
     void instance.run();
   }
