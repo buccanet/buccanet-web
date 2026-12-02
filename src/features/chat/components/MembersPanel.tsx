@@ -5,9 +5,8 @@ import { Button } from '@/components/ui/Button';
 import type { MemberInfo, PendingJoin, RoomInfo } from '@/sdk/types';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
-import { addContact } from '@/features/contacts/actions';
-
-import { decide, setAdmin } from '../actions';
+import { decide } from '../actions';
+import { useMemberActions } from '../hooks/useMemberActions';
 import { memberCount } from '../utils/memberCount';
 import { PresenceDot } from './PresenceDot';
 
@@ -38,23 +37,12 @@ const PendingRow = ({ request }: { request: PendingJoin }) => {
   );
 };
 
-/** One member; an admin of the room can make another member admin or take the role back. */
+/** One member: its presence, name and role, then what the person can do with it. */
 const MemberRow = ({ room, member, me }: { room: RoomInfo; member: MemberInfo; me: string }) => {
-  const session = useSession();
   const state = useBuccanet();
+  const actions = useMemberActions(room, member, me);
   const presence = member.deviceId === me ? (state.live ? 'online' : 'offline') : (state.activity[room.roomId]?.[member.deviceId]?.presence ?? 'offline');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const toggle = async () => {
-    setBusy(true);
-    setError(null);
-    await setAdmin(session, room.roomId, member.deviceId, !member.admin)
-      .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : String(cause)))
-      .finally(() => setBusy(false));
-  };
-  const manageable = room.admin && member.deviceId !== me;
-  const personId = member.personId;
-  const addable = personId && member.deviceId !== me && !state.contacts.some((contact) => contact.personId === personId);
+  const small = 'h-7 px-2 text-[11px]';
   return (
     <li className="space-y-1 py-1.5">
       <div className="flex items-center gap-2.5">
@@ -66,16 +54,19 @@ const MemberRow = ({ room, member, me }: { room: RoomInfo; member: MemberInfo; m
         </span>
         {presence === 'working' ? <span className="font-mono text-[11px] text-agent">working</span> : null}
         {member.admin ? <span className="text-[11px] text-chalk-2">admin</span> : null}
-        {addable ? (
-          <Button variant="ghost" className="h-7 px-2 text-[11px]" onClick={() => void addContact(session, personId)}>Add contact</Button>
-        ) : null}
-        {manageable ? (
-          <Button variant="ghost" className="h-7 px-2 text-[11px]" disabled={busy} onClick={() => void toggle()}>
-            {member.admin ? 'Remove admin' : 'Make admin'}
-          </Button>
-        ) : null}
       </div>
-      {error ? <p role="alert" className="text-xs text-danger">{error}</p> : null}
+      {actions.canMessage || actions.canAdd || actions.canManage ? (
+        <div className="flex flex-wrap gap-1 pl-[52px]">
+          {actions.canMessage ? <Button variant="ghost" className={small} disabled={actions.busy} onClick={() => void actions.message()}>Message</Button> : null}
+          {actions.canAdd ? <Button variant="ghost" className={small} disabled={actions.busy} onClick={() => void actions.add()}>Add contact</Button> : null}
+          {actions.canManage ? (
+            <Button variant="ghost" className={small} disabled={actions.busy} onClick={() => void actions.toggleAdmin()}>
+              {member.admin ? 'Remove admin' : 'Make admin'}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      {actions.error ? <p role="alert" className="text-xs text-danger">{actions.error}</p> : null}
     </li>
   );
 };

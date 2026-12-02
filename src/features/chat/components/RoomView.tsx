@@ -5,12 +5,13 @@ import type { RoomInfo } from '@/sdk/types';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
 import { useMarkRead } from '../hooks/useMarkRead';
+import { roomName } from '../utils/roomName';
 import { TypingLine } from './ActivityLines';
 import { Composer } from './Composer';
 import { Conversation } from './Conversation';
 import { PublicRoomNotice } from './PublicRoomNotice';
 
-export type RoomDialog = 'people' | 'rules' | 'invite';
+export type RoomDialog = 'people' | 'rules' | 'invite' | 'add';
 
 interface RoomViewProps {
   room: RoomInfo;
@@ -31,13 +32,14 @@ export const RoomView = ({ room, waiting, onOpen }: RoomViewProps) => {
       <header className="flex items-center gap-3 border-b border-line px-4 py-3">
         <Link to="/" className="text-chalk-2 md:hidden" aria-label="Back to rooms">‹</Link>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-semibold">{room.title ?? 'Untitled room'}</h1>
+          <h1 className="truncate font-semibold">{roomName(room)}</h1>
           <p className="truncate text-xs text-chalk-2">{room.members.map((member) => member.name).join(', ')}</p>
         </div>
         <Button variant="outline" className="h-9 lg:hidden" onClick={() => onOpen('people')}>
           People{waiting > 0 ? ` · ${waiting}` : ''}
         </Button>
         <Button variant="outline" className="h-9" onClick={() => onOpen('rules')}>Rules</Button>
+        <Button variant="outline" className="h-9" onClick={() => onOpen('add')}>Add people</Button>
         <Button variant="outline" className="h-9" onClick={() => onOpen('invite')}>Invite</Button>
       </header>
       {room.listed ? <PublicRoomNotice /> : null}

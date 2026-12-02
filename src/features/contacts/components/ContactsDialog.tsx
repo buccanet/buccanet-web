@@ -6,7 +6,9 @@ import { Modal } from '@/components/ui/Modal';
 import { TextField } from '@/components/ui/TextField';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
-import { addContactLink, contactLink, removeContact } from '../actions';
+import { useNavigate } from 'react-router';
+
+import { addContactLink, contactLink, openDirect, removeContact } from '../actions';
 
 const messageOf = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
 
@@ -16,6 +18,17 @@ export const ContactsDialog = ({ onClose }: { onClose: () => void }) => {
   const session = useSession();
   const [link, setLink] = useState('');
   const [note, setNote] = useState<string | null>(null);
+  const navigate = useNavigate();
+
+  const message = async (personId: string) => {
+    await openDirect(session, personId).then(
+      (room) => {
+        onClose();
+        void navigate(`/chat/${room.roomId}`);
+      },
+      (cause: unknown) => setNote(messageOf(cause)),
+    );
+  };
 
   const copyOwn = async () => {
     const own = await contactLink(session);
@@ -40,6 +53,7 @@ export const ContactsDialog = ({ onClose }: { onClose: () => void }) => {
             <Avatar name={contact.name} kind={contact.kind} size={30} />
             <span className="min-w-0 flex-1 truncate text-sm">{contact.name}</span>
             <span className="text-[11px] text-chalk-2">{contact.devices.length === 1 ? '1 device' : `${contact.devices.length} devices`}</span>
+            <Button variant="ghost" className="h-7 px-2 text-[11px]" onClick={() => void message(contact.personId)}>Message</Button>
             <Button variant="ghost" className="h-7 px-2 text-[11px]" onClick={() => void removeContact(session, contact.personId)}>Remove</Button>
           </li>
         ))}

@@ -4,6 +4,8 @@ import { useParams } from 'react-router';
 import { Modal } from '@/components/ui/Modal';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
+import { AddPeopleDialog } from '@/features/contacts/components/AddPeopleDialog';
+
 import { InviteDialog } from '../components/InviteDialog';
 import { MembersList, MembersPanel } from '../components/MembersPanel';
 import { NewRoomDialog } from '../components/NewRoomDialog';
@@ -43,6 +45,7 @@ export const ChatPage = () => {
       {creating ? <NewRoomDialog onClose={() => setCreating(false)} /> : null}
       {dialog === 'invite' && room ? <InviteDialog roomId={room.roomId} onClose={close} /> : null}
       {dialog === 'rules' && room ? <RulesDialog room={room} onClose={close} /> : null}
+      {dialog === 'add' && room ? <AddPeopleDialog room={room} onClose={close} /> : null}
     </div>
   );
 };

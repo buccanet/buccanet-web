@@ -7,7 +7,7 @@
 
 import init, { BuccanetClient } from './pkg/buccanet.js';
 import { archiveState, loadState, saveState } from './storage';
-import type { Activity, ChatMessage, ClientEvent, Contact, DeviceKind, PendingJoin, RoomInfo } from './types';
+import type { Activity, ChatMessage, ClientEvent, Contact, DeviceKind, Invitation, PendingJoin, RoomInfo } from './types';
 
 export {
   agentJoinCommand, agentPrompt, agentSilent, agentWakes, checkSecret, inviteMessage,
@@ -24,6 +24,8 @@ export interface Snapshot {
   /** What the members of each room do now, by room then device. */
   activity: Record<string, Record<string, Activity>>;
   contacts: Contact[];
+  /** Invitations from persons who are not contacts, waiting for an answer. */
+  invitations: Invitation[];
   live: boolean;
   notice: string | null;
   /** Why the stored device did not open, or why the relay forgot it. */
@@ -57,7 +59,7 @@ const relayUrl = (): string => window.location.origin;
 export class DeviceSession {
   private client: BuccanetClient | null = null;
   private snapshot: Snapshot = {
-    status: 'loading', me: null, rooms: [], messages: {}, pending: [], activity: {}, contacts: [], live: false, notice: null, failure: null,
+    status: 'loading', me: null, rooms: [], messages: {}, pending: [], activity: {}, contacts: [], invitations: [], live: false, notice: null, failure: null,
   };
   private readonly listeners = new Set<() => void>();
   private readonly eventListeners = new Set<EventListener>();
@@ -89,6 +91,10 @@ export class DeviceSession {
     const rooms = (await this.requireClient().rooms()) as RoomInfo[];
     rooms.sort((a, b) => b.lastSeq - a.lastSeq);
     this.publish({ rooms });
+  };
+
+  refreshInvitations = async (): Promise<void> => {
+    this.publish({ invitations: (await this.requireClient().invitations()) as Invitation[] });
   };
 
   refreshMessages = async (roomId: string): Promise<void> => {
@@ -154,7 +160,8 @@ export class DeviceSession {
       case 'joinedRoom':
       case 'roomUpdated':
       case 'leftRoom':
-        void this.refreshRooms();
+        // A request decided here or by another admin, or approved on its own, leaves the list with the room's change.
+        void this.refreshRooms().then(() => this.loadPending());
         return;
       case 'historyImported':
         void this.refreshMessages(event.roomId);
@@ -168,6 +175,9 @@ export class DeviceSession {
         return;
       case 'contactsUpdated':
         this.publish({ contacts: event.contacts });
+        return;
+      case 'invited':
+        void this.refreshInvitations();
         return;
       case 'activity':
         this.publish({
@@ -205,6 +215,7 @@ export class DeviceSession {
     await Promise.all(this.snapshot.rooms.map((room) => this.refreshMessages(room.roomId)));
     await this.loadPending();
     this.publish({ contacts: (await instance.contacts()) as Contact[] });
+    await this.refreshInvitations();
     this.followVisibility(instance);
     void instance.run();
   }

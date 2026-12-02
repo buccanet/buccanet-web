@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { useBuccanet } from '@/sdk/useBuccanet';
 
 import { ContactsDialog } from '@/features/contacts/components/ContactsDialog';
+import { InvitationList } from '@/features/contacts/components/InvitationList';
 
 import { PrivacyDialog } from './PrivacyDialog';
 import { RoomList } from './RoomList';
@@ -26,6 +27,7 @@ export const RoomSidebar = ({ hidden, onCreate }: { hidden: boolean; onCreate: (
         </div>
         <Button className="h-9" onClick={onCreate}>New room</Button>
       </header>
+      <InvitationList />
       <RoomList rooms={state.rooms} messages={state.messages} />
       <footer className="mt-auto space-y-2 border-t border-line px-4 py-3">
         <div className="flex gap-2">

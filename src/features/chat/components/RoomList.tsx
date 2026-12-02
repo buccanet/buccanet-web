@@ -3,13 +3,13 @@ import { NavLink } from 'react-router';
 import { Avatar } from '@/components/ui/Avatar';
 import type { ChatMessage, RoomInfo } from '@/sdk/types';
 import { memberCount } from '../utils/memberCount';
+import { roomName } from '../utils/roomName';
 
 interface RoomListProps {
   rooms: RoomInfo[];
   messages: Record<string, ChatMessage[]>;
 }
 
-const titleOf = (room: RoomInfo): string => room.title ?? `Room ${room.roomId.slice(0, 6)}`;
 
 export const RoomList = ({ rooms, messages }: RoomListProps) => {
   if (rooms.length === 0) {
@@ -26,10 +26,10 @@ export const RoomList = ({ rooms, messages }: RoomListProps) => {
             to={`/chat/${room.roomId}`}
             className={({ isActive }) => `flex items-center gap-3 px-4 py-3 transition hover:bg-ink-3 ${isActive ? 'bg-ink-3' : ''}`}
           >
-            <Avatar name={titleOf(room)} kind="human" size={40} />
+            <Avatar name={roomName(room)} kind="human" size={40} />
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2">
-                <span className="truncate font-medium">{titleOf(room)}</span>
+                <span className="truncate font-medium">{roomName(room)}</span>
                 {agents > 0 ? <span className="shrink-0 font-mono text-[11px] text-agent">{agents} ai</span> : null}
                 {room.unread > 0 ? (
                   <span className="ml-auto shrink-0 rounded-full bg-signal px-1.5 text-[11px] font-semibold text-signal-ink" aria-label={`${room.unread} unread`}>

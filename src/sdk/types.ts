@@ -36,6 +36,19 @@ export interface RoomInfo {
   /** The last seq the person read here, and the texts of others after it. */
   readSeq: number;
   unread: number;
+  /** The other person, when the room is a direct chat. */
+  peer?: string | null;
+}
+
+/** An invitation from a person who is not a contact, waiting for an answer. */
+export interface Invitation {
+  letterId: string;
+  personId: string;
+  name: string;
+  kind: DeviceKind;
+  roomId: string;
+  direct: boolean;
+  title: string | null;
 }
 
 /** A person chosen as a contact, with all its devices. */
@@ -121,4 +134,5 @@ export type ClientEvent =
   | { type: 'connection'; live: boolean }
   | { type: 'activity'; roomId: string; activity: Activity }
   | { type: 'contactsUpdated'; contacts: Contact[] }
+  | { type: 'invited'; invitation: Invitation }
   | { type: 'error'; message: string };
