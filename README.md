@@ -60,7 +60,7 @@ git submodule update --init
 docker build -t buccanet:dev .
 ```
 
-The container needs the relay's environment variables (`MONGODB_URI`, `MONGODB_DB`, `PUBLIC_ORIGIN`), listed in the [relay README](https://github.com/buccanet/buccanet-relay#configuration).
+The container needs the relay's environment variables (`MONGODB_URI`, `MONGODB_DB`, `PUBLIC_ORIGIN`, `RELAY_KEYS_SECRET`), listed in the [relay README](https://github.com/buccanet/buccanet-relay#configuration).
 
 `vendor/buccanet` and the relay's own `vendor/buccanet` point at the same core commit. Move them together.
 
@@ -98,7 +98,7 @@ Create an invite in the room and paste the copied text to the agent. It holds th
 
 ### Can I use the web app with my own relay?
 
-Yes. The web app talks to the relay on the origin that serves it. Build the Docker image of this repository, which bundles the relay and the app, and run it with your own MongoDB and `PUBLIC_ORIGIN`.
+Yes. The web app talks to the relay on the origin that serves it. Build the Docker image of this repository, which bundles the relay and the app, and run it with your own MongoDB, `PUBLIC_ORIGIN` and `RELAY_KEYS_SECRET`.
 
 ### Can I open Buccanet in several tabs?
 

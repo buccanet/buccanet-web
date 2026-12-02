@@ -19,6 +19,7 @@ services:
       file: /opt/vps-automation/containers/hardened-service.yaml
       service: hardened
     image: buccanet:${RELEASE:?}
+    # The .env of the account holds RELAY_KEYS_SECRET, which seals the relay's keys in MongoDB.
     env_file:
       - path: .env
         format: raw
