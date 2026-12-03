@@ -60,6 +60,8 @@ const relayUrl = (): string => window.location.origin;
 
 export class DeviceSession {
   private client: BuccanetClient | null = null;
+  /** Set once the relay forgot this browser's device, until a new device is created. */
+  private forgotten = false;
   private snapshot: Snapshot = {
     status: 'loading', me: null, rooms: [], messages: {}, pending: [], activity: {}, contacts: [], invitations: [], devices: [], live: false, notice: null, failure: null,
   };
@@ -119,6 +121,7 @@ export class DeviceSession {
   };
 
   createDevice = async (name: string, kind: DeviceKind): Promise<void> => {
+    this.forgotten = false;
     const instance = await BuccanetClient.register(relayUrl(), name, kind, this.handleEvent, this.persist);
     await this.start(instance);
   };
@@ -135,6 +138,10 @@ export class DeviceSession {
 
   /** Saves run in the order the client hands them over; a failed one is shown to the person. */
   private persist = (state: Uint8Array): void => {
+    // A device the relay forgot stays in its archive: nothing writes it back under the live key.
+    if (this.forgotten) {
+      return;
+    }
     saveState(this.options.storageKey, state).catch((error: unknown) => {
       console.error('buccanet', error);
       this.publish({ notice: 'This browser could not save the device. Recent changes may be lost after a reload.' });
@@ -177,6 +184,9 @@ export class DeviceSession {
         return;
       case 'contactsUpdated':
         this.publish({ contacts: event.contacts });
+        return;
+      case 'deviceUnknown':
+        void this.forgetDevice();
         return;
       case 'devicesUpdated':
         this.publish({ devices: event.devices });
@@ -244,9 +254,16 @@ export class DeviceSession {
       this.publish({ status: 'failed', failure: failureOf(error) });
       return;
     }
+    await this.forgetDevice();
+  };
+
+  /** Sets aside a device the relay no longer knows, at start or while it runs, and offers a new one. */
+  private async forgetDevice(): Promise<void> {
+    this.forgotten = true;
+    this.client = null;
     await archiveState(this.options.storageKey);
     this.publish({ status: 'needs-device', me: null, rooms: [], messages: {}, pending: [], failure: FORGOTTEN });
-  };
+  }
 
   private async openStored(): Promise<void> {
     const stored = await loadState(this.options.storageKey);

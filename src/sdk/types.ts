@@ -147,4 +147,5 @@ export type ClientEvent =
   | { type: 'contactsUpdated'; contacts: Contact[] }
   | { type: 'invited'; invitation: Invitation }
   | { type: 'devicesUpdated'; devices: DeviceInfo[] }
+  | { type: 'deviceUnknown' }
   | { type: 'error'; message: string };
