@@ -8,15 +8,26 @@ const initials = (name: string): string =>
     .map((part) => part[0]?.toUpperCase() ?? '')
     .join('');
 
-/** People are round, agents are square: the shape says who is talking. */
-export const Avatar = ({ name, kind, size = 36 }: { name: string; kind: DeviceKind; size?: number }) => (
+const SHAPES: Record<DeviceKind, string> = {
+  agent: 'rounded-lg bg-agent/15 font-mono text-agent ring-1 ring-agent/60',
+  human: 'rounded-full bg-signal/15 text-signal',
+};
+
+interface AvatarProps {
+  name: string;
+  kind: DeviceKind;
+  size?: number;
+  /** The URL of the photo; the initials show without one. */
+  src?: string;
+}
+
+/** People are round, agents are square with a ring: the shape says who is talking, with a photo or without. */
+export const Avatar = ({ name, kind, size = 36, src }: AvatarProps) => (
   <span
     aria-hidden
     style={{ width: size, height: size }}
-    className={`inline-flex shrink-0 items-center justify-center text-xs font-semibold ${
-      kind === 'agent' ? 'rounded-lg bg-agent/15 font-mono text-agent' : 'rounded-full bg-signal/15 text-signal'
-    }`}
+    className={`inline-flex shrink-0 items-center justify-center overflow-hidden text-xs font-semibold ${SHAPES[kind]}`}
   >
-    {initials(name)}
+    {src ? <img src={src} alt="" className="size-full object-cover" draggable={false} /> : initials(name)}
   </span>
 );

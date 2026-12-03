@@ -1,8 +1,8 @@
 import { useState } from 'react';
 
-import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { PhotoAvatar } from '@/features/profile/components/PhotoAvatar';
 import type { RoomInfo } from '@/sdk/types';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
@@ -25,16 +25,20 @@ export const AddPeopleDialog = ({ room, onClose }: { room: RoomInfo; onClose: ()
   };
   return (
     <Modal title="Add people" onClose={onClose}>
-      {candidates.length === 0 ? <p className="text-sm text-chalk-2">Every contact is in this room already. Invite links reach anyone else.</p> : null}
+      {candidates.length === 0 ? (
+        <p className="text-sm text-chalk-2">Every contact is in this room already. Invite links reach anyone else.</p>
+      ) : null}
       <ul className="space-y-1">
         {candidates.map((contact) => (
           <li key={contact.personId} className="flex items-center gap-2.5 py-1">
-            <Avatar name={contact.name} kind={contact.kind} size={30} />
+            <PhotoAvatar name={contact.name} kind={contact.kind} photo={contact.photo} size={30} />
             <span className="min-w-0 flex-1 truncate text-sm">{contact.name}</span>
             {invited.includes(contact.personId) ? (
               <span className="text-[11px] text-chalk-2">invited</span>
             ) : (
-              <Button variant="outline" className="h-8 px-3" onClick={() => void invite(contact.personId)}>Invite</Button>
+              <Button variant="outline" className="h-8 px-3" onClick={() => void invite(contact.personId)}>
+                Invite
+              </Button>
             )}
           </li>
         ))}

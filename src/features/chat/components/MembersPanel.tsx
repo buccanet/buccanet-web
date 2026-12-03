@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { Avatar } from '@/components/ui/Avatar';
+import { PhotoAvatar } from '@/features/profile/components/PhotoAvatar';
 import { Button } from '@/components/ui/Button';
 import type { MemberInfo, PendingJoin, RoomInfo } from '@/sdk/types';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
@@ -31,9 +32,32 @@ const PendingRow = ({ request }: { request: PendingJoin }) => {
       </div>
       <div className="flex gap-2">
         <Button className="h-8 flex-1" disabled={busy} onClick={() => void act(true)}>Let in</Button>
-        <Button className="h-8 flex-1" variant="outline" disabled={busy} onClick={() => void act(false)}>Decline</Button>
+        <Button className="h-8 flex-1" variant="outline" disabled={busy} onClick={() => void act(false)}>
+          Decline
+        </Button>
       </div>
     </li>
+  );
+};
+
+type MemberActions = ReturnType<typeof useMemberActions>;
+
+/** What the person can do with a member, under its name. */
+const MemberButtons = ({ member, actions }: { member: MemberInfo; actions: MemberActions }) => {
+  const props = { variant: 'ghost', className: 'h-7 px-2 text-[11px]', disabled: actions.busy } as const;
+  if (!actions.canMessage && !actions.canAdd && !actions.canManage) {
+    return null;
+  }
+  return (
+    <div className="flex flex-wrap gap-1 pl-[52px]">
+      {actions.canMessage ? <Button {...props} onClick={() => void actions.message()}>Message</Button> : null}
+      {actions.canAdd ? <Button {...props} onClick={() => void actions.add()}>Add contact</Button> : null}
+      {actions.canManage ? (
+        <Button {...props} onClick={() => void actions.toggleAdmin()}>
+          {member.admin ? 'Remove admin' : 'Make admin'}
+        </Button>
+      ) : null}
+    </div>
   );
 };
 
@@ -41,12 +65,12 @@ const PendingRow = ({ request }: { request: PendingJoin }) => {
 const MemberRow = ({ room, member, me }: { room: RoomInfo; member: MemberInfo; me: string }) => {
   const state = useBuccanet();
   const actions = useMemberActions(room, member, me);
-  const presence = member.deviceId === me ? (state.live ? 'online' : 'offline') : (state.activity[room.roomId]?.[member.deviceId]?.presence ?? 'offline');
-  const small = 'h-7 px-2 text-[11px]';
+  const heard = state.activity[room.roomId]?.[member.deviceId]?.presence ?? 'offline';
+  const presence = member.deviceId === me ? (state.live ? 'online' : 'offline') : heard;
   return (
     <li className="space-y-1 py-1.5">
       <div className="flex items-center gap-2.5">
-        <Avatar name={member.name} kind={member.kind} size={30} />
+        <PhotoAvatar name={member.name} kind={member.kind} photo={member.photo} size={30} />
         <PresenceDot presence={presence} />
         <span className={`min-w-0 flex-1 truncate text-sm ${member.kind === 'agent' ? 'font-mono' : ''}`}>
           {member.name}
@@ -55,17 +79,7 @@ const MemberRow = ({ room, member, me }: { room: RoomInfo; member: MemberInfo; m
         {presence === 'working' ? <span className="font-mono text-[11px] text-agent">working</span> : null}
         {member.admin ? <span className="text-[11px] text-chalk-2">admin</span> : null}
       </div>
-      {actions.canMessage || actions.canAdd || actions.canManage ? (
-        <div className="flex flex-wrap gap-1 pl-[52px]">
-          {actions.canMessage ? <Button variant="ghost" className={small} disabled={actions.busy} onClick={() => void actions.message()}>Message</Button> : null}
-          {actions.canAdd ? <Button variant="ghost" className={small} disabled={actions.busy} onClick={() => void actions.add()}>Add contact</Button> : null}
-          {actions.canManage ? (
-            <Button variant="ghost" className={small} disabled={actions.busy} onClick={() => void actions.toggleAdmin()}>
-              {member.admin ? 'Remove admin' : 'Make admin'}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+      <MemberButtons member={member} actions={actions} />
       {actions.error ? <p role="alert" className="text-xs text-danger">{actions.error}</p> : null}
     </li>
   );
@@ -80,7 +94,9 @@ export const MembersList = ({ room, pending, me }: MembersPanelProps) => (
       </ul>
     ) : null}
     <section className="space-y-2">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-chalk-2">{memberCount(room.members.length)}</h3>
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-chalk-2">
+        {memberCount(room.members.length)}
+      </h3>
       <ul className="space-y-1">
         {room.members.map((member) => <MemberRow key={member.deviceId} room={room} member={member} me={me} />)}
       </ul>
@@ -92,7 +108,10 @@ export const MembersList = ({ room, pending, me }: MembersPanelProps) => (
 );
 
 export const MembersPanel = (props: MembersPanelProps) => (
-  <aside aria-label="Members" className="scroll-thin w-72 shrink-0 overflow-y-auto border-l border-line p-4 max-lg:hidden">
+  <aside
+    aria-label="Members"
+    className="scroll-thin w-72 shrink-0 overflow-y-auto border-l border-line p-4 max-lg:hidden"
+  >
     <MembersList {...props} />
   </aside>
 );

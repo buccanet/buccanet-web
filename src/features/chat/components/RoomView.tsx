@@ -44,11 +44,15 @@ export const RoomView = ({ room, waiting, onOpen }: RoomViewProps) => {
       </header>
       {room.listed ? <PublicRoomNotice /> : null}
       {state.notice ? (
-        <button type="button" onClick={session.dismissNotice} className="border-b border-line bg-signal/10 px-4 py-2 text-left text-sm text-signal">
+        <button
+          type="button"
+          onClick={session.dismissNotice}
+          className="border-b border-line bg-signal/10 px-4 py-2 text-left text-sm text-signal"
+        >
           {state.notice}
         </button>
       ) : null}
-      <Conversation messages={messages} me={me} readers={{ members: room.members, activity }} />
+      <Conversation messages={messages} me={me} members={room.members} activity={activity} />
       <TypingLine members={room.members} activity={activity} me={me} />
       <Composer roomId={room.roomId} members={room.members} me={me} />
     </section>

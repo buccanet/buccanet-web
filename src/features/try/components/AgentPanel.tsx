@@ -1,8 +1,8 @@
 import type { ConnectionState } from '@tensorpass/aiconnect';
 
-import { Avatar } from '@/components/ui/Avatar';
 import { TextArea } from '@/components/ui/TextArea';
 import { Toggle } from '@/components/ui/Toggle';
+import { PhotoAvatar } from '@/features/profile/components/PhotoAvatar';
 
 import { wallet } from '../api/wallet';
 import { COOLDOWN_MS, TURNS_PER_HOUR } from '../constants/agentBudget';
@@ -13,6 +13,8 @@ import { ConnectCard, InstallCard, UnsupportedCard } from './WalletSteps';
 
 interface AgentPanelProps {
   name: string;
+  /** The photo id of the agent device. */
+  photo: string | null;
   connection: ConnectionState;
   runner: AgentRunner | null;
   state: RunnerState;
@@ -25,7 +27,8 @@ const LIMITS = [
   'Background tabs may slow its replies.',
   'Anything in its instructions may be repeated in the room.',
   'It reads every message and answers when it has something to add.',
-  `It reads the room at most once every ${COOLDOWN_MS / 1000} seconds and ${TURNS_PER_HOUR} times an hour, which caps what it spends of your AI plan.`,
+  `It reads the room at most once every ${COOLDOWN_MS / 1000} seconds and ${TURNS_PER_HOUR} times an hour, `
+    + 'which caps what it spends of your AI plan.',
 ];
 
 const brainOf = (connection: ConnectionState): string => {
@@ -44,17 +47,26 @@ const WalletStatus = ({ connection }: { connection: ConnectionState }) => {
       return null;
     case 'noWallet':
     case 'signingIn':
-      return WALLET_BROWSERS.has(browser) ? <InstallCard browser={browser} installUrl={installUrl} /> : <UnsupportedCard />;
+      return WALLET_BROWSERS.has(browser)
+        ? <InstallCard browser={browser} installUrl={installUrl} />
+        : <UnsupportedCard />;
     default:
-      return <ConnectCard error={connection.status === 'error' ? connection.message : null} busy={connection.status === 'connecting'} />;
+      return (
+        <ConnectCard
+          error={connection.status === 'error' ? connection.message : null}
+          busy={connection.status === 'connecting'}
+        />
+      );
   }
 };
 
 /** The side panel of the visitor's agent: its AI, what it follows, what it did, and its limits. */
-export const AgentPanel = ({ name, connection, runner, state, instructions, onInstructions }: AgentPanelProps) => (
+export const AgentPanel = (
+  { name, photo, connection, runner, state, instructions, onInstructions }: AgentPanelProps,
+) => (
   <div className="space-y-6">
     <header className="flex items-center gap-3">
-      <Avatar name={name} kind="agent" size={40} />
+      <PhotoAvatar name={name} kind="agent" photo={photo} size={40} />
       <div className="min-w-0">
         <p className="truncate font-mono font-semibold text-agent">{name}</p>
         <p className="truncate text-xs text-chalk-2">{state.busy ? 'Thinking…' : brainOf(connection)}</p>

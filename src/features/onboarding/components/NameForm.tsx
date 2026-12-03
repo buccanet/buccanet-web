@@ -15,7 +15,7 @@ export const NameForm = () => {
     event.preventDefault();
     setBusy(true);
     setError(null);
-    await session.createDevice(name.trim(), 'human').catch((cause: unknown) => {
+    await session.createDevice(name.trim()).catch((cause: unknown) => {
       setError(cause instanceof Error ? cause.message : String(cause));
       setBusy(false);
     });

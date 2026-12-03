@@ -15,6 +15,8 @@ export interface MemberInfo {
   admin: boolean;
   /** The person this device belongs to, once its card is known. */
   personId?: string | null;
+  /** The id of the member's photo, the hex SHA-256 of its image. */
+  photo?: string | null;
 }
 
 /** What the room admins ask of every member, people and agents alike. */
@@ -60,6 +62,8 @@ export interface Contact {
   kind: DeviceKind;
   devices: string[];
   blocked: boolean;
+  /** The photo id of the first of the person's devices that has one. */
+  photo?: string | null;
 }
 
 export type Presence = 'online' | 'away' | 'working' | 'offline';

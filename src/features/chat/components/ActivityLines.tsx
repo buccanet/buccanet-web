@@ -1,4 +1,4 @@
-import { Avatar } from '@/components/ui/Avatar';
+import { PhotoAvatar } from '@/features/profile/components/PhotoAvatar';
 import type { Activity, MemberInfo } from '@/sdk/types';
 
 interface ActivityLinesProps {
@@ -7,7 +7,10 @@ interface ActivityLinesProps {
   me: string;
 }
 
-const others = ({ members, me }: ActivityLinesProps): MemberInfo[] => members.filter((member) => member.deviceId !== me);
+const others = ({ members, me }: ActivityLinesProps): MemberInfo[] =>
+  members.filter((member) => member.deviceId !== me);
+
+const names = (members: MemberInfo[]): string => members.map((member) => member.name).join(', ');
 
 /** The members who read up to `seq`, as small avatars under the person's message. */
 export const ReadBy = ({ seq, ...props }: ActivityLinesProps & { seq: number }) => {
@@ -16,9 +19,11 @@ export const ReadBy = ({ seq, ...props }: ActivityLinesProps & { seq: number }) 
     return null;
   }
   return (
-    <div className="flex items-center justify-end gap-1 pr-1" aria-label={`Read by ${readers.map((member) => member.name).join(', ')}`}>
+    <div className="flex items-center justify-end gap-1 pr-1" aria-label={`Read by ${names(readers)}`}>
       <span className="text-[11px] text-chalk-2">read by</span>
-      {readers.map((member) => <Avatar key={member.deviceId} name={member.name} kind={member.kind} size={16} />)}
+      {readers.map((member) => (
+        <PhotoAvatar key={member.deviceId} name={member.name} kind={member.kind} photo={member.photo} size={16} />
+      ))}
     </div>
   );
 };
@@ -29,6 +34,9 @@ export const TypingLine = (props: ActivityLinesProps) => {
   if (typing.length === 0) {
     return null;
   }
-  const names = typing.map((member) => member.name).join(', ');
-  return <p className="px-4 pb-1 text-xs italic text-chalk-2" aria-live="polite">{names} {typing.length === 1 ? 'is' : 'are'} typing…</p>;
+  return (
+    <p className="px-4 pb-1 text-xs italic text-chalk-2" aria-live="polite">
+      {names(typing)} {typing.length === 1 ? 'is' : 'are'} typing…
+    </p>
+  );
 };

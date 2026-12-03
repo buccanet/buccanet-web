@@ -6,8 +6,11 @@
  */
 
 import init, { BuccanetClient } from './pkg/buccanet.js';
+import { PhotoUrls, photoIdsOf } from './photos';
 import { archiveState, loadState, saveState } from './storage';
-import type { Activity, ChatMessage, ClientEvent, Contact, DeviceInfo, DeviceKind, Invitation, PendingJoin, RoomInfo } from './types';
+import type {
+  Activity, ChatMessage, ClientEvent, Contact, DeviceInfo, DeviceKind, Invitation, PendingJoin, RoomInfo,
+} from './types';
 
 export {
   agentJoinCommand, agentPrompt, agentSilent, agentWakes, checkSecret, inviteMessage,
@@ -15,9 +18,17 @@ export {
 
 export type SessionStatus = 'loading' | 'needs-device' | 'ready' | 'elsewhere' | 'failed';
 
+/** This device: its name, its kind and the id of its photo. */
+export interface Me {
+  deviceId: string;
+  name: string;
+  kind: DeviceKind;
+  photo: string | null;
+}
+
 export interface Snapshot {
   status: SessionStatus;
-  me: { deviceId: string; name: string } | null;
+  me: Me | null;
   rooms: RoomInfo[];
   messages: Record<string, ChatMessage[]>;
   pending: PendingJoin[];
@@ -32,6 +43,8 @@ export interface Snapshot {
   notice: string | null;
   /** Why the stored device did not open, or why the relay forgot it. */
   failure: string | null;
+  /** An object URL for each photo id the members, the contacts and this device name. */
+  photos: Record<string, string>;
 }
 
 export interface SessionOptions {
@@ -39,6 +52,8 @@ export interface SessionOptions {
   lockName: string;
   /** The IndexedDB key of the device's state. */
   storageKey: string;
+  /** What the device is: a person's or an agent's. */
+  kind: DeviceKind;
 }
 
 type EventListener = (event: ClientEvent) => void;
@@ -46,9 +61,16 @@ type EventListener = (event: ClientEvent) => void;
 /** The relay's answer for a well formed token whose device it no longer has. */
 const DEVICE_UNKNOWN = 'device_unknown';
 
-const FORGOTTEN = 'The relay no longer knows the device of this browser. Its keys are set aside in this browser, and you can create a new device.';
+const FORGOTTEN = 'The relay no longer knows the device of this browser. '
+  + 'Its keys are set aside in this browser, and you can create a new device.';
 
-const failureOf = (error: unknown): string => `The relay could not open this device: ${error instanceof Error ? error.message : String(error)}`;
+const failureOf = (error: unknown): string =>
+  `The relay could not open this device: ${error instanceof Error ? error.message : String(error)}`;
+
+/** What a device shows before it opens, and after the relay forgot it. */
+const EMPTY = {
+  me: null, rooms: [], messages: {}, pending: [], activity: {}, contacts: [], invitations: [], devices: [],
+} satisfies Partial<Snapshot>;
 
 let wasm: Promise<unknown> | null = null;
 const loadWasm = (): Promise<unknown> => {
@@ -62,9 +84,11 @@ export class DeviceSession {
   private client: BuccanetClient | null = null;
   /** Set once the relay forgot this browser's device, until a new device is created. */
   private forgotten = false;
-  private snapshot: Snapshot = {
-    status: 'loading', me: null, rooms: [], messages: {}, pending: [], activity: {}, contacts: [], invitations: [], devices: [], live: false, notice: null, failure: null,
-  };
+  private snapshot: Snapshot = { status: 'loading', ...EMPTY, live: false, notice: null, failure: null, photos: {} };
+  private readonly photoUrls = new PhotoUrls(
+    async (id) => this.requireClient().photo(id),
+    (photos) => this.publish({ photos }),
+  );
   private readonly listeners = new Set<() => void>();
   private readonly eventListeners = new Set<EventListener>();
   private booting: Promise<void> | null = null;
@@ -120,9 +144,18 @@ export class DeviceSession {
     }
   };
 
-  createDevice = async (name: string, kind: DeviceKind): Promise<void> => {
+  /** Reads this device's photo id again: after a change here, or one another device of the person made. */
+  refreshOwnPhoto = async (): Promise<void> => {
+    const me = this.snapshot.me;
+    const photo = (await this.requireClient().ownPhoto()) ?? null;
+    if (me && photo !== me.photo) {
+      this.publish({ me: { ...me, photo } });
+    }
+  };
+
+  createDevice = async (name: string): Promise<void> => {
     this.forgotten = false;
-    const instance = await BuccanetClient.register(relayUrl(), name, kind, this.handleEvent, this.persist);
+    const instance = await BuccanetClient.register(relayUrl(), name, this.options.kind, this.handleEvent, this.persist);
     await this.start(instance);
   };
 
@@ -134,6 +167,10 @@ export class DeviceSession {
   private publish(patch: Partial<Snapshot>): void {
     this.snapshot = { ...this.snapshot, ...patch };
     this.listeners.forEach((listener) => listener());
+    if ('me' in patch || 'rooms' in patch || 'contacts' in patch) {
+      const { me, rooms, contacts } = this.snapshot;
+      this.photoUrls.follow(photoIdsOf(me?.photo ?? null, rooms, contacts));
+    }
   }
 
   /** Saves run in the order the client hands them over; a failed one is shown to the person. */
@@ -157,25 +194,45 @@ export class DeviceSession {
     this.publish({ messages: { ...this.snapshot.messages, [message.roomId]: next } });
   }
 
-  private onEvent(event: ClientEvent): void {
+  /** The events that change a room: its messages, members, requests and what its members do. */
+  private onRoomEvent(event: ClientEvent): boolean {
     switch (event.type) {
       case 'message':
         this.appendMessage(event.message);
         void this.refreshRooms();
-        return;
-      case 'joinRequested':
-        this.publish({ pending: [...this.snapshot.pending.filter((p) => p.requestId !== event.request.requestId), event.request] });
-        return;
+        return true;
+      case 'joinRequested': {
+        const others = this.snapshot.pending.filter((pending) => pending.requestId !== event.request.requestId);
+        this.publish({ pending: [...others, event.request] });
+        return true;
+      }
       case 'joinedRoom':
       case 'roomUpdated':
       case 'leftRoom':
         // A request decided here or by another admin, or approved on its own, leaves the list with the room's change.
         void this.refreshRooms().then(() => this.loadPending());
-        return;
-      case 'historyImported':
+        // A photo another device of the person chose or removed arrives the same way, and becomes this device's.
+        void this.refreshOwnPhoto();
+        return true;
+      case 'historyImported': {
         void this.refreshMessages(event.roomId);
-        this.publish({ notice: `${event.sharedBy} shared ${event.count} earlier ${event.count === 1 ? 'message' : 'messages'}.` });
-        return;
+        const count = `${event.count} earlier ${event.count === 1 ? 'message' : 'messages'}`;
+        this.publish({ notice: `${event.sharedBy} shared ${count}.` });
+        return true;
+      }
+      case 'activity': {
+        const room = { ...this.snapshot.activity[event.roomId], [event.activity.deviceId]: event.activity };
+        this.publish({ activity: { ...this.snapshot.activity, [event.roomId]: room } });
+        return true;
+      }
+      default:
+        return false;
+    }
+  }
+
+  /** The events about the device, its person, its contacts and its connection. */
+  private onDeviceEvent(event: ClientEvent): void {
+    switch (event.type) {
       case 'joinRejected':
         this.publish({ notice: 'Your request to join was declined.' });
         return;
@@ -194,14 +251,6 @@ export class DeviceSession {
       case 'invited':
         void this.refreshInvitations();
         return;
-      case 'activity':
-        this.publish({
-          activity: {
-            ...this.snapshot.activity,
-            [event.roomId]: { ...this.snapshot.activity[event.roomId], [event.activity.deviceId]: event.activity },
-          },
-        });
-        return;
       case 'error':
         console.warn('buccanet', event.message);
     }
@@ -209,15 +258,16 @@ export class DeviceSession {
 
   private handleEvent = (value: unknown): void => {
     const event = value as ClientEvent;
-    this.onEvent(event);
+    if (!this.onRoomEvent(event)) {
+      this.onDeviceEvent(event);
+    }
     this.eventListeners.forEach((listener) => listener(event));
   };
 
   private async loadPending(): Promise<void> {
     const client = this.requireClient();
-    const lists = await Promise.all(
-      this.snapshot.rooms.filter((room) => room.admin).map((room) => client.pendingRequests(room.roomId) as Promise<PendingJoin[]>),
-    );
+    const admin = this.snapshot.rooms.filter((room) => room.admin);
+    const lists = await Promise.all(admin.map((room) => client.pendingRequests(room.roomId) as Promise<PendingJoin[]>));
     this.publish({ pending: lists.flat() });
   }
 
@@ -225,7 +275,9 @@ export class DeviceSession {
     this.client = instance;
     // Ready once the relay has accepted the device, so nothing acts for a device it refuses.
     await instance.sync();
-    this.publish({ status: 'ready', me: { deviceId: instance.deviceId(), name: instance.name() }, failure: null });
+    const photo = (await instance.ownPhoto()) ?? null;
+    const me = { deviceId: instance.deviceId(), name: instance.name(), kind: this.options.kind, photo };
+    this.publish({ status: 'ready', me, failure: null });
     await this.refreshRooms();
     await Promise.all(this.snapshot.rooms.map((room) => this.refreshMessages(room.roomId)));
     await this.loadPending();
@@ -262,7 +314,7 @@ export class DeviceSession {
     this.forgotten = true;
     this.client = null;
     await archiveState(this.options.storageKey);
-    this.publish({ status: 'needs-device', me: null, rooms: [], messages: {}, pending: [], failure: FORGOTTEN });
+    this.publish({ status: 'needs-device', ...EMPTY, failure: FORGOTTEN });
   }
 
   private async openStored(): Promise<void> {
@@ -296,4 +348,4 @@ export class DeviceSession {
 }
 
 /** The person's own device: their rooms, invites and joins. */
-export const personSession = new DeviceSession({ lockName: 'buccanet-device', storageKey: 'state' });
+export const personSession = new DeviceSession({ lockName: 'buccanet-device', storageKey: 'state', kind: 'human' });

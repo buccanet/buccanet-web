@@ -11,3 +11,9 @@ export const useBuccanet = (): Snapshot => {
   const session = useSession();
   return useSyncExternalStore(session.subscribe, session.getSnapshot);
 };
+
+/** The object URL of a photo id, once the device has loaded its image. */
+export const usePhotoUrl = (id: string | null | undefined): string | undefined => {
+  const { photos } = useBuccanet();
+  return id ? photos[id] : undefined;
+};

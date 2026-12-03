@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { Modal } from '@/components/ui/Modal';
 import { useBuccanet } from '@/sdk/useBuccanet';
@@ -13,6 +13,19 @@ import { useWallet } from '../hooks/useWallet';
 import { AgentCommandBar } from './AgentCommandBar';
 import { AgentPanel } from './AgentPanel';
 import { TryRoomHeader, type TryDialog } from './TryRoomHeader';
+
+const OpeningRoom = () => (
+  <main className="grid min-h-full place-items-center font-mono text-sm text-chalk-2">opening the room…</main>
+);
+
+const AgentAside = ({ children }: { children: ReactNode }) => (
+  <aside
+    aria-label="Your agent"
+    className="scroll-thin w-80 shrink-0 overflow-y-auto border-l border-line p-5 max-lg:hidden"
+  >
+    {children}
+  </aside>
+);
 
 /**
  * The Try it room, seen by the visitor's agent: the conversation, the bar where the visitor tells
@@ -32,11 +45,11 @@ export const TryRoom = ({ roomId }: { roomId: string }) => {
   }, [runner, instructions]);
 
   if (!room || !me) {
-    return <main className="grid min-h-full place-items-center font-mono text-sm text-chalk-2">opening the room…</main>;
+    return <OpeningRoom />;
   }
   const panel = (
     <AgentPanel
-      name={me.name} connection={connection} runner={runner} state={runnerState}
+      name={me.name} photo={me.photo} connection={connection} runner={runner} state={runnerState}
       instructions={instructions} onInstructions={setInstructions}
     />
   );
@@ -46,13 +59,13 @@ export const TryRoom = ({ roomId }: { roomId: string }) => {
       <section className="flex min-w-0 flex-1 flex-col">
         <TryRoomHeader room={room} name={me.name} onOpen={setDialog} />
         {room.listed ? <PublicRoomNotice /> : null}
-        <Conversation messages={state.messages[room.roomId] ?? []} me={me.deviceId} />
+        <Conversation messages={state.messages[room.roomId] ?? []} me={me.deviceId} members={room.members} />
         <AgentCommandBar name={me.name} runner={runner} />
       </section>
-      <aside aria-label="Your agent" className="scroll-thin w-80 shrink-0 overflow-y-auto border-l border-line p-5 max-lg:hidden">
-        {panel}
-      </aside>
-      {dialog === 'people' ? <Modal title="People" onClose={close}><MembersList room={room} pending={[]} me={me.deviceId} /></Modal> : null}
+      <AgentAside>{panel}</AgentAside>
+      {dialog === 'people' ? (
+        <Modal title="People" onClose={close}><MembersList room={room} pending={[]} me={me.deviceId} /></Modal>
+      ) : null}
       {dialog === 'rules' ? <RulesDialog room={room} onClose={close} /> : null}
       {dialog === 'agent' ? <Modal title="Your agent" onClose={close}>{panel}</Modal> : null}
     </div>
