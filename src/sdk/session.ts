@@ -35,6 +35,8 @@ export interface Snapshot {
   /** What the members of each room do now, by room then device. */
   activity: Record<string, Record<string, Activity>>;
   contacts: Contact[];
+  /** The persons blocked, which `contacts` leaves out. */
+  blocked: Contact[];
   /** Invitations from persons who are not contacts, waiting for an answer. */
   invitations: Invitation[];
   /** This person's devices. */
@@ -69,7 +71,7 @@ const failureOf = (error: unknown): string =>
 
 /** What a device shows before it opens, and after the relay forgot it. */
 const EMPTY = {
-  me: null, rooms: [], messages: {}, pending: [], activity: {}, contacts: [], invitations: [], devices: [],
+  me: null, rooms: [], messages: {}, pending: [], activity: {}, contacts: [], blocked: [], invitations: [], devices: [],
 } satisfies Partial<Snapshot>;
 
 let wasm: Promise<unknown> | null = null;
@@ -125,6 +127,11 @@ export class DeviceSession {
     this.publish({ invitations: (await this.requireClient().invitations()) as Invitation[] });
   };
 
+  /** Reads the blocked persons again: the change that raised `contactsUpdated` may have blocked or unblocked one. */
+  refreshBlocked = async (): Promise<void> => {
+    this.publish({ blocked: (await this.requireClient().blocked()) as Contact[] });
+  };
+
   refreshMessages = async (roomId: string): Promise<void> => {
     const list = (await this.requireClient().messages(roomId, 0)) as ChatMessage[];
     this.publish({ messages: { ...this.snapshot.messages, [roomId]: list } });
@@ -167,9 +174,9 @@ export class DeviceSession {
   private publish(patch: Partial<Snapshot>): void {
     this.snapshot = { ...this.snapshot, ...patch };
     this.listeners.forEach((listener) => listener());
-    if ('me' in patch || 'rooms' in patch || 'contacts' in patch) {
-      const { me, rooms, contacts } = this.snapshot;
-      this.photoUrls.follow(photoIdsOf(me?.photo ?? null, rooms, contacts));
+    if ('me' in patch || 'rooms' in patch || 'contacts' in patch || 'blocked' in patch) {
+      const { me, rooms, contacts, blocked } = this.snapshot;
+      this.photoUrls.follow(photoIdsOf(me?.photo ?? null, rooms, [...contacts, ...blocked]));
     }
   }
 
@@ -241,6 +248,7 @@ export class DeviceSession {
         return;
       case 'contactsUpdated':
         this.publish({ contacts: event.contacts });
+        void this.refreshBlocked();
         return;
       case 'deviceUnknown':
         void this.forgetDevice();
@@ -282,6 +290,7 @@ export class DeviceSession {
     await Promise.all(this.snapshot.rooms.map((room) => this.refreshMessages(room.roomId)));
     await this.loadPending();
     this.publish({ contacts: (await instance.contacts()) as Contact[] });
+    await this.refreshBlocked();
     await this.refreshInvitations();
     this.publish({ devices: (await instance.devices()) as DeviceInfo[] });
     this.followVisibility(instance);

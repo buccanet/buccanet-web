@@ -17,9 +17,12 @@ export const BlockDialog = ({ personId, name, onClose }: BlockDialogProps) => {
       title={`Block ${name}?`} confirmLabel="Block" variant="danger" onClose={onClose}
       onConfirm={() => blockPerson(session, personId)}
     >
-      <p>{name} leaves your contacts. Your devices drop the invitations {name} sends you to rooms and direct chats.</p>
+      <p>
+        {name} moves to Blocked in your contacts. Your devices delete the invitations {name} sends you to rooms and
+        direct chats unread.
+      </p>
       <p>{name} gets no notice. You stay in the rooms you share, where {name}&apos;s messages keep showing.</p>
-      <p>To undo it, add {name} as a contact again.</p>
+      <p>Unblock {name} in Contacts at any time.</p>
     </ConfirmDialog>
   );
 };

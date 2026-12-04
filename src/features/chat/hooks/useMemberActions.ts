@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
-import { addContact, openDirect } from '@/features/contacts/actions';
+import { addContact, openDirect, unblockPerson } from '@/features/contacts/actions';
 import type { MemberInfo, RoomInfo } from '@/sdk/types';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
@@ -10,8 +10,8 @@ import { setAdmin } from '../actions';
 const messageOf = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
 
 /**
- * What the person can do with another member: message it, add it as a contact, block its person, and, as an admin,
- * change its role.
+ * What the person can do with another member: message it, add it as a contact, block or unblock its person, and, as
+ * an admin, change its role.
  */
 export const useMemberActions = (room: RoomInfo, member: MemberInfo, me: string) => {
   const session = useSession();
@@ -23,6 +23,7 @@ export const useMemberActions = (room: RoomInfo, member: MemberInfo, me: string)
   const ownPerson = room.members.find((candidate) => candidate.deviceId === me)?.personId;
   // A member of another person: the person's own devices are no one to message, add or block.
   const someoneElse = Boolean(personId) && personId !== ownPerson;
+  const blocked = state.blocked.some((person) => person.personId === personId);
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
     setError(null);
@@ -31,15 +32,18 @@ export const useMemberActions = (room: RoomInfo, member: MemberInfo, me: string)
   return {
     busy,
     error,
-    canMessage: someoneElse && room.peer !== personId,
-    canAdd: someoneElse && !state.contacts.some((contact) => contact.personId === personId),
-    canBlock: someoneElse,
+    blocked,
+    canMessage: someoneElse && !blocked && room.peer !== personId,
+    canAdd: someoneElse && !blocked && !state.contacts.some((contact) => contact.personId === personId),
+    canBlock: someoneElse && !blocked,
+    canUnblock: someoneElse && blocked,
     canManage: room.admin && member.deviceId !== me,
     message: () => run(async () => {
       const direct = await openDirect(session, personId ?? '');
       await navigate(`/chat/${direct.roomId}`);
     }),
     add: () => run(() => addContact(session, personId ?? '')),
+    unblock: () => run(() => unblockPerson(session, personId ?? '')),
     toggleAdmin: () => run(() => setAdmin(session, room.roomId, member.deviceId, !member.admin)),
   };
 };

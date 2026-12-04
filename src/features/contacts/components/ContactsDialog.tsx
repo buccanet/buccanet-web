@@ -11,6 +11,7 @@ import { openDirect, removeContact } from '../actions';
 import { useFriendName } from '../hooks/useFriendName';
 import { AddFriendPanel } from './AddFriendPanel';
 import { BlockDialog } from './BlockDialog';
+import { BlockedList } from './BlockedList';
 
 const messageOf = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
 
@@ -61,7 +62,7 @@ const ContactList = ({ onOpened }: { onOpened: () => void }) => {
   }
   return (
     <>
-      <ul className="space-y-1">
+      <ul aria-label="Contacts" className="space-y-1">
         {state.contacts.map((contact) => (
           <ContactRow
             key={contact.personId} contact={contact} onMessage={() => void message(contact.personId)}
@@ -93,6 +94,7 @@ export const ContactsDialog = ({ onClose }: { onClose: () => void }) => {
         <>
           <Button className="w-full" onClick={() => setAdding(true)}>Add a friend</Button>
           <ContactList onOpened={onClose} />
+          <BlockedList />
         </>
       )}
     </Modal>

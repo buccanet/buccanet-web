@@ -47,7 +47,7 @@ type MemberActions = ReturnType<typeof useMemberActions>;
 const MemberButtons = ({ member, actions }: { member: MemberInfo; actions: MemberActions }) => {
   const [blocking, setBlocking] = useState(false);
   const props = { variant: 'ghost', className: 'h-7 px-2 text-[11px]', disabled: actions.busy } as const;
-  if (!actions.canMessage && !actions.canAdd && !actions.canBlock && !actions.canManage) {
+  if (!actions.canMessage && !actions.canAdd && !actions.canBlock && !actions.canUnblock && !actions.canManage) {
     return null;
   }
   return (
@@ -64,6 +64,7 @@ const MemberButtons = ({ member, actions }: { member: MemberInfo; actions: Membe
           Block
         </Button>
       ) : null}
+      {actions.canUnblock ? <Button {...props} onClick={() => void actions.unblock()}>Unblock</Button> : null}
       {blocking && member.personId ? (
         <BlockDialog personId={member.personId} name={member.name} onClose={() => setBlocking(false)} />
       ) : null}
@@ -95,6 +96,7 @@ const MemberRow = ({ room, member, me }: { room: RoomInfo; member: MemberInfo; m
           {member.deviceId === me ? <span className="text-chalk-2"> (you)</span> : null}
         </span>
         {presence === 'working' ? <span className="font-mono text-[11px] text-agent">working</span> : null}
+        {actions.blocked ? <span className="text-[11px] text-danger">blocked</span> : null}
         {member.admin ? <span className="text-[11px] text-chalk-2">admin</span> : null}
       </div>
       {presence === 'working' && activity?.step ? (

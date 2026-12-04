@@ -13,9 +13,13 @@ export const addContactLink = async (session: DeviceSession, link: string): Prom
 export const removeContact = async (session: DeviceSession, personId: string): Promise<Contact[]> =>
   (await session.requireClient().removeContact(personId)) as Contact[];
 
-/** Blocks a person: its invitations are dropped from now on, and it leaves the contacts. */
+/** Blocks a person on every device of this person: its invitations are deleted unread, and it leaves the contacts. */
 export const blockPerson = async (session: DeviceSession, personId: string): Promise<Contact[]> =>
   (await session.requireClient().block(personId)) as Contact[];
+
+/** Lifts a block on every device of this person; a person that was a contact is one again. */
+export const unblockPerson = async (session: DeviceSession, personId: string): Promise<Contact[]> =>
+  (await session.requireClient().unblock(personId)) as Contact[];
 
 /** Leaves this person's card on the relay under a fresh one time friend name, for 10 minutes. */
 export const createFriendName = async (session: DeviceSession): Promise<FriendName> =>
