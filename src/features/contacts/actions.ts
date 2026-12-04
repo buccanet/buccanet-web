@@ -1,7 +1,7 @@
 /** Contact changes, through the SDK client of the person's device. Each comes back as the new list. */
 
 import type { DeviceSession } from '@/sdk/session';
-import type { Contact, RoomInfo } from '@/sdk/types';
+import type { Contact, FriendName, RoomInfo } from '@/sdk/types';
 
 export const addContact = async (session: DeviceSession, personId: string): Promise<Contact[]> =>
   (await session.requireClient().addContact(personId)) as Contact[];
@@ -12,6 +12,18 @@ export const addContactLink = async (session: DeviceSession, link: string): Prom
 
 export const removeContact = async (session: DeviceSession, personId: string): Promise<Contact[]> =>
   (await session.requireClient().removeContact(personId)) as Contact[];
+
+/** Blocks a person: its invitations are dropped from now on, and it leaves the contacts. */
+export const blockPerson = async (session: DeviceSession, personId: string): Promise<Contact[]> =>
+  (await session.requireClient().block(personId)) as Contact[];
+
+/** Leaves this person's card on the relay under a fresh one time friend name, for 10 minutes. */
+export const createFriendName = async (session: DeviceSession): Promise<FriendName> =>
+  (await session.requireClient().createHandle()) as FriendName;
+
+/** Adds the person behind a friend name such as `@funnyMonkey`; the core reads it with or without `@`, in any case. */
+export const claimFriendName = async (session: DeviceSession, name: string): Promise<Contact[]> =>
+  (await session.requireClient().claimHandle(name)) as Contact[];
 
 export const contactLink = async (session: DeviceSession): Promise<string> => session.requireClient().contactLink();
 

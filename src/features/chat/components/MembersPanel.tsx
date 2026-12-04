@@ -1,9 +1,10 @@
 import { useState } from 'react';
 
 import { Avatar } from '@/components/ui/Avatar';
-import { PhotoAvatar } from '@/features/profile/components/PhotoAvatar';
 import { Button } from '@/components/ui/Button';
-import type { MemberInfo, PendingJoin, RoomInfo } from '@/sdk/types';
+import { BlockDialog } from '@/features/contacts/components/BlockDialog';
+import { PhotoAvatar } from '@/features/profile/components/PhotoAvatar';
+import type { Activity, MemberInfo, PendingJoin, Presence, RoomInfo } from '@/sdk/types';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
 import { decide } from '../actions';
@@ -44,8 +45,9 @@ type MemberActions = ReturnType<typeof useMemberActions>;
 
 /** What the person can do with a member, under its name. */
 const MemberButtons = ({ member, actions }: { member: MemberInfo; actions: MemberActions }) => {
+  const [blocking, setBlocking] = useState(false);
   const props = { variant: 'ghost', className: 'h-7 px-2 text-[11px]', disabled: actions.busy } as const;
-  if (!actions.canMessage && !actions.canAdd && !actions.canManage) {
+  if (!actions.canMessage && !actions.canAdd && !actions.canBlock && !actions.canManage) {
     return null;
   }
   return (
@@ -57,16 +59,32 @@ const MemberButtons = ({ member, actions }: { member: MemberInfo; actions: Membe
           {member.admin ? 'Remove admin' : 'Make admin'}
         </Button>
       ) : null}
+      {actions.canBlock ? (
+        <Button {...props} className={`${props.className} hover:text-danger`} onClick={() => setBlocking(true)}>
+          Block
+        </Button>
+      ) : null}
+      {blocking && member.personId ? (
+        <BlockDialog personId={member.personId} name={member.name} onClose={() => setBlocking(false)} />
+      ) : null}
     </div>
   );
 };
 
-/** One member: its presence, name and role, then what the person can do with it. */
+/** The member's presence as the panel shows it: this device's own from the connection, others' from their signals. */
+const presenceOf = (activity: Activity | undefined, member: MemberInfo, me: string, live: boolean): Presence => {
+  if (member.deviceId === me) {
+    return live ? 'online' : 'offline';
+  }
+  return activity?.presence ?? 'offline';
+};
+
+/** One member: its presence, name and role, the step an agent at work names, then what the person can do with it. */
 const MemberRow = ({ room, member, me }: { room: RoomInfo; member: MemberInfo; me: string }) => {
   const state = useBuccanet();
   const actions = useMemberActions(room, member, me);
-  const heard = state.activity[room.roomId]?.[member.deviceId]?.presence ?? 'offline';
-  const presence = member.deviceId === me ? (state.live ? 'online' : 'offline') : heard;
+  const activity = state.activity[room.roomId]?.[member.deviceId];
+  const presence = presenceOf(activity, member, me, state.live);
   return (
     <li className="space-y-1 py-1.5">
       <div className="flex items-center gap-2.5">
@@ -79,6 +97,9 @@ const MemberRow = ({ room, member, me }: { room: RoomInfo; member: MemberInfo; m
         {presence === 'working' ? <span className="font-mono text-[11px] text-agent">working</span> : null}
         {member.admin ? <span className="text-[11px] text-chalk-2">admin</span> : null}
       </div>
+      {presence === 'working' && activity?.step ? (
+        <p className="pl-[52px] font-mono text-[11px] leading-snug text-agent">{activity.step}</p>
+      ) : null}
       <MemberButtons member={member} actions={actions} />
       {actions.error ? <p role="alert" className="text-xs text-danger">{actions.error}</p> : null}
     </li>

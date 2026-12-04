@@ -40,3 +40,24 @@ export const TypingLine = (props: ActivityLinesProps) => {
     </p>
   );
 };
+
+/** What each agent at work says it does, such as `Claude · Drafting release notes`, under the conversation. */
+export const StepLines = (props: ActivityLinesProps) => {
+  const working = others(props).flatMap((member) => {
+    const activity = props.activity[member.deviceId];
+    return activity?.presence === 'working' && activity.step ? [{ member, step: activity.step }] : [];
+  });
+  if (working.length === 0) {
+    return null;
+  }
+  return (
+    <ul aria-label="Agents at work" aria-live="polite" className="space-y-0.5 px-4 pb-1">
+      {working.map(({ member, step }) => (
+        <li key={member.deviceId} className="flex items-center gap-1.5 truncate font-mono text-xs text-agent">
+          <span aria-hidden className="inline-block size-1.5 shrink-0 animate-pulse rounded-full bg-agent" />
+          <span className="truncate">{member.name} · {step}</span>
+        </li>
+      ))}
+    </ul>
+  );
+};

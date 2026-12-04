@@ -66,6 +66,13 @@ export interface Contact {
   photo?: string | null;
 }
 
+/** A one time friend name this person left on the relay, such as `@funnyMonkey`. */
+export interface FriendName {
+  name: string;
+  /** When the relay deletes the card unclaimed, RFC 3339. */
+  expiresAt: string;
+}
+
 export type Presence = 'online' | 'away' | 'working' | 'offline';
 
 /** What a member of a room does now, from its signals. */
@@ -74,6 +81,8 @@ export interface Activity {
   presence: Presence;
   typing: boolean;
   readSeq?: number;
+  /** What an agent at work says it does, such as `Drafting release notes`, while it shows working. */
+  step?: string | null;
 }
 
 /** What this device shares; each is shared both ways, as in Signal. */
