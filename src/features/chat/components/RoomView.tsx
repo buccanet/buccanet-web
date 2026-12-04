@@ -30,14 +30,14 @@ const RoomHeader = ({ room, waiting, onOpen }: RoomViewProps) => (
       <h1 className="truncate font-semibold">{roomName(room)}</h1>
       <p className="truncate text-xs text-chalk-2">{room.members.map((member) => member.name).join(', ')}</p>
     </div>
-    <Button variant="outline" className="h-9 lg:hidden" onClick={() => onOpen('people')}>
+    <Button variant="outline" size="compact" className="lg:hidden" onClick={() => onOpen('people')}>
       People{waiting > 0 ? ` · ${waiting}` : ''}
     </Button>
-    <Button variant="outline" className="h-9" onClick={() => onOpen('rules')}>Rules</Button>
+    <Button variant="outline" size="compact" onClick={() => onOpen('rules')}>Rules</Button>
     {room.peer ? null : (
-      <Button variant="outline" className="h-9" onClick={() => onOpen('add')}>Add people</Button>
+      <Button variant="outline" size="compact" onClick={() => onOpen('add')}>Add people</Button>
     )}
-    <Button variant="outline" className="h-9" onClick={() => onOpen('invite')}>Invite</Button>
+    <Button variant="outline" size="compact" onClick={() => onOpen('invite')}>Invite</Button>
   </header>
 );
 

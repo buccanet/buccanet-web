@@ -25,15 +25,15 @@ export const RoomSidebar = ({ hidden, onCreate }: { hidden: boolean; onCreate: (
     <aside className={`flex w-full flex-col border-r border-line bg-ink-2/60 md:w-80 ${hidden ? 'max-md:hidden' : ''}`}>
       <header className="flex items-center gap-2 border-b border-line px-4 py-3">
         <ProfileButton />
-        <Button className="h-9" onClick={onCreate}>New room</Button>
+        <Button size="compact" onClick={onCreate}>New room</Button>
       </header>
       <InvitationList />
       <RoomList rooms={state.rooms} messages={state.messages} />
       <footer className="mt-auto space-y-2 border-t border-line px-4 py-3">
         <div className="flex gap-2">
-          <Button variant="outline" className="h-9 flex-1" onClick={() => setContacts(true)}>Contacts</Button>
-          <Button variant="outline" className="h-9 flex-1" onClick={() => setDevices(true)}>Devices</Button>
-          <Button variant="outline" className="h-9 flex-1" onClick={() => setPrivacy(true)}>Privacy</Button>
+          <Button variant="outline" size="compact" className="flex-1" onClick={() => setContacts(true)}>Contacts</Button>
+          <Button variant="outline" size="compact" className="flex-1" onClick={() => setDevices(true)}>Devices</Button>
+          <Button variant="outline" size="compact" className="flex-1" onClick={() => setPrivacy(true)}>Privacy</Button>
         </div>
         <DesignerCredit />
       </footer>

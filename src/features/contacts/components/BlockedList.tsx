@@ -27,7 +27,7 @@ export const BlockedList = () => {
           <li key={person.personId} className="flex items-center gap-2.5 py-1">
             <PhotoAvatar name={person.name} kind={person.kind} photo={person.photo} size={30} />
             <span className="min-w-0 flex-1 truncate text-sm text-chalk-2">{person.name}</span>
-            <Button variant="outline" className="h-8 px-3 text-xs" onClick={() => unblock(person.personId)}>
+            <Button variant="outline" size="small" onClick={() => unblock(person.personId)}>
               Unblock
             </Button>
           </li>

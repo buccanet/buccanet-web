@@ -24,23 +24,22 @@ interface ContactRowProps {
   onBlock: () => void;
 }
 
-const ContactRow = ({ contact, onMessage, onRemove, onBlock }: ContactRowProps) => {
-  const action = 'h-7 px-2 text-[11px]';
-  return (
-    <li className="space-y-1 py-1">
-      <div className="flex items-center gap-2.5">
-        <PhotoAvatar name={contact.name} kind={contact.kind} photo={contact.photo} size={30} />
+const ContactRow = ({ contact, onMessage, onRemove, onBlock }: ContactRowProps) => (
+  <li className="flex gap-2.5 py-1">
+    <PhotoAvatar name={contact.name} kind={contact.kind} photo={contact.photo} size={30} />
+    <div className="min-w-0 flex-1 space-y-1">
+      <div className="flex h-7.5 items-center gap-2.5">
         <span className="min-w-0 flex-1 truncate text-sm">{contact.name}</span>
         <span className="text-[11px] text-chalk-2">{deviceCount(contact.devices.length)}</span>
       </div>
-      <div className="flex gap-1 pl-10">
-        <Button variant="ghost" className={action} onClick={onMessage}>Message</Button>
-        <Button variant="ghost" className={action} onClick={onRemove}>Remove</Button>
-        <Button variant="ghost" className={`${action} hover:text-danger`} onClick={onBlock}>Block</Button>
+      <div className="-ml-2 flex flex-wrap gap-1">
+        <Button variant="ghost" size="tiny" onClick={onMessage}>Message</Button>
+        <Button variant="ghost" size="tiny" onClick={onRemove}>Remove</Button>
+        <Button variant="ghost" size="tiny" className="hover:text-danger" onClick={onBlock}>Block</Button>
       </div>
-    </li>
-  );
-};
+    </div>
+  </li>
+);
 
 /** The contacts, each with a direct chat, its removal and its block. */
 const ContactList = ({ onOpened }: { onOpened: () => void }) => {

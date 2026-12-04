@@ -22,8 +22,8 @@ const InvitationRow = ({ invitation }: { invitation: Invitation }) => {
         <span className="min-w-0 flex-1 text-sm">{invitation.name} invites you to {what}</span>
       </div>
       <div className="flex gap-2">
-        <Button className="h-8 flex-1" disabled={busy} onClick={() => void answer(true)}>Accept</Button>
-        <Button className="h-8 flex-1" variant="outline" disabled={busy} onClick={() => void answer(false)}>Decline</Button>
+        <Button size="small" className="flex-1" disabled={busy} onClick={() => void answer(true)}>Accept</Button>
+        <Button size="small" className="flex-1" variant="outline" disabled={busy} onClick={() => void answer(false)}>Decline</Button>
       </div>
     </li>
   );

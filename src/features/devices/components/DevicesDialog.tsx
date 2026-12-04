@@ -33,7 +33,7 @@ const DeviceRow = ({ device, kind, photo, onUnlink }: DeviceRowProps) => (
       {device.thisDevice ? <span className="text-chalk-2"> (this device)</span> : null}
     </span>
     {device.thisDevice ? null : (
-      <Button variant="ghost" className="h-7 px-2 text-[11px]" onClick={onUnlink}>Unlink</Button>
+      <Button variant="ghost" size="tiny" onClick={onUnlink}>Unlink</Button>
     )}
   </li>
 );
@@ -43,7 +43,7 @@ const WaitingDevice = ({ request, onLetIn }: { request: PendingJoin; onLetIn: ()
     <p className="text-sm">
       {request.name} asks to be one of your devices. Its screen shows <span className="font-mono">{request.code}</span>.
     </p>
-    <Button className="h-8 w-full" onClick={onLetIn}>The codes match, let it in</Button>
+    <Button size="small" className="w-full" onClick={onLetIn}>The codes match, let it in</Button>
   </div>
 );
 

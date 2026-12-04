@@ -16,7 +16,7 @@ const LiveName = ({ name, left }: { name: string; left: number }) => {
     <div className="space-y-3 rounded-xl border border-signal/40 bg-signal/5 p-4 text-center">
       <p className="break-all font-mono text-xl font-semibold text-signal sm:text-3xl" aria-label="Your friend name">{name}</p>
       <p className="font-mono text-sm text-chalk-2">{clock(left)} left</p>
-      <Button variant="outline" className="h-9 w-full" onClick={() => void copy()}>{copied ? 'Copied' : 'Copy'}</Button>
+      <Button variant="outline" size="compact" className="w-full" onClick={() => void copy()}>{copied ? 'Copied' : 'Copy'}</Button>
     </div>
   );
 };

@@ -32,8 +32,8 @@ const PendingRow = ({ request }: { request: PendingJoin }) => {
         <span className="min-w-0 flex-1 truncate text-sm">{request.name} asks to join</span>
       </div>
       <div className="flex gap-2">
-        <Button className="h-8 flex-1" disabled={busy} onClick={() => void act(true)}>Let in</Button>
-        <Button className="h-8 flex-1" variant="outline" disabled={busy} onClick={() => void act(false)}>
+        <Button size="small" className="flex-1" disabled={busy} onClick={() => void act(true)}>Let in</Button>
+        <Button size="small" className="flex-1" variant="outline" disabled={busy} onClick={() => void act(false)}>
           Decline
         </Button>
       </div>
@@ -46,12 +46,12 @@ type MemberActions = ReturnType<typeof useMemberActions>;
 /** What the person can do with a member, under its name. */
 const MemberButtons = ({ member, actions }: { member: MemberInfo; actions: MemberActions }) => {
   const [blocking, setBlocking] = useState(false);
-  const props = { variant: 'ghost', className: 'h-7 px-2 text-[11px]', disabled: actions.busy } as const;
+  const props = { variant: 'ghost', size: 'tiny', disabled: actions.busy } as const;
   if (!actions.canMessage && !actions.canAdd && !actions.canBlock && !actions.canUnblock && !actions.canManage) {
     return null;
   }
   return (
-    <div className="flex flex-wrap gap-1 pl-[52px]">
+    <div className="-ml-2 flex flex-wrap gap-1">
       {actions.canMessage ? <Button {...props} onClick={() => void actions.message()}>Message</Button> : null}
       {actions.canAdd ? <Button {...props} onClick={() => void actions.add()}>Add contact</Button> : null}
       {actions.canManage ? (
@@ -60,7 +60,7 @@ const MemberButtons = ({ member, actions }: { member: MemberInfo; actions: Membe
         </Button>
       ) : null}
       {actions.canBlock ? (
-        <Button {...props} className={`${props.className} hover:text-danger`} onClick={() => setBlocking(true)}>
+        <Button {...props} className="hover:text-danger" onClick={() => setBlocking(true)}>
           Block
         </Button>
       ) : null}
@@ -87,23 +87,27 @@ const MemberRow = ({ room, member, me }: { room: RoomInfo; member: MemberInfo; m
   const activity = state.activity[room.roomId]?.[member.deviceId];
   const presence = presenceOf(activity, member, me, state.live);
   return (
-    <li className="space-y-1 py-1.5">
-      <div className="flex items-center gap-2.5">
+    <li className="flex gap-2.5 py-1.5">
+      <div className="flex h-7.5 shrink-0 items-center gap-2.5">
         <PhotoAvatar name={member.name} kind={member.kind} photo={member.photo} size={30} />
         <PresenceDot presence={presence} />
-        <span className={`min-w-0 flex-1 truncate text-sm ${member.kind === 'agent' ? 'font-mono' : ''}`}>
-          {member.name}
-          {member.deviceId === me ? <span className="text-chalk-2"> (you)</span> : null}
-        </span>
-        {presence === 'working' ? <span className="font-mono text-[11px] text-agent">working</span> : null}
-        {actions.blocked ? <span className="text-[11px] text-danger">blocked</span> : null}
-        {member.admin ? <span className="text-[11px] text-chalk-2">admin</span> : null}
       </div>
-      {presence === 'working' && activity?.step ? (
-        <p className="pl-[52px] font-mono text-[11px] leading-snug text-agent">{activity.step}</p>
-      ) : null}
-      <MemberButtons member={member} actions={actions} />
-      {actions.error ? <p role="alert" className="text-xs text-danger">{actions.error}</p> : null}
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex h-7.5 items-center gap-2.5">
+          <span className={`min-w-0 flex-1 truncate text-sm ${member.kind === 'agent' ? 'font-mono' : ''}`}>
+            {member.name}
+            {member.deviceId === me ? <span className="text-chalk-2"> (you)</span> : null}
+          </span>
+          {presence === 'working' ? <span className="font-mono text-[11px] text-agent">working</span> : null}
+          {actions.blocked ? <span className="text-[11px] text-danger">blocked</span> : null}
+          {member.admin ? <span className="text-[11px] text-chalk-2">admin</span> : null}
+        </div>
+        {presence === 'working' && activity?.step ? (
+          <p className="font-mono text-[11px] leading-snug text-agent">{activity.step}</p>
+        ) : null}
+        <MemberButtons member={member} actions={actions} />
+        {actions.error ? <p role="alert" className="text-xs text-danger">{actions.error}</p> : null}
+      </div>
     </li>
   );
 };

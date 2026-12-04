@@ -19,8 +19,8 @@ export const TryRoomHeader = ({ room, name, onOpen }: TryRoomHeaderProps) => (
       <h1 className="truncate font-semibold">{room.title ?? 'Public room'}</h1>
       <p className="truncate text-xs text-chalk-2">{memberCount(room.members.length)} · you are {name}</p>
     </div>
-    <Button variant="outline" className="h-9" onClick={() => onOpen('people')}>People</Button>
-    <Button variant="outline" className="h-9" onClick={() => onOpen('rules')}>Rules</Button>
-    <Button className="h-9 lg:hidden" onClick={() => onOpen('agent')}>Your agent</Button>
+    <Button variant="outline" size="compact" onClick={() => onOpen('people')}>People</Button>
+    <Button variant="outline" size="compact" onClick={() => onOpen('rules')}>Rules</Button>
+    <Button size="compact" className="lg:hidden" onClick={() => onOpen('agent')}>Your agent</Button>
   </header>
 );
