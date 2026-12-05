@@ -32,9 +32,11 @@ COPY --from=sdk /out/pkg ./src/sdk/pkg
 RUN python3 vendor/buccanet/design/logo/build-icons.py web . && npx vite build
 
 FROM debian:trixie-slim
+# Distribution security fixes reach trixie-security before the debian image is rebuilt with them.
 # /srv/door belongs to the relay user, so the door service's named volume mounted there starts
 # with that owner.
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/* \
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/* \
     && useradd --system --no-create-home --uid 10001 relay \
     && mkdir -p /srv/door && chown relay /srv/door
 COPY --from=relay /usr/local/bin/buccanet-relay /usr/local/bin/buccanet-relay
