@@ -99,7 +99,7 @@ services:
     extends:
       file: /opt/vps-automation/containers/hardened-service.yaml
       service: hardened
-    image: mongo:8.3.2
+    image: mongo:9.0.8
     # The image's own mongodb user, so the entrypoint needs no capability to switch to it.
     user: '999:999'
     command: [mongod, --bind_ip_all, --wiredTigerCacheSizeGB, '0.25']
