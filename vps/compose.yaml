@@ -3,8 +3,9 @@
 # by the buccanet account and reachable only through Caddy on the app's loopback port. Deployed
 # by that account with vps-automation's containers/deploy-app.sh.
 #
-# Nothing here is secret: the relay stores sealed MLS messages and holds no key. ~/buccanet/.env
-# stays empty.
+# Nothing in this file is secret. The secrets live in ~/buccanet/.env of the buccanet account:
+# RELAY_KEYS_SECRET, which seals the relay's keys in MongoDB, and the four REPORTS_EMAIL_
+# variables, which send each report a device files to the operator through Grantbridge.
 #
 # Two networks: mongo answers on the internal backend network, which only app shares with it, and
 # the door reaches app on the default network, where mongo is absent.
@@ -19,7 +20,8 @@ services:
       file: /opt/vps-automation/containers/hardened-service.yaml
       service: hardened
     image: buccanet:${RELEASE:?}
-    # The .env of the account holds RELAY_KEYS_SECRET, which seals the relay's keys in MongoDB.
+    # The .env of the account holds RELAY_KEYS_SECRET, which seals the relay's keys in MongoDB, and
+    # REPORTS_EMAIL_API_URL, REPORTS_EMAIL_API_KEY, REPORTS_EMAIL_TO and REPORTS_EMAIL_FROM.
     env_file:
       - path: .env
         format: raw
