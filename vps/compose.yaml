@@ -8,11 +8,12 @@
 # variables, which send each report a device files to the operator through Grantbridge.
 #
 # Two networks: mongo answers on the internal backend network, which only app shares with it, and
-# the door reaches app on the default network, where mongo is absent.
+# the door and the guide reach app on the default network, where mongo is absent.
 #
 # The root filesystems are read only. What runs writes:
 #   app    nothing outside the /tmp tmpfs of the hardened base.
 #   door   its profile in /srv/door, on the project's named volume.
+#   guide  its profile in /srv/guide, on the project's named volume.
 #   mongo  /data/db and /data/configdb, on the project's named volumes.
 services:
   app:
@@ -72,6 +73,28 @@ services:
       app:
         condition: service_healthy
 
+  # The guide of the App Review room: a bot that answers every message a person writes in its
+  # open room, so App Review has someone to chat with. Its profile lives on the guide-profile
+  # volume. The buccanet account prints a fresh invite link for the App Review notes, valid 7 days:
+  #   docker exec buccanet-guide-1 bucca serve-guide --profile guide --print-link
+  guide:
+    extends:
+      file: /opt/vps-automation/containers/hardened-service.yaml
+      service: hardened
+    image: buccanet:${RELEASE:?}
+    command: [bucca, serve-guide, --profile, guide]
+    environment:
+      BUCCANET_HOME: /srv/guide
+      BUCCANET_RELAY: http://app:8758
+    volumes:
+      - guide-profile:/srv/guide
+    networks: [default]
+    mem_limit: 256m
+    cpus: 0.5
+    depends_on:
+      app:
+        condition: service_healthy
+
   mongo:
     extends:
       file: /opt/vps-automation/containers/hardened-service.yaml
@@ -103,3 +126,4 @@ volumes:
   mongo-data:
   mongo-config:
   door-profile:
+  guide-profile:
