@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "chat.buccanet.android",
+      "sha256_cert_fingerprints": [
+        "59:35:FC:3E:98:93:4D:4E:5E:1A:6F:CB:B2:2F:8A:D3:C9:F5:6E:4A:CE:C7:16:11:89:A8:2B:0B:A0:45:71:F9",
+        "01:50:DA:52:53:8A:60:04:E4:5A:B0:77:53:A6:8E:B1:DC:AD:D7:79:4F:69:48:F4:7C:2A:8E:6D:F9:D7:DB:2E"
+      ]
+    }
+  }
+]

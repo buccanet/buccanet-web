@@ -68,6 +68,8 @@ The container needs the relay's environment variables (`MONGODB_URI`, `MONGODB_D
 
 https://app.buccanet.com (and https://buccanet.laboetie.io, kept for existing installs) runs on the VPS under the `buccanet` account, with MongoDB beside the relay (`vps/compose.yaml`) and Caddy in front (`vps/site.caddy`). `scripts/deploy.sh` asks the VPS to build and start what is pushed on `main`. `scripts/stats.sh` prints its usage figures from MongoDB, read only: devices, devices active per day, rooms, public rooms and message volume.
 
+`public/.well-known/assetlinks.json` lets the Android app open the links to `/contact`, `/link/` and `/join/` of https://app.buccanet.com. It names `chat.buccanet.android` with two certificates: the app signing key Google Play holds (Play Console, Test and release, App integrity, App signing) and the upload key of `buccanet-android/store/PLAY.md`.
+
 ## Security model
 
 1. The MLS core runs in the browser as WebAssembly. The page encrypts each message before sending it to the relay.
