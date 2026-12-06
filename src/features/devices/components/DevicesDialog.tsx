@@ -9,6 +9,7 @@ import type { DeviceInfo, DeviceKind, PendingJoin } from '@/sdk/types';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
 import { linkDevice, unlinkDevice, waitingDevices } from '../actions';
+import { DeleteDeviceButton } from './DeleteDeviceDialog';
 
 const messageOf = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
 
@@ -47,7 +48,7 @@ const WaitingDevice = ({ request, onLetIn }: { request: PendingJoin; onLetIn: ()
   </div>
 );
 
-/** This person's devices, a link that adds one, and the devices waiting with their codes. */
+/** This person's devices, a link that adds one, the devices waiting with their codes, and this device's deletion. */
 export const DevicesDialog = ({ onClose }: { onClose: () => void }) => {
   const state = useBuccanet();
   const session = useSession();
@@ -84,6 +85,7 @@ export const DevicesDialog = ({ onClose }: { onClose: () => void }) => {
       ))}
       <Button className="w-full" onClick={() => void copyLink()}>Link a device</Button>
       {note ? <p className="text-sm text-chalk-2" role="status">{note}</p> : null}
+      <DeleteDeviceButton />
     </Modal>
   );
 };

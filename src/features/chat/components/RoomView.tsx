@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 
 import { Button } from '@/components/ui/Button';
 import type { RoomInfo } from '@/sdk/types';
-import { useBuccanet, useSession } from '@/sdk/useBuccanet';
+import { useBuccanet } from '@/sdk/useBuccanet';
 
 import { useMarkRead } from '../hooks/useMarkRead';
 import { roomName } from '../utils/roomName';
@@ -41,10 +41,9 @@ const RoomHeader = ({ room, waiting, onOpen }: RoomViewProps) => (
   </header>
 );
 
-/** One room: its header and dialogs, the notices, the conversation and the message field. */
+/** One room: its header, the public room notice, the conversation and the message field. */
 export const RoomView = ({ room, waiting, onOpen }: RoomViewProps) => {
   const state = useBuccanet();
-  const session = useSession();
   const me = state.me?.deviceId ?? '';
   const messages = state.messages[room.roomId] ?? [];
   const activity = state.activity[room.roomId] ?? {};
@@ -53,15 +52,6 @@ export const RoomView = ({ room, waiting, onOpen }: RoomViewProps) => {
     <section className="flex min-w-0 flex-1 flex-col">
       <RoomHeader room={room} waiting={waiting} onOpen={onOpen} />
       {room.listed ? <PublicRoomNotice /> : null}
-      {state.notice ? (
-        <button
-          type="button"
-          onClick={session.dismissNotice}
-          className="border-b border-line bg-signal/10 px-4 py-2 text-left text-sm text-signal"
-        >
-          {state.notice}
-        </button>
-      ) : null}
       <Conversation messages={messages} me={me} members={room.members} activity={activity} />
       <StepLines members={room.members} activity={activity} me={me} />
       <TypingLine members={room.members} activity={activity} me={me} />

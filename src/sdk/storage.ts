@@ -3,7 +3,7 @@
  * (the person's device, and the agent device of the Try it room). The page keeps one open
  * connection and writes through an ordered queue, so an older blob never lands after a newer one.
  * A device the relay forgot keeps its blob under an archive key beside it, and the store keeps the
- * latest few archives of each device.
+ * latest few archives of each device. A device the person deletes leaves neither its blob nor its archives.
  */
 
 const DB_NAME = 'buccanet';
@@ -98,6 +98,28 @@ const moveToArchive = (db: IDBDatabase, key: string): Promise<void> =>
     transaction.onerror = () => reject(transaction.error);
     transaction.onabort = () => reject(transaction.error ?? new Error('The archive was aborted.'));
   });
+
+/** Deletes a device's blob and its archives, in one transaction. */
+const erase = (db: IDBDatabase, key: string): Promise<void> =>
+  new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORE, 'readwrite');
+    const store = transaction.objectStore(STORE);
+    store.delete(key);
+    const keys = store.getAllKeys();
+    keys.onsuccess = () => keys.result.map(String)
+      .filter((candidate) => candidate.startsWith(archivePrefix(key)))
+      .forEach((archive) => store.delete(archive));
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error ?? new Error('The deletion was aborted.'));
+  });
+
+/** Deletes what this browser keeps of a deleted device, behind every queued save so none writes it back. */
+export const deleteState = (key: string): Promise<void> => {
+  const deleted = queue.then(async () => erase(await database(), key));
+  queue = deleted.catch(() => undefined);
+  return deleted;
+};
 
 /** Sets a device's blob aside under its archive key, behind every queued save so none writes it back. */
 export const archiveState = (key: string): Promise<void> => {

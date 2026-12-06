@@ -9,8 +9,8 @@ The Buccanet web app: React 19, React Router 7, Vite 7, Tailwind CSS 4 and TypeS
 ## Layout
 
 1. `src/app/App.tsx`: routes (`/`, `/chat/:roomId`, `/join/:token`) and the device gate.
-2. `src/features/<feature>/{api,components,hooks,pages,utils}`: feature code. The features are `onboarding`, `join` and `chat`.
-3. `src/components/ui/`: presentational primitives only (`Button`, `Modal`, `TextField`, `Toggle`, `Avatar`).
+2. `src/features/<feature>/{api,components,constants,hooks,pages,services,utils}`: feature code. The features are `onboarding`, `join`, `chat`, `contacts`, `devices`, `profile`, `report` and `try`.
+3. `src/components/ui/`: presentational primitives only, such as `Button`, `Modal`, `ConfirmDialog`, `ChoiceList`, `Menu`, `TextField`, `Toggle` and `Avatar`.
 4. `src/sdk/`: the session over the WebAssembly SDK and its IndexedDB storage. `npm run sdk` builds the SDK into `src/sdk/pkg`, which git ignores.
 5. `vendor/buccanet`: the core submodule. `vendor/buccanet-relay`: the relay submodule, used by the Docker image. Both point at the same core commit. Do not edit them from this repository.
 6. `vps/` and `scripts/deploy.sh`: the production setup of https://app.buccanet.com.

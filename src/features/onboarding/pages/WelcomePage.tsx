@@ -1,4 +1,5 @@
 import { DesignerCredit } from '@/components/DesignerCredit';
+import { LegalLinks } from '@/components/LegalLinks';
 
 import { NameForm } from '../components/NameForm';
 
@@ -18,7 +19,8 @@ export const WelcomePage = ({ reason }: { reason?: string }) => (
         </p>
       </header>
       <NameForm />
-      <footer className="text-center">
+      <footer className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+        <LegalLinks />
         <DesignerCredit />
       </footer>
     </div>

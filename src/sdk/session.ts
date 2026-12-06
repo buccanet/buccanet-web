@@ -7,7 +7,7 @@
 
 import init, { BuccanetClient } from './pkg/buccanet.js';
 import { PhotoUrls, photoIdsOf } from './photos';
-import { archiveState, loadState, saveState } from './storage';
+import { archiveState, deleteState, loadState, saveState } from './storage';
 import type {
   Activity, ChatMessage, ClientEvent, Contact, DeviceInfo, DeviceKind, Invitation, PendingJoin, RoomInfo,
 } from './types';
@@ -84,8 +84,10 @@ const relayUrl = (): string => window.location.origin;
 
 export class DeviceSession {
   private client: BuccanetClient | null = null;
-  /** Set once the relay forgot this browser's device, until a new device is created. */
-  private forgotten = false;
+  /** Counts the clients this session started: the events and saves of an earlier client are dropped. */
+  private generation = 0;
+  /** Stops the current client from following the page's visibility. */
+  private stopVisibility: (() => void) | null = null;
   private snapshot: Snapshot = { status: 'loading', ...EMPTY, live: false, notice: null, failure: null, photos: {} };
   private readonly photoUrls = new PhotoUrls(
     async (id) => this.requireClient().photo(id),
@@ -161,10 +163,24 @@ export class DeviceSession {
   };
 
   createDevice = async (name: string): Promise<void> => {
-    this.forgotten = false;
-    const instance = await BuccanetClient.register(relayUrl(), name, this.options.kind, this.handleEvent, this.persist);
+    const [onEvent, onState] = this.callbacks();
+    const instance = await BuccanetClient.register(relayUrl(), name, this.options.kind, onEvent, onState);
     await this.start(instance);
   };
+
+  /**
+   * Deletes this device: the client leaves every room and has the relay delete what it holds for the device, then
+   * this browser deletes the device's saved state and the page offers a new device.
+   */
+  deleteDevice = async (): Promise<void> => {
+    await this.requireClient().deleteThisDevice();
+    this.end();
+    await deleteState(this.options.storageKey).finally(() => {
+      this.publish({ status: 'needs-device', ...EMPTY, live: false, notice: null, failure: null });
+    });
+  };
+
+  showNotice = (notice: string): void => this.publish({ notice });
 
   dismissNotice = (): void => this.publish({ notice: null });
 
@@ -180,12 +196,31 @@ export class DeviceSession {
     }
   }
 
+  /**
+   * The callbacks of a new client. Once the session ends that client, it neither saves nor reports: a device the relay
+   * forgot stays in its archive, and a deleted device writes nothing back.
+   */
+  private callbacks(): [(value: unknown) => void, (state: Uint8Array) => void] {
+    this.generation += 1;
+    const generation = this.generation;
+    const whileCurrent = <T>(act: (value: T) => void) => (value: T): void => {
+      if (generation === this.generation) {
+        act(value);
+      }
+    };
+    return [whileCurrent(this.handleEvent), whileCurrent(this.persist)];
+  }
+
+  /** Ends the current client: its later events and saves are dropped, and it stops following the page's visibility. */
+  private end(): void {
+    this.generation += 1;
+    this.client = null;
+    this.stopVisibility?.();
+    this.stopVisibility = null;
+  }
+
   /** Saves run in the order the client hands them over; a failed one is shown to the person. */
   private persist = (state: Uint8Array): void => {
-    // A device the relay forgot stays in its archive: nothing writes it back under the live key.
-    if (this.forgotten) {
-      return;
-    }
     saveState(this.options.storageKey, state).catch((error: unknown) => {
       console.error('buccanet', error);
       this.publish({ notice: 'This browser could not save the device. Recent changes may be lost after a reload.' });
@@ -299,8 +334,10 @@ export class DeviceSession {
 
   /** Away while the page is hidden; the rooms hear it with their next heartbeat. */
   private followVisibility(instance: BuccanetClient): void {
-    instance.setAway(document.hidden);
-    document.addEventListener('visibilitychange', () => instance.setAway(document.hidden));
+    const follow = () => instance.setAway(document.hidden);
+    follow();
+    document.addEventListener('visibilitychange', follow);
+    this.stopVisibility = () => document.removeEventListener('visibilitychange', follow);
   }
 
   /**
@@ -310,7 +347,7 @@ export class DeviceSession {
    */
   private onRestoreFailed = async (error: unknown): Promise<void> => {
     console.error('buccanet', error);
-    this.client = null;
+    this.end();
     if ((error as { code?: string } | null)?.code !== DEVICE_UNKNOWN) {
       this.publish({ status: 'failed', failure: failureOf(error) });
       return;
@@ -320,8 +357,7 @@ export class DeviceSession {
 
   /** Sets aside a device the relay no longer knows, at start or while it runs, and offers a new one. */
   private async forgetDevice(): Promise<void> {
-    this.forgotten = true;
-    this.client = null;
+    this.end();
     await archiveState(this.options.storageKey);
     this.publish({ status: 'needs-device', ...EMPTY, failure: FORGOTTEN });
   }
@@ -333,7 +369,8 @@ export class DeviceSession {
       return;
     }
     try {
-      await this.start(BuccanetClient.restore(stored, this.handleEvent, this.persist));
+      const [onEvent, onState] = this.callbacks();
+      await this.start(BuccanetClient.restore(stored, onEvent, onState));
     } catch (error) {
       await this.onRestoreFailed(error);
     }

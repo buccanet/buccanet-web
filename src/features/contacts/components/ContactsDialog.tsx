@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { PhotoAvatar } from '@/features/profile/components/PhotoAvatar';
+import { ReportDialog } from '@/features/report/components/ReportDialog';
+import { contactTarget } from '@/features/report/utils/reportTarget';
 import type { Contact } from '@/sdk/types';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
@@ -17,14 +19,17 @@ const messageOf = (cause: unknown): string => (cause instanceof Error ? cause.me
 
 const deviceCount = (count: number): string => (count === 1 ? '1 device' : `${count} devices`);
 
+/** The dialogs a contact's actions open, with the contact they are about. */
+type ContactDialog = { kind: 'block' | 'report'; contact: Contact } | null;
+
 interface ContactRowProps {
   contact: Contact;
   onMessage: () => void;
   onRemove: () => void;
-  onBlock: () => void;
+  onOpen: (kind: 'block' | 'report') => void;
 }
 
-const ContactRow = ({ contact, onMessage, onRemove, onBlock }: ContactRowProps) => (
+const ContactRow = ({ contact, onMessage, onRemove, onOpen }: ContactRowProps) => (
   <li className="flex gap-2.5 py-1">
     <PhotoAvatar name={contact.name} kind={contact.kind} photo={contact.photo} size={30} />
     <div className="min-w-0 flex-1 space-y-1">
@@ -35,18 +40,27 @@ const ContactRow = ({ contact, onMessage, onRemove, onBlock }: ContactRowProps) 
       <div className="-ml-2 flex flex-wrap gap-1">
         <Button variant="ghost" size="tiny" onClick={onMessage}>Message</Button>
         <Button variant="ghost" size="tiny" onClick={onRemove}>Remove</Button>
-        <Button variant="ghost" size="tiny" className="hover:text-danger" onClick={onBlock}>Block</Button>
+        <Button variant="ghost" size="tiny" onClick={() => onOpen('report')}>Report…</Button>
+        <Button variant="ghost" size="tiny" className="hover:text-danger" onClick={() => onOpen('block')}>Block</Button>
       </div>
     </div>
   </li>
 );
 
-/** The contacts, each with a direct chat, its removal and its block. */
+/** The block confirmation or the report of a contact. */
+const ContactDialogs = ({ dialog, onClose }: { dialog: ContactDialog; onClose: () => void }) => {
+  if (dialog?.kind === 'block') {
+    return <BlockDialog personId={dialog.contact.personId} name={dialog.contact.name} onClose={onClose} />;
+  }
+  return dialog?.kind === 'report' ? <ReportDialog target={contactTarget(dialog.contact)} onClose={onClose} /> : null;
+};
+
+/** The contacts, each with a direct chat, its removal, its report and its block. */
 const ContactList = ({ onOpened }: { onOpened: () => void }) => {
   const state = useBuccanet();
   const session = useSession();
   const navigate = useNavigate();
-  const [blocking, setBlocking] = useState<Contact | null>(null);
+  const [dialog, setDialog] = useState<ContactDialog>(null);
   const [error, setError] = useState<string | null>(null);
   const message = async (personId: string) => {
     await openDirect(session, personId).then((room) => {
@@ -65,14 +79,12 @@ const ContactList = ({ onOpened }: { onOpened: () => void }) => {
         {state.contacts.map((contact) => (
           <ContactRow
             key={contact.personId} contact={contact} onMessage={() => void message(contact.personId)}
-            onRemove={() => remove(contact.personId)} onBlock={() => setBlocking(contact)}
+            onRemove={() => remove(contact.personId)} onOpen={(kind) => setDialog({ kind, contact })}
           />
         ))}
       </ul>
       {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
-      {blocking ? (
-        <BlockDialog personId={blocking.personId} name={blocking.name} onClose={() => setBlocking(null)} />
-      ) : null}
+      <ContactDialogs dialog={dialog} onClose={() => setDialog(null)} />
     </>
   );
 };

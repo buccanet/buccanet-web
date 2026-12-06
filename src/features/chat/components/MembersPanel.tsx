@@ -4,6 +4,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { BlockDialog } from '@/features/contacts/components/BlockDialog';
 import { PhotoAvatar } from '@/features/profile/components/PhotoAvatar';
+import { ReportDialog } from '@/features/report/components/ReportDialog';
 import type { Activity, MemberInfo, PendingJoin, Presence, RoomInfo } from '@/sdk/types';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
@@ -43,31 +44,36 @@ const PendingRow = ({ request }: { request: PendingJoin }) => {
 
 type MemberActions = ReturnType<typeof useMemberActions>;
 
+/** The dialogs a member's actions open: the block confirmation and the report. */
+type MemberDialog = 'block' | 'report' | null;
+
 /** What the person can do with a member, under its name. */
 const MemberButtons = ({ member, actions }: { member: MemberInfo; actions: MemberActions }) => {
-  const [blocking, setBlocking] = useState(false);
+  const [dialog, setDialog] = useState<MemberDialog>(null);
   const props = { variant: 'ghost', size: 'tiny', disabled: actions.busy } as const;
-  if (!actions.canMessage && !actions.canAdd && !actions.canBlock && !actions.canUnblock && !actions.canManage) {
+  const { canMessage, canAdd, canBlock, canUnblock, canManage, reportTarget } = actions;
+  if (!canMessage && !canAdd && !canBlock && !canUnblock && !canManage && !reportTarget) {
     return null;
   }
+  const close = () => setDialog(null);
   return (
     <div className="-ml-2 flex flex-wrap gap-1">
-      {actions.canMessage ? <Button {...props} onClick={() => void actions.message()}>Message</Button> : null}
-      {actions.canAdd ? <Button {...props} onClick={() => void actions.add()}>Add contact</Button> : null}
-      {actions.canManage ? (
+      {canMessage ? <Button {...props} onClick={() => void actions.message()}>Message</Button> : null}
+      {canAdd ? <Button {...props} onClick={() => void actions.add()}>Add contact</Button> : null}
+      {canManage ? (
         <Button {...props} onClick={() => void actions.toggleAdmin()}>
           {member.admin ? 'Remove admin' : 'Make admin'}
         </Button>
       ) : null}
-      {actions.canBlock ? (
-        <Button {...props} className="hover:text-danger" onClick={() => setBlocking(true)}>
-          Block
-        </Button>
+      {reportTarget ? <Button {...props} onClick={() => setDialog('report')}>Report…</Button> : null}
+      {canBlock ? (
+        <Button {...props} className="hover:text-danger" onClick={() => setDialog('block')}>Block</Button>
       ) : null}
-      {actions.canUnblock ? <Button {...props} onClick={() => void actions.unblock()}>Unblock</Button> : null}
-      {blocking && member.personId ? (
-        <BlockDialog personId={member.personId} name={member.name} onClose={() => setBlocking(false)} />
+      {canUnblock ? <Button {...props} onClick={() => void actions.unblock()}>Unblock</Button> : null}
+      {dialog === 'block' && member.personId ? (
+        <BlockDialog personId={member.personId} name={member.name} onClose={close} />
       ) : null}
+      {dialog === 'report' && reportTarget ? <ReportDialog target={reportTarget} onClose={close} /> : null}
     </div>
   );
 };

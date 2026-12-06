@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import { DesignerCredit } from '@/components/DesignerCredit';
 import { Button } from '@/components/ui/Button';
+import { Notice } from '@/features/chat/components/Notice';
 import { SessionContext } from '@/sdk/useBuccanet';
 
 import { agentSession } from '../api/agentSession';
@@ -85,5 +86,6 @@ const TryFlow = () => {
 export const TryPage = () => (
   <SessionContext.Provider value={agentSession}>
     <TryFlow />
+    <Notice />
   </SessionContext.Provider>
 );

@@ -162,3 +162,20 @@ export type ClientEvent =
   | { type: 'devicesUpdated'; devices: DeviceInfo[] }
   | { type: 'deviceUnknown' }
   | { type: 'error'; message: string };
+
+/** Why a person is reported, as the relay's operator sorts reports. */
+export type ReportReason = 'spam' | 'harassment' | 'sexualContent' | 'violence' | 'illegalContent' | 'other';
+
+/**
+ * A report to the relay's operator. The SDK adds the person's name and devices, and the text of each message quoted.
+ */
+export interface Report {
+  /** The room the report is about; quoting messages needs it. */
+  roomId?: string;
+  /** A person id, or the device id of a member of `roomId` whose person card this device never received. */
+  subject: string;
+  reason: ReportReason;
+  /** The reporter's own words, 2,000 characters at most. */
+  details?: string;
+  messageSeqs: number[];
+}

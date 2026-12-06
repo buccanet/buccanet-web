@@ -9,6 +9,7 @@ import { AddPeopleDialog } from '@/features/contacts/components/AddPeopleDialog'
 import { InviteDialog } from '../components/InviteDialog';
 import { MembersList, MembersPanel } from '../components/MembersPanel';
 import { NewRoomDialog } from '../components/NewRoomDialog';
+import { Notice } from '../components/Notice';
 import { RoomSidebar } from '../components/RoomSidebar';
 import { RoomView, type RoomDialog } from '../components/RoomView';
 import { RulesDialog } from '../components/RulesDialog';
@@ -46,6 +47,7 @@ export const ChatPage = () => {
       {dialog === 'invite' && room ? <InviteDialog roomId={room.roomId} onClose={close} /> : null}
       {dialog === 'rules' && room ? <RulesDialog room={room} onClose={close} /> : null}
       {dialog === 'add' && room ? <AddPeopleDialog room={room} onClose={close} /> : null}
+      <Notice />
     </div>
   );
 };

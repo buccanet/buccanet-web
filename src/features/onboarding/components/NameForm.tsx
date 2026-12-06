@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/Button';
+import { TERMS_URL } from '@/components/LegalLinks';
 import { TextField } from '@/components/ui/TextField';
 import { useSession } from '@/sdk/useBuccanet';
 
@@ -31,6 +32,13 @@ export const NameForm = () => {
       <Button type="submit" className="w-full" disabled={busy || !name.trim()}>
         {busy ? 'Creating your keys…' : 'Start chatting'}
       </Button>
+      <p className="text-center text-xs text-chalk-2">
+        By continuing you agree to the{' '}
+        <a className="text-chalk underline hover:text-signal" href={TERMS_URL} target="_blank" rel="noopener">
+          Terms of Use
+        </a>
+        .
+      </p>
     </form>
   );
 };

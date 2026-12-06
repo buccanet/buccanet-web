@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { DesignerCredit } from '@/components/DesignerCredit';
+import { LegalLinks } from '@/components/LegalLinks';
 import { Button } from '@/components/ui/Button';
 import { useBuccanet } from '@/sdk/useBuccanet';
 
@@ -31,11 +32,16 @@ export const RoomSidebar = ({ hidden, onCreate }: { hidden: boolean; onCreate: (
       <RoomList rooms={state.rooms} messages={state.messages} />
       <footer className="mt-auto space-y-2 border-t border-line px-4 py-3">
         <div className="flex gap-2">
-          <Button variant="outline" size="compact" className="flex-1" onClick={() => setContacts(true)}>Contacts</Button>
+          <Button variant="outline" size="compact" className="flex-1" onClick={() => setContacts(true)}>
+            Contacts
+          </Button>
           <Button variant="outline" size="compact" className="flex-1" onClick={() => setDevices(true)}>Devices</Button>
           <Button variant="outline" size="compact" className="flex-1" onClick={() => setPrivacy(true)}>Privacy</Button>
         </div>
-        <DesignerCredit />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <LegalLinks />
+          <DesignerCredit />
+        </div>
       </footer>
       {privacy ? <PrivacyDialog onClose={() => setPrivacy(false)} /> : null}
       {contacts ? <ContactsDialog onClose={() => setContacts(false)} /> : null}
