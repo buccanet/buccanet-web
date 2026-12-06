@@ -13,7 +13,7 @@ The Buccanet web app: React 19, React Router 7, Vite 7, Tailwind CSS 4 and TypeS
 3. `src/components/ui/`: presentational primitives only, such as `Button`, `Modal`, `ConfirmDialog`, `ChoiceList`, `Menu`, `TextField`, `Toggle` and `Avatar`.
 4. `src/sdk/`: the session over the WebAssembly SDK and its IndexedDB storage. `npm run sdk` builds the SDK into `src/sdk/pkg`, which git ignores.
 5. `vendor/buccanet`: the core submodule. `vendor/buccanet-relay`: the relay submodule, used by the Docker image. Both point at the same core commit. Do not edit them from this repository.
-6. `vps/` and `scripts/deploy.sh`: the production setup of https://app.buccanet.com.
+6. `vps/`, `scripts/deploy.sh` and `scripts/stats.sh`: the production setup of https://app.buccanet.com and its usage figures.
 
 ## Commands
 

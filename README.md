@@ -66,7 +66,7 @@ The container needs the relay's environment variables (`MONGODB_URI`, `MONGODB_D
 
 ## Hosting
 
-https://app.buccanet.com (and https://buccanet.laboetie.io, kept for existing installs) runs on the VPS under the `buccanet` account, with MongoDB beside the relay (`vps/compose.yaml`) and Caddy in front (`vps/site.caddy`). `scripts/deploy.sh` asks the VPS to build and start what is pushed on `main`.
+https://app.buccanet.com (and https://buccanet.laboetie.io, kept for existing installs) runs on the VPS under the `buccanet` account, with MongoDB beside the relay (`vps/compose.yaml`) and Caddy in front (`vps/site.caddy`). `scripts/deploy.sh` asks the VPS to build and start what is pushed on `main`. `scripts/stats.sh` prints its usage figures from MongoDB, read only: devices, devices active per day, rooms, public rooms and message volume.
 
 ## Security model
 
