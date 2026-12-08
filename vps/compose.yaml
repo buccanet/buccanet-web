@@ -44,12 +44,17 @@ services:
     depends_on:
       mongo:
         condition: service_healthy
+    # Checked every 2 minutes once running, since each check starts a process in the container: at 15 s,
+    # the checks of 30 containers weighed on the VPS, whose CPU Hostinger capped on 8 December 2026.
+    # During start_period a check runs every start_interval, so a deploy sees a healthy release within
+    # seconds, and 2 failed checks in a row mark the container unhealthy.
     healthcheck:
       test: [CMD, buccanet-relay, health]
-      interval: 15s
+      interval: 120s
       timeout: 5s
-      retries: 3
+      retries: 2
       start_period: 20s
+      start_interval: 5s
 
   # The admission service of the public Try it room (https://app.buccanet.com/try): it lists the
   # room under the slug public, admits each join the listing brings and removes idle members. It
@@ -109,12 +114,16 @@ services:
     volumes:
       - mongo-data:/data/db
       - mongo-config:/data/configdb
+    # Checked every 5 minutes once running, since each check starts mongosh, a Node process. During
+    # start_period a check runs every start_interval, so the app starts within seconds of mongo, and 2
+    # failed checks in a row mark the container unhealthy.
     healthcheck:
       test: [CMD, mongosh, --quiet, --eval, "db.adminCommand('ping').ok"]
-      interval: 30s
+      interval: 300s
       timeout: 10s
-      retries: 3
+      retries: 2
       start_period: 30s
+      start_interval: 5s
 
 networks:
   default:
