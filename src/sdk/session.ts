@@ -248,6 +248,9 @@ export class DeviceSession {
         this.publish({ pending: [...others, event.request] });
         return true;
       }
+      case 'joinClosed':
+        this.removePending(event.requestId);
+        return true;
       case 'joinedRoom':
       case 'roomUpdated':
       case 'leftRoom':

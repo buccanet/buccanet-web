@@ -153,6 +153,8 @@ export type ClientEvent =
   | { type: 'roomUpdated'; room: RoomInfo }
   | { type: 'joinRequested'; request: PendingJoin }
   | { type: 'joinRejected'; roomId: string; requestId: string }
+  /** A request of a room this device administers no longer waits: an admin here or elsewhere decided it. */
+  | { type: 'joinClosed'; roomId: string; requestId: string }
   | { type: 'leftRoom'; roomId: string }
   | { type: 'historyImported'; roomId: string; count: number; sharedBy: string }
   | { type: 'connection'; live: boolean }
