@@ -4,16 +4,20 @@
 # by that account with vps-automation's containers/deploy-app.sh.
 #
 # Nothing in this file is secret. The secrets live in ~/buccanet/.env of the buccanet account:
-# RELAY_KEYS_SECRET, which seals the relay's keys in MongoDB, and the four REPORTS_EMAIL_
-# variables, which send each report a device files to the operator through Grantbridge.
+# RELAY_KEYS_SECRET, which seals the relay's keys in MongoDB, the four REPORTS_EMAIL_
+# variables, which send each report a device files to the operator through Grantbridge, and
+# WAKE_GATEWAY_TOKEN and WAKE_PUBLIC_KEY, with which the relay asks the push gateway to wake
+# devices. The push gateway reads ~/buccanet/push.env and the key files of ~/buccanet/push-secrets.
 #
 # Two networks: mongo answers on the internal backend network, which only app shares with it, and
-# the door and the guide reach app on the default network, where mongo is absent.
+# the door and the guide reach app on the default network, where mongo is absent. app reaches
+# push there too, and push reaches Firebase and Apple through it.
 #
 # The root filesystems are read only. What runs writes:
 #   app    nothing outside the /tmp tmpfs of the hardened base.
 #   door   its profile in /srv/door, on the project's named volume.
 #   guide  its profile in /srv/guide, on the project's named volume.
+#   push   nothing.
 #   mongo  /data/db and /data/configdb, on the project's named volumes.
 services:
   app:
@@ -21,8 +25,9 @@ services:
       file: /opt/vps-automation/containers/hardened-service.yaml
       service: hardened
     image: buccanet:${RELEASE:?}
-    # The .env of the account holds RELAY_KEYS_SECRET, which seals the relay's keys in MongoDB, and
-    # REPORTS_EMAIL_API_URL, REPORTS_EMAIL_API_KEY, REPORTS_EMAIL_TO and REPORTS_EMAIL_FROM.
+    # The .env of the account holds RELAY_KEYS_SECRET, which seals the relay's keys in MongoDB,
+    # REPORTS_EMAIL_API_URL, REPORTS_EMAIL_API_KEY, REPORTS_EMAIL_TO and REPORTS_EMAIL_FROM, and
+    # WAKE_GATEWAY_TOKEN and WAKE_PUBLIC_KEY, which pair with the push service's push.env.
     env_file:
       - path: .env
         format: raw
@@ -36,6 +41,7 @@ services:
       MESSAGE_TTL_DAYS: '30'
       # Caddy sets it from CF-Connecting-IP, or from the connection (vps/site.caddy).
       CLIENT_IP_HEADER: x-real-ip
+      WAKE_GATEWAY_URL: http://push:8760/wake
     ports:
       - 127.0.0.1:9530:8758
     networks: [default, backend]
@@ -99,6 +105,37 @@ services:
     depends_on:
       app:
         condition: service_healthy
+
+  # The push gateway: it opens the wake handles the relay hands it and asks Firebase or Apple to
+  # wake each device, and answers app alone. push.env holds WAKE_RELAY_TOKEN, WAKE_PRIVATE_KEY,
+  # FCM_SERVICE_ACCOUNT_FILE and, for iPhone and Mac, APNS_KEY_FILE, APNS_KEY_ID, APNS_TEAM_ID and
+  # APNS_TOPIC. The two key files sit in push-secrets, mounted read only. It runs as its own user,
+  # apart from the relay's.
+  push:
+    extends:
+      file: /opt/vps-automation/containers/hardened-service.yaml
+      service: hardened
+    image: buccanet:${RELEASE:?}
+    command: [buccanet-push]
+    user: '10002:10002'
+    env_file:
+      - path: push.env
+        format: raw
+    environment:
+      PORT: '8760'
+      BIND_HOST: 0.0.0.0
+    volumes:
+      - ./push-secrets:/run/secrets:ro
+    networks: [default]
+    mem_limit: 128m
+    cpus: 0.5
+    healthcheck:
+      test: [CMD, buccanet-push, health]
+      interval: 120s
+      timeout: 5s
+      retries: 2
+      start_period: 20s
+      start_interval: 5s
 
   mongo:
     extends:

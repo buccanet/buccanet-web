@@ -4,3 +4,6 @@
 [submodule "vendor/buccanet-relay"]
 	path = vendor/buccanet-relay
 	url = ../buccanet-relay.git
+[submodule "vendor/buccanet-push"]
+	path = vendor/buccanet-push
+	url = ../buccanet-push.git

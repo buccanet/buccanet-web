@@ -10,3 +10,7 @@ vendor/buccanet-relay/target
 vendor/buccanet-relay/.git
 vendor/buccanet-relay/.tmp
 vendor/buccanet-relay/vendor
+vendor/buccanet-push/target
+vendor/buccanet-push/.git
+vendor/buccanet-push/.tmp
+vendor/buccanet-push/vendor
