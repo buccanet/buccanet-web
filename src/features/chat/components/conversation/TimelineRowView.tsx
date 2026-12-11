@@ -46,7 +46,7 @@ const MessageRow = ({ row, context }: { row: Extract<TimelineRow, { kind: 'messa
         message={message} startsGroup={row.startsGroup}
         mentionsMe={message.mentions.includes(me) || Boolean(message.mentionsAll && !message.own)}
         photo={context.photos.get(message.senderDeviceId)} {...actions}
-        extras={<MessageExtras message={message} onRetry={actions.onRetry} />}
+        extras={<MessageExtras message={message} />}
       />
       <BubbleReactions message={message} />
       {activity && message.own && message.seq > 0 && message.seq === lastOwnSeq ? (

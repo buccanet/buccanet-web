@@ -5,6 +5,8 @@ export const notificationStrings = defineStrings({
   en: {
     newMessage: 'New message',
     newReaction: 'New reaction',
+    reply: 'Reply',
+    replyPlaceholder: 'Write a reply',
     reacted: (name: string, emoji: string, excerpt: string) => `${name} reacted ${emoji} to: ${excerpt}`,
     offerTitle: 'Know when a message arrives',
     offerBody: 'This browser can show a notification per room while Buccanet is open in a tab.',
@@ -14,6 +16,8 @@ export const notificationStrings = defineStrings({
   fr: {
     newMessage: 'Nouveau message',
     newReaction: 'Nouvelle réaction',
+    reply: 'Répondre',
+    replyPlaceholder: 'Écrire une réponse',
     reacted: (name: string, emoji: string, excerpt: string) => `${name} a réagi ${emoji} à : ${excerpt}`,
     offerTitle: 'Savoir quand un message arrive',
     offerBody: 'Ce navigateur peut afficher une notification par salon tant que Buccanet est ouvert dans un onglet.',

@@ -19,3 +19,11 @@ export const mediaBytes = async (session: DeviceSession, attachmentId: string): 
 
 export const mediaThumbnail = async (session: DeviceSession, attachmentId: string): Promise<Uint8Array | null> =>
   (await session.requireClient().mediaThumbnail(attachmentId)) ?? null;
+
+/** Stops sending an attachment; its chunks not sent stay on the device. */
+export const cancelUpload = (session: DeviceSession, roomId: string, attachmentId: string): Promise<void> =>
+  session.requireClient().cancelUpload(roomId, attachmentId);
+
+/** Sends a stopped or failed attachment again, from its first chunk not sent. */
+export const resumeUpload = (session: DeviceSession, roomId: string, attachmentId: string): Promise<void> =>
+  session.requireClient().resumeUpload(roomId, attachmentId);

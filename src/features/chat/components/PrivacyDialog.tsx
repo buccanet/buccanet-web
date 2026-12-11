@@ -48,6 +48,7 @@ export const PrivacyDialog = ({ onClose }: { onClose: () => void }) => {
           </p>
         </div>
       ) : null}
+      <p className="text-caption leading-relaxed text-muted">{t.linkPreviews}</p>
       <p className="text-caption leading-relaxed text-muted">
         {t.policyNote}
       </p>

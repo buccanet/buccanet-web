@@ -4,6 +4,7 @@ import { AtSign, BellOff, Ellipsis, Lock, Pin } from 'lucide-react';
 
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
+import { messageStrings } from '@/features/chat/constants/messageStrings';
 import { roomStrings } from '@/features/chat/constants/roomStrings';
 import { roomName } from '@/features/chat/utils/roomName';
 import { PasscodeDialog } from '@/features/lock/components/PasscodeDialog';
@@ -27,6 +28,16 @@ const UnreadBadge = ({ room }: { room: RoomInfo }) => (
     aria-label={room.unread > 0 ? roomStrings.unread(room.unread) : t.markUnread}
   >
     {room.unread > 0 ? room.unread : ''}
+  </span>
+);
+
+/** An unread mention of the person waits in the room. */
+const MentionBadge = ({ count }: { count: number }) => (
+  <span
+    role="img" aria-label={messageStrings.mentionBadge(count)}
+    className="grid size-5 shrink-0 place-items-center rounded-full bg-accent text-caption font-bold text-on-accent"
+  >
+    @
   </span>
 );
 
@@ -54,6 +65,7 @@ const Preview = ({ room }: { room: RoomInfo }) => {
         {preview.text}
       </span>
       <RoomMarks room={room} />
+      {room.unreadMentions > 0 ? <MentionBadge count={room.unreadMentions} /> : null}
       {room.unread > 0 || room.markedUnread ? <UnreadBadge room={room} /> : null}
     </span>
   );

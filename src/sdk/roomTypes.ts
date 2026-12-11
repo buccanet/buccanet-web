@@ -53,6 +53,18 @@ export type SystemEvent =
   | { type: 'disappearing'; secs: number }
   | { type: 'historySharing'; on: boolean };
 
+/** A preview of a link, made by the sender's device so receivers never reach the site. */
+export interface LinkPreview {
+  url: string;
+  title?: string;
+  description?: string;
+  /** An image of 8 KB at most, in unpadded URL safe base64. */
+  thumbnail?: string;
+}
+
+/** What a room's details gather: photos and videos, files, voice messages, links or polls. */
+export type SharedKind = 'media' | 'files' | 'voice' | 'links' | 'polls';
+
 /** What an admin changes of a room's settings; an absent field stays as it is. */
 export interface SettingsEdit {
   adminsOnly?: boolean;

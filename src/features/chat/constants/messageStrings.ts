@@ -86,6 +86,9 @@ export const messageStrings = defineStrings({
     jumpGone: 'This message is no longer on this device.',
     unsupported: 'Update Buccanet to see this message.',
     disappears: 'Disappears',
+    nextMention: (count: number) => `Next mention of you, ${formatCount(count)} unread`,
+    mentionBadge: (count: number) =>
+      `${formatCount(count)} unread ${plural(count, { one: 'mention', other: 'mentions' })}`,
     attachmentKinds: { image: 'Photo', video: 'Video', voice: 'Voice message', audio: 'Audio', file: 'File' },
     attachmentCount: (kind: AttachmentKind, count: number) =>
       `${formatCount(count)} ${kind === 'image' ? 'photos' : plural(count, { one: 'file', other: 'files' })}`,
@@ -179,6 +182,10 @@ export const messageStrings = defineStrings({
     jumpGone: 'Ce message n’est plus sur cet appareil.',
     unsupported: 'Mettez Buccanet à jour pour voir ce message.',
     disappears: 'Éphémère',
+    nextMention: (count: number) =>
+      `Mention suivante, ${formatCount(count)} ${plural(count, { one: 'non lue', other: 'non lues' })}`,
+    mentionBadge: (count: number) =>
+      `${formatCount(count)} ${plural(count, { one: 'mention non lue', other: 'mentions non lues' })}`,
     attachmentKinds: { image: 'Photo', video: 'Vidéo', voice: 'Message vocal', audio: 'Audio', file: 'Fichier' },
     attachmentCount: (kind: AttachmentKind, count: number) =>
       `${formatCount(count)} ${kind === 'image' ? 'photos' : plural(count, { one: 'fichier', other: 'fichiers' })}`,

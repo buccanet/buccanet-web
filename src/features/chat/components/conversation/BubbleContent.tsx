@@ -8,6 +8,7 @@ import { messageStrings } from '../../constants/messageStrings';
 import type { Interactions } from '../../hooks/useInteractions';
 import { EVERYONE } from '../../utils/mentionQuery';
 import type { NamedMember } from '../../utils/messageFormat';
+import { LinkPreviewCard } from './LinkPreviewCard';
 import { MessageMeta } from './MessageMeta';
 import { MessageText } from './MessageText';
 import { QuoteCard } from './QuoteCard';
@@ -73,6 +74,7 @@ export const BubbleContent = ({ message, interactions, children }: ContentProps)
       {reply && !message.deleted ? (
         <QuoteCard quote={reply} onOpen={interactions ? () => interactions.jumpTo(reply.id) : undefined} />
       ) : null}
+      {message.linkPreview && !message.deleted ? <LinkPreviewCard preview={message.linkPreview} /> : null}
       {message.deleted ? null : children}
       {showsText(message, Boolean(children)) ? <TextWithMeta message={message} interactions={interactions} /> : (
         <p className="flex justify-end pt-1"><MessageMeta message={message} /></p>

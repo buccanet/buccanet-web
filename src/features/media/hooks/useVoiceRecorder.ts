@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AttachmentDraft } from '@/sdk/messageTypes';
 
 import { mediaStrings as t } from '../constants/mediaStrings';
+import { dropVoiceDraft, keepVoiceDraft, readVoiceDraft } from '../utils/voiceDrafts';
 
 /** How often the live waveform takes the microphone's level. */
 const SAMPLE_MS = 100;
@@ -18,6 +19,8 @@ interface Recording {
   audio: AudioContext;
   parts: Blob[];
   timer: number;
+  /** Every level sampled so far, which outlives the component that shows them. */
+  levels: number[];
 }
 
 /** The recording's loudness, squeezed or stretched to 64 levels from 0 to 255. */
@@ -51,26 +54,39 @@ const start = async (onLevel: (level: number) => void): Promise<Recording> => {
   const parts: Blob[] = [];
   recorder.ondataavailable = (event) => parts.push(event.data);
   recorder.start(250);
-  const sample = () => recorder.state === 'recording' && onLevel(levelOf(analyser, buffer));
+  const levels: number[] = [];
+  const sample = () => {
+    if (recorder.state === 'recording') {
+      levels.push(levelOf(analyser, buffer));
+      onLevel(levels.at(-1) ?? 0);
+    }
+  };
   const timer = window.setInterval(sample, SAMPLE_MS);
-  return { recorder, stream, audio, parts, timer };
+  return { recorder, stream, audio, parts, timer, levels };
 };
 
-const finish = (recording: Recording): Promise<Blob> => new Promise((resolve) => {
+/** What a stopped recording leaves: its sound and the levels sampled while it ran. */
+interface Taken {
+  blob: Blob;
+  levels: number[];
+}
+
+const finish = (recording: Recording): Promise<Taken> => new Promise((resolve) => {
   window.clearInterval(recording.timer);
   recording.recorder.onstop = () => {
     recording.stream.getTracks().forEach((track) => track.stop());
     void recording.audio.close();
-    resolve(new Blob(recording.parts, { type: recording.recorder.mimeType }));
+    resolve({ blob: new Blob(recording.parts, { type: recording.recorder.mimeType }), levels: recording.levels });
   };
   recording.recorder.stop();
 });
 
 /** The draft of a recording, or null when nothing was recorded. */
-const voiceDraft = async (blob: Blob | null, levels: number[]): Promise<AttachmentDraft | null> => {
-  if (!blob || levels.length === 0) {
+const voiceDraft = async (taken: Taken | null): Promise<AttachmentDraft | null> => {
+  if (!taken || taken.levels.length === 0) {
     return null;
   }
+  const { blob, levels } = taken;
   const bytes = new Uint8Array(await blob.arrayBuffer());
   return { kind: 'voice', mime: blob.type, bytes, durationMs: levels.length * SAMPLE_MS, waveform: squeeze(levels) };
 };
@@ -82,9 +98,6 @@ const useLiveRecording = () => {
   const [error, setError] = useState<string | null>(null);
   /** The recording, or its start while the browser opens the microphone, which a stop then waits for. */
   const recording = useRef<Promise<Recording | null> | null>(null);
-  useEffect(() => () => {
-    void recording.current?.then((held) => held && finish(held));
-  }, []);
   const begin = async () => {
     setError(null);
     setLevels([]);
@@ -96,7 +109,7 @@ const useLiveRecording = () => {
     });
     await recording.current;
   };
-  const stop = async (): Promise<Blob | null> => {
+  const stop = async (): Promise<Taken | null> => {
     const held = await recording.current;
     recording.current = null;
     return held ? finish(held) : null;
@@ -109,18 +122,55 @@ const useLiveRecording = () => {
     void recording.current?.then((held) => held?.recorder.resume());
     setPhase('locked');
   };
-  return { phase, setPhase, levels, error, begin, stop, pause, resume };
+  return { phase, setPhase, levels, setLevels, error, begin, stop, pause, resume };
+};
+
+type LiveRecording = ReturnType<typeof useLiveRecording>;
+
+/**
+ * A recording the person left in a room comes back for review when the room opens again; leaving the room while
+ * recording keeps what was recorded so far, until it is sent or discarded.
+ */
+const useKeptDraft = (roomId: string, live: LiveRecording, showReview: (blob: Blob) => void) => {
+  const latest = useRef(live);
+  useEffect(() => {
+    latest.current = live;
+  });
+  useEffect(() => {
+    let current = true;
+    void readVoiceDraft(roomId).then((kept) => {
+      if (current && kept && latest.current.phase === 'idle') {
+        latest.current.setLevels(kept.levels);
+        showReview(kept.blob);
+      }
+    });
+    return () => {
+      current = false;
+      const { phase, stop } = latest.current;
+      if (phase === 'recording' || phase === 'locked' || phase === 'paused') {
+        void stop().then((taken) => taken && keepVoiceDraft(roomId, taken));
+      }
+    };
+    // Reading and keeping happen once per room the composer shows.
+  }, [roomId]);
 };
 
 /**
  * Records a voice message: the microphone is asked for on the first hold, the level shows live, and the recording
  * can be locked, paused, resumed, reviewed, cancelled or turned into a draft.
  */
-export const useVoiceRecorder = () => {
-  const { phase, setPhase, levels, error, begin, stop, pause, resume } = useLiveRecording();
+export const useVoiceRecorder = (roomId: string) => {
+  const live = useLiveRecording();
+  const { phase, setPhase, levels, error, begin, stop, pause, resume } = live;
   const [review, setReview] = useState<{ blob: Blob; url: string } | null>(null);
+  const showReview = (blob: Blob) => {
+    setReview({ blob, url: URL.createObjectURL(blob) });
+    setPhase('review');
+  };
+  useKeptDraft(roomId, live, showReview);
   const cancel = () => {
     void stop();
+    void dropVoiceDraft(roomId);
     if (review) {
       URL.revokeObjectURL(review.url);
     }
@@ -128,18 +178,19 @@ export const useVoiceRecorder = () => {
     setPhase('idle');
   };
   const toReview = async () => {
-    const blob = await stop();
-    if (blob) {
-      setReview({ blob, url: URL.createObjectURL(blob) });
-      setPhase('review');
+    const taken = await stop();
+    if (taken) {
+      showReview(taken.blob);
+      void keepVoiceDraft(roomId, taken);
     }
   };
   /** The draft of what was recorded, from the review or by stopping now. */
   const draft = async (): Promise<AttachmentDraft | null> => {
-    const blob = review?.blob ?? (await stop());
+    const taken = review ? { blob: review.blob, levels } : await stop();
     setPhase('idle');
     setReview(null);
-    return voiceDraft(blob, levels);
+    void dropVoiceDraft(roomId);
+    return voiceDraft(taken);
   };
   return {
     phase, levels, error, review, elapsedMs: levels.length * SAMPLE_MS,

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { FileText } from 'lucide-react';
 
 import { Icon } from '@/components/ui/Icon';
+import { VoicePlayer } from '@/features/media/components/VoicePlayer';
 import { useMediaUrl } from '@/features/media/hooks/useMediaUrl';
 import { formatSize } from '@/features/media/utils/format';
 import type { AttachmentView } from '@/sdk/types';
@@ -17,7 +18,8 @@ interface TabEntry {
 }
 
 const TABS: TabEntry[] = [
-  { tab: 'media', label: t.media }, { tab: 'links', label: t.links }, { tab: 'files', label: t.files },
+  { tab: 'media', label: t.media }, { tab: 'files', label: t.files }, { tab: 'links', label: t.links },
+  { tab: 'voice', label: t.voice },
 ];
 
 const TAB = 'h-8 rounded-full px-3 text-label';
@@ -81,6 +83,18 @@ interface TabBodyProps {
   tab: Tab;
 }
 
+/** The room's voice messages, each playable in place. */
+const VoiceList = ({ items }: SharedListProps) => (
+  <ul className="space-y-2">
+    {items.voice.map(({ message, attachment }) => (
+      <li key={attachment.id} className="space-y-1">
+        <p className="text-caption text-muted">{message.authorName}</p>
+        <VoicePlayer attachment={attachment} author={message.authorName} />
+      </li>
+    ))}
+  </ul>
+);
+
 /** What the open tab holds, or the words saying the room shared none of it. */
 const TabBody = ({ items, tab }: TabBodyProps) => {
   if (items[tab].length === 0) {
@@ -92,6 +106,9 @@ const TabBody = ({ items, tab }: TabBodyProps) => {
   if (tab === 'links') {
     return <LinkList items={items} />;
   }
+  if (tab === 'voice') {
+    return <VoiceList items={items} />;
+  }
   return <FileList items={items} />;
 };
 
@@ -99,14 +116,14 @@ interface SharedItemsViewProps {
   roomId: string;
 }
 
-/** The photos, videos, links and files the room's latest messages shared. */
+/** The photos and videos, files, links and voice messages the room shared, newest first. */
 export const SharedItemsView = ({ roomId }: SharedItemsViewProps) => {
   const items = useSharedItems(roomId);
   const [tab, setTab] = useState<Tab>('media');
   return (
     <section className="space-y-2">
       <h3 className="text-label font-semibold">{t.shared}</h3>
-      <div role="tablist" className="flex gap-2">
+      <div role="tablist" className="scroll-thin flex gap-2 overflow-x-auto">
         {TABS.map((entry) => (
           <button
             key={entry.tab}

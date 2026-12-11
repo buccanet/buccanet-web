@@ -1,7 +1,4 @@
-/**
- * Videos on the web: their size, length and first frame read through a video element, and a transcode to H.264
- * through the browser's own encoder when a video exceeds what a message carries.
- */
+/** Videos on the web: their size, length and first frame, read through a video element. */
 
 import { runImageJob } from './imageJob';
 
@@ -50,46 +47,4 @@ export const videoFacts = async (blob: Blob): Promise<VideoFacts> => {
   } finally {
     URL.revokeObjectURL(video.src);
   }
-};
-
-const H264 = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4'];
-
-/** The H.264 recording type this browser's encoder offers, if any. */
-export const h264Type = (): string | undefined =>
-  typeof MediaRecorder === 'undefined' ? undefined : H264.find((type) => MediaRecorder.isTypeSupported(type));
-
-/** The video's picture and sound as one stream, the sound routed to the stream only so nothing plays aloud. */
-const streamOf = (video: HTMLVideoElement): MediaStream => {
-  const audio = new AudioContext();
-  const out = audio.createMediaStreamDestination();
-  audio.createMediaElementSource(video).connect(out);
-  const picture = (video as HTMLVideoElement & { captureStream: () => MediaStream }).captureStream();
-  return new MediaStream([...picture.getVideoTracks(), ...out.stream.getAudioTracks()]);
-};
-
-/**
- * Re-encodes a video to H.264 at the bit rate that keeps it within 16 MB, in real time as the video plays unseen.
- * Reports how far it got from 0 to 1.
- */
-export const transcodeVideo = async (blob: Blob, onProgress: (share: number) => void): Promise<Blob> => {
-  const type = h264Type();
-  if (!type) {
-    throw new Error('h264');
-  }
-  const video = await videoOf(blob);
-  video.muted = false;
-  const bitsPerSecond = Math.floor((MAX_BYTES * 8 * 0.9) / Math.max(1, video.duration));
-  const recorder = new MediaRecorder(streamOf(video), { mimeType: type, bitsPerSecond });
-  const parts: Blob[] = [];
-  recorder.ondataavailable = (event) => parts.push(event.data);
-  const done = new Promise<Blob>((resolve) => {
-    recorder.onstop = () => resolve(new Blob(parts, { type: 'video/mp4' }));
-  });
-  video.ontimeupdate = () => onProgress(video.currentTime / video.duration);
-  video.onended = () => recorder.stop();
-  recorder.start(1000);
-  await video.play();
-  const result = await done;
-  URL.revokeObjectURL(video.src);
-  return result;
 };

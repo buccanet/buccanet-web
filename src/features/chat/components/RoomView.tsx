@@ -13,6 +13,7 @@ import { useBulkActions, type BulkActions } from '../hooks/useBulkActions';
 import { useComposerMode } from '../hooks/useComposerMode';
 import { InteractionsContext } from '../hooks/useInteractions';
 import { useMarkRead } from '../hooks/useMarkRead';
+import { useMentionJumps } from '../hooks/useMentionJumps';
 import { useMessageInteractions, type MessageInteractions } from '../hooks/useMessageInteractions';
 import { useTimeline, type Timeline } from '../hooks/useTimeline';
 import { roomPeer } from '../utils/roomName';
@@ -122,6 +123,7 @@ export const RoomView = ({ room, waiting, onOpen, onOpenMember, messageId }: Roo
   const [searching, setSearching] = useState(false);
   useMarkRead(room.roomId, timeline.messages.findLast((message) => message.seq > 0)?.seq, room.readSeq);
   useJumpAtOpen(timeline, state.interactions.jumpTo, messageId);
+  const mentions = useMentionJumps(room, timeline.messages, state.interactions.jumpTo);
   return (
     <section className="relative flex min-w-0 flex-1 flex-col" {...drop.handlers}>
       {drop.over ? <DropZone /> : null}
@@ -134,7 +136,7 @@ export const RoomView = ({ room, waiting, onOpen, onOpenMember, messageId }: Roo
       <InteractionsContext value={state.interactions}>
         <Conversation
           roomId={room.roomId} timeline={timeline} me={me} members={room.members}
-          activity={snapshot.activity[room.roomId] ?? {}} readSeqAtOpen={opened.readSeq}
+          activity={snapshot.activity[room.roomId] ?? {}} readSeqAtOpen={opened.readSeq} mentions={mentions}
         />
       </InteractionsContext>
       {room.mayWrite === false ? <AdminsOnly /> : (

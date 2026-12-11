@@ -21,7 +21,7 @@ interface ComposerMediaOptions {
 export const useComposerMedia = ({ roomId, onQueued }: ComposerMediaOptions) => {
   const session = useSession();
   const [items, setItems] = useState<PickedItem[]>([]);
-  const recorder = useVoiceRecorder();
+  const recorder = useVoiceRecorder(roomId);
   const addFiles = (files: File[]) => setItems((held) => {
     if (held.length + files.length > MAX_ITEMS) {
       session.showNotice(t.tooMany);

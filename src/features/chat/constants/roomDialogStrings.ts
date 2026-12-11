@@ -29,6 +29,8 @@ export const roomDialogStrings = defineStrings({
     presenceLabel: 'Presence',
     presenceHint: 'Show when you are online, and see who else is.',
     signalsNote: 'These travel sealed to the members online and the relay keeps none of them.',
+    linkPreviews: 'Link previews: this browser does not load the pages linked in messages. It shows the previews '
+      + 'made by the sender’s app, and sends texts without a preview.',
     policyNote: 'The Privacy Policy lists what the relay keeps and for how long. The Terms of Use say what Buccanet '
       + 'allows.',
     rulesTitle: 'Room rules',
@@ -81,6 +83,8 @@ export const roomDialogStrings = defineStrings({
     presenceLabel: 'Présence',
     presenceHint: 'Montrer quand vous êtes en ligne, et voir qui l’est aussi.',
     signalsNote: 'Ces signaux voyagent scellés jusqu’aux membres en ligne, et le relais n’en garde aucun.',
+    linkPreviews: 'Aperçus de liens : ce navigateur ne charge pas les pages citées dans les messages. Il montre les '
+      + 'aperçus préparés par l’application de l’expéditeur, et envoie les textes sans aperçu.',
     policyNote: 'La Politique de confidentialité indique ce que le relais conserve et pendant combien de temps. '
       + 'Les Conditions d’utilisation disent ce que Buccanet autorise.',
     rulesTitle: 'Règles du salon',

@@ -1,8 +1,8 @@
 /** A room's description, photo and settings, which its admins change, and a member's safety number. */
 
-import type { SettingsEdit } from '@/sdk/roomTypes';
+import type { SettingsEdit, SharedKind } from '@/sdk/roomTypes';
 import type { DeviceSession } from '@/sdk/session';
-import type { RoomInfo } from '@/sdk/types';
+import type { ChatMessage, RoomInfo } from '@/sdk/types';
 
 const andRooms = async <T>(session: DeviceSession, change: Promise<T>): Promise<T> => {
   const result = await change;
@@ -36,3 +36,7 @@ export const safetyNumber = (session: DeviceSession, deviceId: string): Promise<
 
 export const setVerified = (session: DeviceSession, deviceId: string, verified: boolean) =>
   andRooms(session, session.requireClient().setVerified(deviceId, verified));
+
+/** The messages of a room that hold photos and videos, files, voice messages, links or polls, newest first. */
+export const sharedInRoom = async (session: DeviceSession, roomId: string, kind: SharedKind): Promise<ChatMessage[]> =>
+  (await session.requireClient().sharedInRoom(roomId, kind)) as ChatMessage[];

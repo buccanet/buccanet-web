@@ -1,6 +1,6 @@
 /** Mirrors of the Rust SDK types, as they cross the wasm boundary (camelCase JSON). */
 
-import type { EventView, PollView, SystemEvent } from './roomTypes';
+import type { EventView, LinkPreview, PollView, SystemEvent } from './roomTypes';
 
 export type DeviceKind = 'human' | 'agent';
 
@@ -84,6 +84,10 @@ export interface RoomInfo {
   shareHistory: boolean;
   /** This device may write here; when false the app says why in place of the composer. */
   mayWrite: boolean;
+  /** Unread messages that name the person, name everyone or answer it. */
+  unreadMentions: number;
+  /** The first of them, to jump to. */
+  firstUnreadMention?: string | null;
 }
 
 /** A list of rooms the person made, such as Work or Family. */
@@ -188,6 +192,8 @@ export interface ChatMessage {
   system?: SystemEvent;
   /** When the message disappears, in ms since the epoch. */
   expiresAtMs?: number;
+  /** A preview of the text's first link, made by the sender's device. */
+  linkPreview?: LinkPreview;
   /** A kind of message this version does not show; `text` holds what its sender wrote for such versions. */
   unsupported?: boolean;
 }

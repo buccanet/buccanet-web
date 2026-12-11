@@ -235,12 +235,11 @@ const PreviewFooter = ({ caption, onCaption, status, count, onSend }: PreviewFoo
 );
 
 /**
- * Before sending: each picked item full size, a photo with its tools, the numbered strip of items, the caption, the
- * HD choice and Send. The items are prepared off the main thread once the person sends.
+ * Before sending: each picked item full size, a photo with its tools, the numbered strip of items, each item's own
+ * caption, the HD choice and Send. The items are prepared off the main thread once the person sends.
  */
 export const MediaPreview = ({ roomId, items, onItems, onAddMore, replyTo, onQueued, onClose }: MediaPreviewProps) => {
   const [index, setIndex] = useState(0);
-  const [caption, setCaption] = useState('');
   const [hd, setHd] = useState(false);
   const [tool, setTool] = useState<EditTool>(null);
   const [color, setColor] = useState<string>(COLORS[2].value);
@@ -254,7 +253,7 @@ export const MediaPreview = ({ roomId, items, onItems, onAddMore, replyTo, onQue
     const rest = items.filter((held) => held.key !== item.key);
     return rest.length === 0 ? onClose() : onItems(rest);
   };
-  const send = () => void sending.send(items, caption, hd).then((sent) => sent && onClose());
+  const send = () => void sending.send(items, hd).then((sent) => sent && onClose());
   const pick = (next: number) => {
     setIndex(next);
     setTool(null);
@@ -269,7 +268,8 @@ export const MediaPreview = ({ roomId, items, onItems, onAddMore, replyTo, onQue
       {tool === 'draw' ? <Palette color={color} onColor={setColor} /> : null}
       <Strip items={items} index={index} onPick={pick} onAdd={onAddMore} />
       <PreviewFooter
-        caption={caption} onCaption={setCaption} status={sending.status} count={items.length} onSend={send}
+        caption={item.caption} onCaption={(caption) => change({ ...item, caption })} status={sending.status}
+        count={items.length} onSend={send}
       />
       {sending.error ? <p role="alert" className="px-4 pb-3 text-label text-danger">{sending.error}</p> : null}
     </div>,

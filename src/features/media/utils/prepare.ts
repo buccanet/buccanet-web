@@ -5,7 +5,8 @@ import type { AttachmentKind } from '@/sdk/types';
 
 import { mediaStrings } from '../constants/mediaStrings';
 import { runImageJob, type CropBox, type Stroke } from './imageJob';
-import { MAX_BYTES, transcodeVideo, videoFacts } from './video';
+import { MAX_BYTES, videoFacts } from './video';
+import { runVideoJob } from './videoJob';
 
 /** A photo's longest side in pixels, and in HD. */
 const LONGEST = 1600;
@@ -26,6 +27,8 @@ export interface PickedItem {
   kind: AttachmentKind;
   /** An object URL of the file, for the preview. */
   url: string;
+  /** The words sent with this item. */
+  caption: string;
   edits: ImageEdits;
 }
 
@@ -43,7 +46,7 @@ export const kindOf = (file: File): AttachmentKind => {
 export const NO_EDITS: ImageEdits = { rotation: 0, crop: null, strokes: [] };
 
 export const pickedOf = (file: File): PickedItem => ({
-  key: crypto.randomUUID(), file, kind: kindOf(file), url: URL.createObjectURL(file), edits: NO_EDITS,
+  key: crypto.randomUUID(), file, kind: kindOf(file), url: URL.createObjectURL(file), edits: NO_EDITS, caption: '',
 });
 
 const bytesOf = async (blob: Blob): Promise<Uint8Array> => new Uint8Array(await blob.arrayBuffer());
@@ -60,7 +63,7 @@ const prepareImage = async (item: PickedItem, hd: boolean): Promise<AttachmentDr
 const prepareVideo = async (item: PickedItem, onProgress: (share: number) => void): Promise<AttachmentDraft> => {
   const facts = await videoFacts(item.file);
   const fits = item.file.size <= MAX_BYTES;
-  const blob = fits ? item.file : await transcodeVideo(item.file, onProgress);
+  const blob = fits ? item.file : await runVideoJob({ source: item.file, maxBytes: MAX_BYTES }, onProgress);
   if (blob.size > MAX_BYTES) {
     throw new Error(mediaStrings.tooLarge(item.file.name));
   }

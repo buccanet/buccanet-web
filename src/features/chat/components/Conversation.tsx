@@ -14,6 +14,7 @@ import { useConversationScroll } from '../hooks/useConversationScroll';
 import { useTimeline, type Timeline } from '../hooks/useTimeline';
 import { timelineRows, type TimelineRow } from '../utils/timelineRows';
 import { ActivityStrip } from './ActivityLines';
+import { MentionJump } from './conversation/MentionJump';
 import { TimelineRowView, type RowContext } from './conversation/TimelineRowView';
 
 interface ConversationProps {
@@ -26,6 +27,8 @@ interface ConversationProps {
   activity?: Record<string, Activity>;
   /** The person had read up to this seq when the room opened, or null to show no unread line. */
   readSeqAtOpen: number | null;
+  /** The unread mentions left to visit, and the way to the next. */
+  mentions?: { left: number; jump: () => void };
 }
 
 /** The button back to the latest messages, with how many arrived while the person read older ones. */
@@ -74,13 +77,8 @@ export const Conversation = (props: ConversationProps) => {
   const scroll = useConversationScroll({ scroller, rows, ...timeline });
   const context = useRowContext(props);
   const wallpaper = useWallpaper(props.roomId);
-  const toLatest = () => {
-    if (timeline.moreAfter) {
-      void timeline.toNewest();
-    } else {
-      scroll.toLatest(true);
-    }
-  };
+  const toLatest = () => (timeline.moreAfter ? void timeline.toNewest() : scroll.toLatest(true));
+  const mentions = props.mentions?.left ? props.mentions : null;
   if (timeline.ready && rows.length === 0) {
     return <div className="grid flex-1 place-items-center p-6 text-label text-muted">{conversationStrings.empty}</div>;
   }
@@ -101,6 +99,7 @@ export const Conversation = (props: ConversationProps) => {
       </div>
       {activity ? <ActivityStrip members={members} activity={activity} me={me} /> : null}
       {scroll.following ? null : <JumpToLatest unseen={scroll.unseen} onJump={toLatest} />}
+      {mentions ? <MentionJump left={mentions.left} onJump={mentions.jump} /> : null}
     </div>
   );
 };

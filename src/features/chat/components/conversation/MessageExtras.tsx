@@ -6,7 +6,7 @@ import type { ChatMessage } from '@/sdk/types';
 import { useInteractions } from '../../hooks/useInteractions';
 
 /** What a message carries besides its text: attachments, a poll or an event. */
-export const MessageExtras = ({ message, onRetry }: { message: ChatMessage; onRetry: () => void }) => {
+export const MessageExtras = ({ message }: { message: ChatMessage }) => {
   const interactions = useInteractions();
   const changed = interactions?.showChanged ?? (() => undefined);
   if (message.poll) {
@@ -20,7 +20,7 @@ export const MessageExtras = ({ message, onRetry }: { message: ChatMessage; onRe
   }
   return (
     <MediaAttachments
-      message={message} onRetry={onRetry}
+      message={message}
       onOpen={interactions ? (attachment) => interactions.openMedia(message, attachment.id) : undefined}
     />
   );
