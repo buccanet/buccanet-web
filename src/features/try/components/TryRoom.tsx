@@ -3,10 +3,11 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { useBuccanet } from '@/sdk/useBuccanet';
 
-import { Conversation } from '../../chat/components/Conversation';
+import { RoomConversation } from '../../chat/components/Conversation';
 import { MembersList } from '../../chat/components/MembersPanel';
 import { PublicRoomNotice } from '../../chat/components/PublicRoomNotice';
 import { RulesDialog } from '../../chat/components/RulesDialog';
+import { tryStrings as t } from '../constants/strings';
 import { useAgentRunner } from '../hooks/useAgentRunner';
 import { useInstructions } from '../hooks/useInstructions';
 import { useWallet } from '../hooks/useWallet';
@@ -15,13 +16,13 @@ import { AgentPanel } from './AgentPanel';
 import { TryRoomHeader, type TryDialog } from './TryRoomHeader';
 
 const OpeningRoom = () => (
-  <main className="grid min-h-full place-items-center font-mono text-sm text-chalk-2">opening the room…</main>
+  <main className="grid min-h-full place-items-center font-mono text-label text-muted">{t.openingRoom}</main>
 );
 
 const AgentAside = ({ children }: { children: ReactNode }) => (
   <aside
-    aria-label="Your agent"
-    className="scroll-thin w-80 shrink-0 overflow-y-auto border-l border-line p-5 max-lg:hidden"
+    aria-label={t.yourAgent}
+    className="scroll-thin w-80 shrink-0 overflow-y-auto border-s border-line p-5 max-lg:hidden"
   >
     {children}
   </aside>
@@ -59,15 +60,15 @@ export const TryRoom = ({ roomId }: { roomId: string }) => {
       <section className="flex min-w-0 flex-1 flex-col">
         <TryRoomHeader room={room} name={me.name} onOpen={setDialog} />
         {room.listed ? <PublicRoomNotice /> : null}
-        <Conversation messages={state.messages[room.roomId] ?? []} me={me.deviceId} members={room.members} />
+        <RoomConversation roomId={room.roomId} me={me.deviceId} members={room.members} />
         <AgentCommandBar name={me.name} runner={runner} />
       </section>
       <AgentAside>{panel}</AgentAside>
       {dialog === 'people' ? (
-        <Modal title="People" onClose={close}><MembersList room={room} pending={[]} me={me.deviceId} /></Modal>
+        <Modal title={t.people} onClose={close}><MembersList room={room} pending={[]} me={me.deviceId} /></Modal>
       ) : null}
       {dialog === 'rules' ? <RulesDialog room={room} onClose={close} /> : null}
-      {dialog === 'agent' ? <Modal title="Your agent" onClose={close}>{panel}</Modal> : null}
+      {dialog === 'agent' ? <Modal title={t.yourAgent} onClose={close}>{panel}</Modal> : null}
     </div>
   );
 };

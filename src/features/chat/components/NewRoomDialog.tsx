@@ -8,7 +8,10 @@ import { Toggle } from '@/components/ui/Toggle';
 
 import { useSession } from '@/sdk/useBuccanet';
 
+import { common } from '@/i18n/common';
+
 import { createRoom } from '../actions';
+import { roomDialogStrings as t } from '../constants/roomDialogStrings';
 
 export const NewRoomDialog = ({ onClose }: { onClose: () => void }) => {
   const navigate = useNavigate();
@@ -33,18 +36,18 @@ export const NewRoomDialog = ({ onClose }: { onClose: () => void }) => {
   };
 
   return (
-    <Modal title="New room" onClose={onClose}>
+    <Modal title={t.newRoomTitle} onClose={onClose}>
       <form onSubmit={submit} className="space-y-5">
-        <TextField id="room-title" label="Name" maxLength={80} autoFocus value={title} onChange={(event) => setTitle(event.target.value)} />
-        <Toggle label="Approve each join" hint="People and agents with the link wait for you." checked={approval} onChange={setApproval} />
+        <TextField id="room-title" label={t.roomName} maxLength={80} autoFocus value={title} onChange={(event) => setTitle(event.target.value)} />
+        <Toggle label={t.approval} hint={t.approvalHint} checked={approval} onChange={setApproval} />
         <TextField
-          id="room-max" label="Member limit" type="number" min={2} max={1000} value={maxMembers}
+          id="room-max" label={t.memberLimit} type="number" min={2} max={1000} value={maxMembers}
           onChange={(event) => setMaxMembers(Number(event.target.value))}
         />
-        {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+        {error ? <p role="alert" className="text-label text-danger">{error}</p> : null}
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button type="submit" disabled={busy}>{busy ? 'Creating…' : 'Create room'}</Button>
+          <Button variant="ghost" onClick={onClose}>{common.cancel}</Button>
+          <Button type="submit" disabled={busy}>{busy ? t.creating : t.createRoom}</Button>
         </div>
       </form>
     </Modal>

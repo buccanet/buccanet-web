@@ -10,7 +10,8 @@ import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
 import { decide } from '../actions';
 import { useMemberActions } from '../hooks/useMemberActions';
-import { memberCount } from '../utils/memberCount';
+import { roomDialogStrings as t } from '../constants/roomDialogStrings';
+import { roomStrings } from '../constants/roomStrings';
 import { PresenceDot } from './PresenceDot';
 
 interface MembersPanelProps {
@@ -27,15 +28,15 @@ const PendingRow = ({ request }: { request: PendingJoin }) => {
     await decide(session, request.roomId, request.requestId, approve).finally(() => setBusy(false));
   };
   return (
-    <li className="space-y-2 rounded-xl border border-warn/40 bg-warn/5 p-3">
-      <div className="flex items-center gap-2.5">
+    <li className="space-y-2 rounded-control border border-warn/40 bg-warn/5 p-3">
+      <div className="flex items-center gap-3">
         <Avatar name={request.name} kind={request.kind} size={28} />
-        <span className="min-w-0 flex-1 truncate text-sm">{request.name} asks to join</span>
+        <span className="min-w-0 flex-1 truncate text-label">{t.asksToJoin(request.name)}</span>
       </div>
       <div className="flex gap-2">
-        <Button size="small" className="flex-1" disabled={busy} onClick={() => void act(true)}>Let in</Button>
+        <Button size="small" className="flex-1" disabled={busy} onClick={() => void act(true)}>{t.letIn}</Button>
         <Button size="small" className="flex-1" variant="outline" disabled={busy} onClick={() => void act(false)}>
-          Decline
+          {t.decline}
         </Button>
       </div>
     </li>
@@ -57,19 +58,19 @@ const MemberButtons = ({ member, actions }: { member: MemberInfo; actions: Membe
   }
   const close = () => setDialog(null);
   return (
-    <div className="-ml-2 flex flex-wrap gap-1">
-      {canMessage ? <Button {...props} onClick={() => void actions.message()}>Message</Button> : null}
-      {canAdd ? <Button {...props} onClick={() => void actions.add()}>Add contact</Button> : null}
+    <div className="-ms-2 flex flex-wrap gap-1">
+      {canMessage ? <Button {...props} onClick={() => void actions.message()}>{t.message}</Button> : null}
+      {canAdd ? <Button {...props} onClick={() => void actions.add()}>{t.addContact}</Button> : null}
       {canManage ? (
         <Button {...props} onClick={() => void actions.toggleAdmin()}>
-          {member.admin ? 'Remove admin' : 'Make admin'}
+          {member.admin ? t.removeAdmin : t.makeAdmin}
         </Button>
       ) : null}
-      {reportTarget ? <Button {...props} onClick={() => setDialog('report')}>Report…</Button> : null}
+      {reportTarget ? <Button {...props} onClick={() => setDialog('report')}>{t.report}</Button> : null}
       {canBlock ? (
-        <Button {...props} className="hover:text-danger" onClick={() => setDialog('block')}>Block</Button>
+        <Button {...props} className="hover:text-danger" onClick={() => setDialog('block')}>{t.block}</Button>
       ) : null}
-      {canUnblock ? <Button {...props} onClick={() => void actions.unblock()}>Unblock</Button> : null}
+      {canUnblock ? <Button {...props} onClick={() => void actions.unblock()}>{t.unblock}</Button> : null}
       {dialog === 'block' && member.personId ? (
         <BlockDialog personId={member.personId} name={member.name} onClose={close} />
       ) : null}
@@ -93,26 +94,26 @@ const MemberRow = ({ room, member, me }: { room: RoomInfo; member: MemberInfo; m
   const activity = state.activity[room.roomId]?.[member.deviceId];
   const presence = presenceOf(activity, member, me, state.live);
   return (
-    <li className="flex gap-2.5 py-1.5">
-      <div className="flex h-7.5 shrink-0 items-center gap-2.5">
+    <li className="flex gap-3 py-2">
+      <div className="flex h-7.5 shrink-0 items-center gap-3">
         <PhotoAvatar name={member.name} kind={member.kind} photo={member.photo} size={30} />
         <PresenceDot presence={presence} />
       </div>
       <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex h-7.5 items-center gap-2.5">
-          <span className={`min-w-0 flex-1 truncate text-sm ${member.kind === 'agent' ? 'font-mono' : ''}`}>
+        <div className="flex h-7.5 items-center gap-3">
+          <span className={`min-w-0 flex-1 truncate text-label ${member.kind === 'agent' ? 'font-mono' : ''}`}>
             {member.name}
-            {member.deviceId === me ? <span className="text-chalk-2"> (you)</span> : null}
+            {member.deviceId === me ? <span className="text-muted">{t.youSuffix}</span> : null}
           </span>
-          {presence === 'working' ? <span className="font-mono text-[11px] text-agent">working</span> : null}
-          {actions.blocked ? <span className="text-[11px] text-danger">blocked</span> : null}
-          {member.admin ? <span className="text-[11px] text-chalk-2">admin</span> : null}
+          {presence === 'working' ? <span className="font-mono text-caption text-agent">{t.working}</span> : null}
+          {actions.blocked ? <span className="text-caption text-danger">{t.blocked}</span> : null}
+          {member.admin ? <span className="text-caption text-muted">{t.admin}</span> : null}
         </div>
         {presence === 'working' && activity?.step ? (
-          <p className="font-mono text-[11px] leading-snug text-agent">{activity.step}</p>
+          <p className="font-mono text-caption leading-snug text-agent">{activity.step}</p>
         ) : null}
         <MemberButtons member={member} actions={actions} />
-        {actions.error ? <p role="alert" className="text-xs text-danger">{actions.error}</p> : null}
+        {actions.error ? <p role="alert" className="text-caption text-danger">{actions.error}</p> : null}
       </div>
     </li>
   );
@@ -127,23 +128,23 @@ export const MembersList = ({ room, pending, me }: MembersPanelProps) => (
       </ul>
     ) : null}
     <section className="space-y-2">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-chalk-2">
-        {memberCount(room.members.length)}
+      <h3 className="text-caption font-semibold uppercase tracking-wider text-muted">
+        {roomStrings.members(room.members.length)}
       </h3>
       <ul className="space-y-1">
         {room.members.map((member) => <MemberRow key={member.deviceId} room={room} member={member} me={me} />)}
       </ul>
     </section>
-    <p className="text-xs leading-relaxed text-chalk-2">
-      Messages are end to end encrypted with MLS. The relay only moves sealed messages and deletes them after 30 days.
+    <p className="text-caption leading-relaxed text-muted">
+      {t.encryption}
     </p>
   </div>
 );
 
 export const MembersPanel = (props: MembersPanelProps) => (
   <aside
-    aria-label="Members"
-    className="scroll-thin w-72 shrink-0 overflow-y-auto border-l border-line p-4 max-lg:hidden"
+    aria-label={t.membersLabel}
+    className="scroll-thin w-72 shrink-0 overflow-y-auto border-s border-line p-4 max-lg:hidden"
   >
     <MembersList {...props} />
   </aside>

@@ -1,13 +1,18 @@
 import type { Presence } from '@/sdk/types';
 
-const LOOK: Record<Presence, { className: string; label: string }> = {
-  online: { className: 'bg-signal', label: 'online' },
-  away: { className: 'bg-warn', label: 'away' },
-  working: { className: 'bg-agent animate-pulse', label: 'working' },
-  offline: { className: 'border border-chalk-2', label: 'offline' },
+import { roomDialogStrings } from '../constants/roomDialogStrings';
+
+const LOOK: Record<Presence, string> = {
+  online: 'bg-accent-fg',
+  away: 'bg-warn',
+  working: 'bg-agent animate-pulse',
+  offline: 'border border-muted',
 };
 
 /** A member's presence as a small dot, named for screen readers. */
 export const PresenceDot = ({ presence }: { presence: Presence }) => (
-  <span role="img" aria-label={LOOK[presence].label} title={LOOK[presence].label} className={`inline-block size-2 shrink-0 rounded-full ${LOOK[presence].className}`} />
+  <span
+    role="img" aria-label={roomDialogStrings.presence[presence]} title={roomDialogStrings.presence[presence]}
+    className={`inline-block size-2 shrink-0 rounded-full ${LOOK[presence]}`}
+  />
 );

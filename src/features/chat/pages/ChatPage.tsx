@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useParams } from 'react-router';
 
 import { Modal } from '@/components/ui/Modal';
-import { useBuccanet, useSession } from '@/sdk/useBuccanet';
+import { useBuccanet } from '@/sdk/useBuccanet';
 
 import { AddPeopleDialog } from '@/features/contacts/components/AddPeopleDialog';
 
@@ -13,11 +13,11 @@ import { Notice } from '../components/Notice';
 import { RoomSidebar } from '../components/RoomSidebar';
 import { RoomView, type RoomDialog } from '../components/RoomView';
 import { RulesDialog } from '../components/RulesDialog';
+import { roomStrings } from '../constants/roomStrings';
 
 export const ChatPage = () => {
   const { roomId } = useParams();
   const state = useBuccanet();
-  const session = useSession();
   const [creating, setCreating] = useState(false);
   const [dialog, setDialog] = useState<RoomDialog | null>(null);
   const room = state.rooms.find((candidate) => candidate.roomId === roomId);
@@ -25,23 +25,17 @@ export const ChatPage = () => {
   const me = state.me?.deviceId ?? '';
   const close = () => setDialog(null);
 
-  useEffect(() => {
-    if (roomId) {
-      void session.refreshMessages(roomId);
-    }
-  }, [session, roomId]);
-
   return (
     <div className="flex h-full">
       <RoomSidebar hidden={Boolean(roomId)} onCreate={() => setCreating(true)} />
-      {room ? <RoomView room={room} waiting={pendingHere.length} onOpen={setDialog} /> : (
-        <section className="grid flex-1 place-items-center p-6 text-center text-chalk-2 max-md:hidden">
-          <p>Pick a room, or create one and invite your agents.</p>
+      {room ? <RoomView key={room.roomId} room={room} waiting={pendingHere.length} onOpen={setDialog} /> : (
+        <section className="grid flex-1 place-items-center p-6 text-center text-muted max-md:hidden">
+          <p>{roomStrings.pickRoom}</p>
         </section>
       )}
       {room ? <MembersPanel room={room} pending={pendingHere} me={me} /> : null}
       {dialog === 'people' && room ? (
-        <Modal title="People" onClose={close}><MembersList room={room} pending={pendingHere} me={me} /></Modal>
+        <Modal title={roomStrings.people} onClose={close}><MembersList room={room} pending={pendingHere} me={me} /></Modal>
       ) : null}
       {creating ? <NewRoomDialog onClose={() => setCreating(false)} /> : null}
       {dialog === 'invite' && room ? <InviteDialog roomId={room.roomId} onClose={close} /> : null}

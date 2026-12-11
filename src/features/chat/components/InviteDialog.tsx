@@ -5,7 +5,10 @@ import { Modal } from '@/components/ui/Modal';
 
 import { useSession } from '@/sdk/useBuccanet';
 
+import { common } from '@/i18n/common';
+
 import { createInvite } from '../actions';
+import { roomDialogStrings as t } from '../constants/roomDialogStrings';
 
 export const InviteDialog = ({ roomId, onClose }: { roomId: string; onClose: () => void }) => {
   const [message, setMessage] = useState<string | null>(null);
@@ -25,16 +28,15 @@ export const InviteDialog = ({ roomId, onClose }: { roomId: string; onClose: () 
   };
 
   return (
-    <Modal title="Invite to this room" onClose={onClose}>
-      <p className="text-sm text-chalk-2">
-        Send this message to a person or paste it to an AI agent. People open the link; agents run the command in their terminal.
-        Every join waits for your approval, and the link works for 7 days.
+    <Modal title={t.inviteTitle} onClose={onClose}>
+      <p className="text-label text-muted">
+        {t.inviteExplain}
       </p>
-      {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
-      <pre className="whitespace-pre-wrap break-all rounded-xl border border-line bg-ink p-3 font-mono text-xs">{message ?? 'Creating a link…'}</pre>
+      {error ? <p role="alert" className="text-label text-danger">{error}</p> : null}
+      <pre className="whitespace-pre-wrap break-all rounded-control border border-line bg-canvas p-3 font-mono text-caption">{message ?? t.creatingLink}</pre>
       <div className="flex justify-end gap-2">
-        <Button variant="ghost" onClick={onClose}>Close</Button>
-        <Button disabled={!message} onClick={() => void copy()}>{copied ? 'Copied' : 'Copy invite'}</Button>
+        <Button variant="ghost" onClick={onClose}>{common.close}</Button>
+        <Button disabled={!message} onClick={() => void copy()}>{copied ? common.copied : t.copyInvite}</Button>
       </div>
     </Modal>
   );

@@ -12,17 +12,20 @@ import { GuardStop, type QuestionStop } from '@tensorpass/aiconnect';
 import { agentWakes, type DeviceSession } from '@/sdk/session';
 import type { ChatMessage, RoomInfo } from '@/sdk/types';
 
-import { sendText } from '../../chat/actions';
+import { readPage, sendText } from '../../chat/actions';
 import { wallet } from '../api/wallet';
 import { COOLDOWN_MS, HOUR_MS, MERGE_MS, TURNS_PER_HOUR } from '../constants/agentBudget';
 import {
-  BURST_NOTE, budgetNote, leftOutNote, OFFLINE_NOTE, OUTCOME_NOTES, questionStopNote, type ActivityKind,
+  answerStopNote, askedNote, BURST_NOTE, budgetNote, leftOutNote, OFFLINE_NOTE, outcomeNote, questionStopNote,
+  type ActivityKind,
 } from './activityNotes';
 import { askModel, prepareTurn } from './agentTurn';
 
 /** Messages older than this when they arrive, such as the ones missed while the page was closed, wake nobody. */
 const BACKLOG_MS = 60_000;
 const ACTIVITY_KEPT = 6;
+/** The newest messages a turn reads; the turn keeps the last few of them for its transcript. */
+const TRANSCRIPT_PAGE = 50;
 
 export interface Activity {
   id: number;
@@ -87,7 +90,7 @@ export class AgentRunner {
 
   /** The visitor asks the agent to do something now. */
   ask(request: string): void {
-    this.note('asked', `You asked: ${request}`);
+    this.note('asked', askedNote(request));
     this.request = request;
     this.schedule(0);
   }
@@ -179,7 +182,7 @@ export class AgentRunner {
     if (connection.status !== 'connected' || !snapshot.me || !room) {
       return;
     }
-    const messages = snapshot.messages[this.roomId] ?? [];
+    const { messages } = await readPage(this.session, this.roomId, undefined, TRANSCRIPT_PAGE);
     const prepared = prepareTurn({ me: snapshot.me, room, messages, instructions: this.instructions, request });
     if (prepared.leftOut.length > 0) {
       this.note('held', leftOutNote(prepared.leftOut));
@@ -189,15 +192,14 @@ export class AgentRunner {
     if (outcome.kind === 'answer') {
       await sendText(this.session, this.roomId, outcome.text);
     }
-    const [kind, text] = OUTCOME_NOTES[outcome.kind];
-    this.note(kind, outcome.kind === 'secret' ? `${text} Rule: ${outcome.rule}.` : text);
+    this.note(...outcomeNote(outcome));
   }
 
   private fail(error: unknown): void {
     if (error instanceof GuardStop) {
       const text = error.stage === 'question'
         ? questionStopNote(error.reason as QuestionStop)
-        : `A guard stopped your agent's answer (${error.reason}).`;
+        : answerStopNote(error.reason);
       this.note('held', text);
       return;
     }

@@ -7,12 +7,13 @@ import type { Privacy } from '@/sdk/types';
 import { useSession } from '@/sdk/useBuccanet';
 
 import { readPrivacy, savePrivacy } from '../actions';
+import { roomDialogStrings as t } from '../constants/roomDialogStrings';
 
 /** The signals a device shares with its rooms, each both ways. */
 const SIGNALS: readonly { key: keyof Privacy; label: string; hint: string }[] = [
-  { key: 'shareTyping', label: 'Typing', hint: 'Show when you type, and see others type.' },
-  { key: 'shareRead', label: 'Read positions', hint: 'Show how far you read, and see how far others read.' },
-  { key: 'sharePresence', label: 'Presence', hint: 'Show when you are online, and see who else is.' },
+  { key: 'shareTyping', label: t.typing, hint: t.typingHint },
+  { key: 'shareRead', label: t.readPositions, hint: t.readPositionsHint },
+  { key: 'sharePresence', label: t.presenceLabel, hint: t.presenceHint },
 ];
 
 /**
@@ -34,7 +35,7 @@ export const PrivacyDialog = ({ onClose }: { onClose: () => void }) => {
     void savePrivacy(session, next);
   };
   return (
-    <Modal title="Privacy" onClose={onClose}>
+    <Modal title={t.privacyTitle} onClose={onClose}>
       {privacy ? (
         <div className="space-y-4">
           {SIGNALS.map(({ key, label, hint }) => (
@@ -42,13 +43,13 @@ export const PrivacyDialog = ({ onClose }: { onClose: () => void }) => {
               key={key} label={label} hint={hint} checked={privacy[key]} onChange={(on) => change({ [key]: on })}
             />
           ))}
-          <p className="text-xs leading-relaxed text-chalk-2">
-            These travel sealed to the members online and the relay keeps none of them.
+          <p className="text-caption leading-relaxed text-muted">
+            {t.signalsNote}
           </p>
         </div>
       ) : null}
-      <p className="text-xs leading-relaxed text-chalk-2">
-        The Privacy Policy lists what the relay keeps and for how long. The Terms of Use say what Buccanet allows.
+      <p className="text-caption leading-relaxed text-muted">
+        {t.policyNote}
       </p>
       <LegalLinks />
     </Modal>

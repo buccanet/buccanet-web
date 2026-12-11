@@ -17,6 +17,8 @@ export interface MemberInfo {
   personId?: string | null;
   /** The id of the member's photo, the hex SHA-256 of its image. */
   photo?: string | null;
+  /** A device of this person: this one or another on its roster. */
+  own?: boolean;
 }
 
 /** What the room admins ask of every member, people and agents alike. */
@@ -42,6 +44,12 @@ export interface RoomInfo {
   peer?: string | null;
   /** The person's own devices room, kept out of the room list. */
   devices?: boolean;
+  /** When the room last had a message, or was created or joined, in ms since the epoch; `rooms()` sorts by it. */
+  lastActivityMs: number;
+  /** The newest message, from the outbox first, for the room list's preview. */
+  lastMessage?: ChatMessage | null;
+  /** What the person started writing here and has not sent. */
+  draft?: string | null;
 }
 
 /** An invitation from a person who is not a contact, waiting for an answer. */
@@ -92,8 +100,14 @@ export interface Privacy {
   sharePresence: boolean;
 }
 
+/** How far a message of this person got: kept here, refused, taken by the relay, received by all, read by all. */
+export type Delivery = 'pending' | 'failed' | 'sent' | 'delivered' | 'read';
+
 export interface ChatMessage {
   roomId: string;
+  /** Names the message in its room; lists key by it, since a message in the outbox has no seq yet. */
+  id: string;
+  /** The message's place in the room's log; 0 while it waits in the outbox. */
   seq: number;
   senderDeviceId: string;
   authorName: string;
@@ -106,6 +120,16 @@ export interface ChatMessage {
   mentions: string[];
   /** This device could not decrypt the message: `text` says so in place of its content. */
   unreadable: boolean;
+  /** How far a message of this person got; absent for the messages of others. */
+  delivery?: Delivery;
+  /** Why the relay refused a message of this person, which then waits to be retried or discarded. */
+  failure?: string;
+}
+
+/** A page of a room's history, oldest first, and whether older messages remain before it. */
+export interface MessagePage {
+  messages: ChatMessage[];
+  moreBefore: boolean;
 }
 
 export interface PendingJoin {
@@ -159,6 +183,10 @@ export type ClientEvent =
   | { type: 'historyImported'; roomId: string; count: number; sharedBy: string }
   | { type: 'connection'; live: boolean }
   | { type: 'activity'; roomId: string; activity: Activity }
+  /** A message of this person moved through the outbox; apps replace the message of the same id. */
+  | { type: 'outgoing'; message: ChatMessage }
+  /** Every own message up to `deliveredSeq` shows delivered, up to `readSeq` read. */
+  | { type: 'delivery'; roomId: string; deliveredSeq: number; readSeq: number }
   | { type: 'contactsUpdated'; contacts: Contact[] }
   | { type: 'invited'; invitation: Invitation }
   | { type: 'devicesUpdated'; devices: DeviceInfo[] }

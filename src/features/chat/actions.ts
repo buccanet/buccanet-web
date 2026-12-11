@@ -1,12 +1,42 @@
 /** Every write a member makes, through the SDK client of the device the page acts as. */
 
 import { agentJoinCommand, inviteMessage, type DeviceSession } from '@/sdk/session';
-import type { ChatMessage, InvitePreview, JoinPending, Privacy, RoomInfo } from '@/sdk/types';
+import type { ChatMessage, InvitePreview, JoinPending, MessagePage, Privacy, RoomInfo } from '@/sdk/types';
 
-export const sendText = async (session: DeviceSession, roomId: string, text: string): Promise<ChatMessage> => {
-  const message = (await session.requireClient().sendText(roomId, text)) as ChatMessage;
-  await session.refreshMessages(roomId);
+/** Sends a text and resolves once the relay took it; for the page's agent, which needs the relay's answer. */
+export const sendText = async (session: DeviceSession, roomId: string, text: string): Promise<ChatMessage> =>
+  (await session.requireClient().sendText(roomId, text)) as ChatMessage;
+
+/** Puts a text in the room's outbox and returns it at once, pending; `outgoing` events follow it. */
+export const queueText = async (session: DeviceSession, roomId: string, text: string): Promise<ChatMessage> => {
+  const message = (await session.requireClient().queueText(roomId, text)) as ChatMessage;
+  void session.refreshRooms();
   return message;
+};
+
+/** Sends a failed message again under its own id, and returns it pending. */
+export const retryMessage = async (session: DeviceSession, roomId: string, messageId: string): Promise<ChatMessage> =>
+  (await session.requireClient().retryMessage(roomId, messageId)) as ChatMessage;
+
+/** Takes a failed message out of the outbox without sending it. */
+export const discardMessage = async (session: DeviceSession, roomId: string, messageId: string): Promise<void> => {
+  await session.requireClient().discardMessage(roomId, messageId);
+  await session.refreshRooms();
+};
+
+/** The messages that still wait in the room's outbox, pending or failed, in the order they were written. */
+export const readOutbox = async (session: DeviceSession, roomId: string): Promise<ChatMessage[]> =>
+  (await session.requireClient().outbox(roomId)) as ChatMessage[];
+
+/** Up to `limit` messages before `beforeSeq`, or the newest without it, oldest first. */
+export const readPage = async (
+  session: DeviceSession, roomId: string, beforeSeq: number | undefined, limit: number,
+): Promise<MessagePage> => (await session.requireClient().messagesPage(roomId, beforeSeq, limit)) as MessagePage;
+
+/** Keeps what the person wrote and has not sent; a blank draft clears it. */
+export const saveDraft = async (session: DeviceSession, roomId: string, text: string): Promise<void> => {
+  await session.requireClient().setDraft(roomId, text);
+  await session.refreshRooms();
 };
 
 export const createRoom = async (
@@ -50,16 +80,23 @@ export const decide = async (session: DeviceSession, roomId: string, requestId: 
   await session.refreshRooms();
 };
 
+/**
+ * The SDK saves a read position or a typing state before it signals it. The signal itself is best effort: each
+ * heartbeat repeats the read position and a typing state expires by itself, so one that cannot leave, such as
+ * offline, is dropped.
+ */
+const signalled = (sending: Promise<unknown>): Promise<void> =>
+  sending.then(() => undefined, (error: unknown) => console.warn('buccanet', error));
+
 /** Marks a room read up to `seq`; the members who share theirs see how far the person read. */
 export const markRead = async (session: DeviceSession, roomId: string, seq: number): Promise<void> => {
-  await session.requireClient().markRead(roomId, seq);
+  await signalled(session.requireClient().markRead(roomId, seq));
   await session.refreshRooms();
 };
 
 /** Says whether a message is being typed; the SDK paces it. */
-export const setTyping = async (session: DeviceSession, roomId: string, active: boolean): Promise<void> => {
-  await session.requireClient().setTyping(roomId, active);
-};
+export const setTyping = (session: DeviceSession, roomId: string, active: boolean): Promise<void> =>
+  signalled(session.requireClient().setTyping(roomId, active));
 
 export const readPrivacy = async (session: DeviceSession): Promise<Privacy> =>
   (await session.requireClient().privacy()) as Privacy;

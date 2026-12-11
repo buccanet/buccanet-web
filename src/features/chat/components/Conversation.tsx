@@ -1,106 +1,115 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { ArrowDown } from 'lucide-react';
+import { Virtualizer } from 'virtua';
 
-import { Menu } from '@/components/ui/Menu';
-import { PhotoAvatar } from '@/features/profile/components/PhotoAvatar';
+import { Icon } from '@/components/ui/Icon';
+import { useToday } from '@/i18n/useToday';
 import { ReportDialog } from '@/features/report/components/ReportDialog';
 import { messageTarget, type ReportTarget } from '@/features/report/utils/reportTarget';
-import type { Activity, ChatMessage, MemberInfo } from '@/sdk/types';
+import type { Activity, MemberInfo } from '@/sdk/types';
+import { useSession } from '@/sdk/useBuccanet';
 
-import { ReadBy } from './ActivityLines';
+import { discardMessage, retryMessage } from '../actions';
+import { conversationStrings } from '../constants/conversationStrings';
+import { useConversationScroll } from '../hooks/useConversationScroll';
+import { useTimeline, type Timeline } from '../hooks/useTimeline';
+import { timelineRows, type TimelineRow } from '../utils/timelineRows';
+import { ActivityStrip } from './ActivityLines';
+import { TimelineRowView, type RowContext } from './conversation/TimelineRowView';
 
-const time = (iso: string): string => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-const bubbleClass = (message: ChatMessage, me: string): string =>
-  [
-    'max-w-[78%] rounded-2xl px-3.5 py-2',
-    message.own ? 'rounded-tr-md bg-own' : 'rounded-tl-md bg-ink-3',
-    message.shared ? 'opacity-70' : '',
-    message.unreadable ? 'italic text-danger' : '',
-    message.mentions.includes(me) ? 'ring-1 ring-signal' : '',
-  ].join(' ');
-
-interface BubbleProps {
-  message: ChatMessage;
-  showAuthor: boolean;
+interface ConversationProps {
+  roomId: string;
+  timeline: Timeline;
   me: string;
-  /** The author's photo id, while the author is a member. */
-  photo: string | null | undefined;
-  /** Opens the report of this message; absent for a message the person cannot report. */
-  onReport?: () => void;
+  /** The room's members, for their photos, for reports and for who read the person's last message. */
+  members: MemberInfo[];
+  /** What the members do; with it, the conversation shows who types and who read. */
+  activity?: Record<string, Activity>;
+  /** The person had read up to this seq when the room opened, or null to show no unread line. */
+  readSeqAtOpen: number | null;
 }
 
-/** Shown on hover or focus with a mouse, and always on a touch screen. */
-const ACTIONS = 'self-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100';
+/** The button back to the latest messages, with how many arrived while the person read older ones. */
+const JumpToLatest = ({ unseen, onJump }: { unseen: number; onJump: () => void }) => (
+  <button
+    type="button" onClick={onJump}
+    aria-label={unseen > 0 ? conversationStrings.newMessages(unseen) : conversationStrings.jumpToLatest}
+    className="enter-overlay absolute end-4 bottom-12 z-10 flex h-11 items-center gap-2 rounded-full border border-line
+      bg-surface px-3 text-label text-fg shadow-overlay transition hover:bg-raised active:bg-line"
+  >
+    {unseen > 0 ? <span className="font-semibold text-accent-fg">{conversationStrings.newMessages(unseen)}</span> : null}
+    <Icon icon={ArrowDown} />
+  </button>
+);
 
-/** A message that names the reader with `@` carries a ring. Another person's message offers its actions beside it. */
-const Bubble = ({ message, showAuthor, me, photo, onReport }: BubbleProps) => {
-  const author = message.authorKind === 'agent' ? 'font-mono text-agent' : 'text-signal';
+/** The context every row reads: who the person is, the members' photos, and what each message offers. */
+const useRowContext = (props: ConversationProps, report: (target: ReportTarget) => void): RowContext => {
+  const { roomId, timeline, me, members, activity } = props;
+  const session = useSession();
+  const today = useToday();
+  const ownPerson = members.find((member) => member.deviceId === me)?.personId ?? null;
+  const actionsOf = useCallback((row: Extract<TimelineRow, { kind: 'message' }>) => {
+    const target = messageTarget(row.message, members, ownPerson);
+    return {
+      onReport: target ? () => report(target) : undefined,
+      onRetry: () => void retryMessage(session, roomId, row.message.id).then(timeline.put),
+      onDiscard: () => void discardMessage(session, roomId, row.message.id).then(() => timeline.remove(row.message.id)),
+    };
+  }, [members, ownPerson, report, session, roomId, timeline.put, timeline.remove]);
+  return {
+    me, today, members, activity, actionsOf,
+    lastOwnSeq: timeline.messages.findLast((message) => message.own && message.seq > 0)?.seq,
+    photos: new Map(members.map((member) => [member.deviceId, member.photo])),
+  };
+};
+
+/**
+ * A room's conversation. Only the rows near the view are mounted; older pages load as the person nears the top while
+ * the view stays on the same message; new messages follow the person only while they read the latest ones.
+ */
+export const Conversation = (props: ConversationProps) => {
+  const { timeline, readSeqAtOpen, members, activity, me } = props;
+  const scroller = useRef<HTMLDivElement>(null);
+  const [reporting, setReporting] = useState<ReportTarget | null>(null);
+  const rows = useMemo(
+    () => timelineRows(timeline.messages, { moreBefore: timeline.moreBefore, readSeqAtOpen }),
+    [timeline.messages, timeline.moreBefore, readSeqAtOpen],
+  );
+  const scroll = useConversationScroll({ scroller, rows, ...timeline });
+  const context = useRowContext(props, setReporting);
+  if (timeline.ready && rows.length === 0) {
+    return <div className="grid flex-1 place-items-center p-6 text-label text-muted">{conversationStrings.empty}</div>;
+  }
   return (
-    <div className={`group flex gap-2.5 ${message.own ? 'flex-row-reverse' : ''}`}>
-      {!message.own && showAuthor ? (
-        <PhotoAvatar name={message.authorName} kind={message.authorKind} photo={photo} size={30} />
-      ) : null}
-      {!message.own && !showAuthor ? <span className="w-[30px] shrink-0" /> : null}
-      <div className={bubbleClass(message, me)}>
-        {showAuthor && !message.own ? (
-          <p className={`mb-0.5 text-xs font-semibold ${author}`}>{message.authorName}</p>
-        ) : null}
-        <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">{message.text}</p>
-        <p className="mt-0.5 text-right text-[11px] text-chalk-2">
-          {message.shared ? 'shared · ' : ''}{time(message.at)}
-        </p>
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        ref={scroller} role="log" aria-label={conversationStrings.label} tabIndex={0}
+        className="scroll-thin flex flex-1 flex-col overflow-y-auto px-4 [overflow-anchor:none]"
+      >
+        <div className="mt-auto pt-4 pb-12">
+          <Virtualizer
+            ref={scroll.list} scrollRef={scroller} data={rows} shift={timeline.prepended}
+            onScroll={scroll.onScroll} onResize={scroll.onResize}
+          >
+            {(row) => <TimelineRowView key={row.key} row={row} context={context} />}
+          </Virtualizer>
+        </div>
       </div>
-      {onReport ? (
-        <Menu label="Message actions" className={ACTIONS} items={[{ label: 'Report message', onSelect: onReport }]} />
-      ) : null}
+      {activity ? <ActivityStrip members={members} activity={activity} me={me} /> : null}
+      {scroll.following ? null : <JumpToLatest unseen={scroll.unseen} onJump={() => scroll.toLatest(true)} />}
+      {reporting ? <ReportDialog target={reporting} onClose={() => setReporting(null)} /> : null}
     </div>
   );
 };
 
-interface ConversationProps {
-  messages: ChatMessage[];
+interface RoomConversationProps {
+  roomId: string;
   me: string;
-  /** The room's members, for their photos and for who read the person's last message. */
   members: MemberInfo[];
-  /** What the members do; with it, the person's last message shows who read it. */
-  activity?: Record<string, Activity>;
 }
 
-export const Conversation = ({ messages, me, members, activity }: ConversationProps) => {
-  const end = useRef<HTMLDivElement>(null);
-  const [reporting, setReporting] = useState<ReportTarget | null>(null);
-  useLayoutEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' });
-  }, [messages.length]);
-  if (messages.length === 0) {
-    return (
-      <div className="grid flex-1 place-items-center p-6 text-sm text-chalk-2">
-        No message yet. Say hello, or invite an agent.
-      </div>
-    );
-  }
-  const lastOwn = messages.findLast((message) => message.own)?.seq;
-  const photos = new Map(members.map((member) => [member.deviceId, member.photo]));
-  const ownPerson = members.find((member) => member.deviceId === me)?.personId ?? null;
-  const reportOf = (message: ChatMessage): (() => void) | undefined => {
-    const target = messageTarget(message, members, ownPerson);
-    return target ? () => setReporting(target) : undefined;
-  };
-  return (
-    <div className="scroll-thin flex flex-1 flex-col gap-1.5 overflow-y-auto px-4 py-5">
-      {messages.map((message, index) => (
-        <div key={message.seq} className="space-y-1">
-          <Bubble
-            message={message} me={me} photo={photos.get(message.senderDeviceId)}
-            showAuthor={messages[index - 1]?.senderDeviceId !== message.senderDeviceId} onReport={reportOf(message)}
-          />
-          {activity && message.seq === lastOwn ? (
-            <ReadBy seq={message.seq} members={members} activity={activity} me={me} />
-          ) : null}
-        </div>
-      ))}
-      <div ref={end} />
-      {reporting ? <ReportDialog target={reporting} onClose={() => setReporting(null)} /> : null}
-    </div>
-  );
+/** A conversation that reads its own history, for a page that writes to the room another way. */
+export const RoomConversation = ({ roomId, me, members }: RoomConversationProps) => {
+  const timeline = useTimeline(roomId, 0);
+  return <Conversation roomId={roomId} timeline={timeline} me={me} members={members} readSeqAtOpen={null} />;
 };

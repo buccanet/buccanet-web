@@ -6,10 +6,14 @@ import { insertMention, mentionCandidates, mentionQuery } from '../utils/mention
 
 const PICKER_KEYS = ['ArrowUp', 'ArrowDown', 'Enter', 'Tab'];
 
+/** The pick an arrow key moves to, round the list. */
+const movedPick = (key: string, picked: number, count: number): number =>
+  (picked + (key === 'ArrowUp' ? -1 : 1) + count) % count;
+
 /** The text of a message field and the `@` picker over it: the members to name, the one picked, and the keys that move it. */
-export const useMentionPicker = (members: MemberInfo[], me: string) => {
-  const [text, setText] = useState('');
-  const [caret, setCaret] = useState(0);
+export const useMentionPicker = (members: MemberInfo[], me: string, initial = '') => {
+  const [text, setText] = useState(initial);
+  const [caret, setCaret] = useState(initial.length);
   const [picked, setPicked] = useState(0);
   const field = useRef<HTMLTextAreaElement>(null);
   const query = mentionQuery(text, caret);
@@ -33,13 +37,10 @@ export const useMentionPicker = (members: MemberInfo[], me: string) => {
       return false;
     }
     event.preventDefault();
-    if (event.key.startsWith('Arrow')) {
-      const step = event.key === 'ArrowUp' ? -1 : 1;
-      setPicked((picked + step + candidates.length) % candidates.length);
-      return true;
-    }
     const chosen = candidates[Math.min(picked, candidates.length - 1)];
-    if (chosen) {
+    if (event.key.startsWith('Arrow')) {
+      setPicked(movedPick(event.key, picked, candidates.length));
+    } else if (chosen) {
       mention(chosen);
     }
     return true;

@@ -1,5 +1,7 @@
 import type { MemberInfo, RoomInfo } from '@/sdk/types';
 
+import { roomStrings } from '../constants/roomStrings';
+
 /** The other person's member in a direct chat. */
 export const roomPeer = (room: RoomInfo): MemberInfo | undefined =>
   room.peer ? room.members.find((member) => member.personId === room.peer) : undefined;
@@ -9,5 +11,5 @@ export const roomName = (room: RoomInfo): string => {
   if (room.title) {
     return room.title;
   }
-  return roomPeer(room)?.name ?? `Room ${room.roomId.slice(0, 6)}`;
+  return roomPeer(room)?.name ?? roomStrings.fallbackName(room.roomId.slice(0, 6));
 };

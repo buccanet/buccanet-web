@@ -6,8 +6,8 @@ import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 /** How long a notice stays before it leaves on its own. */
 const SHOWN_MS = 6000;
 
-const NOTE = 'fixed bottom-24 left-1/2 z-[60] w-[calc(100%-2rem)] max-w-[520px] -translate-x-1/2 rounded-2xl '
-  + 'bg-chalk px-4 py-3 text-left text-sm text-ink shadow-2xl';
+const NOTE = 'enter-overlay fixed inset-x-4 bottom-24 z-[60] mx-auto max-w-lg rounded-menu bg-fg px-4 py-3 text-start '
+  + 'text-label text-canvas shadow-overlay active:opacity-90';
 
 /**
  * The device's notice at the foot of the screen, above the message field and over any open dialog. A tap or six
