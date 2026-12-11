@@ -38,7 +38,7 @@ npm run sdk     # WebAssembly SDK into src/sdk/pkg, icons into public/
 npm run dev     # http://localhost:8759, with /api proxied to the relay on 8758
 ```
 
-The Vite dev server proxies `/api` to `http://127.0.0.1:8758`, so the page and the relay share one origin, as in production.
+The Vite dev server proxies `/api` to `http://127.0.0.1:8758`, or to the relay `BUCCANET_RELAY` names (`BUCCANET_RELAY=http://127.0.0.1:8768 npm run dev`), so the page and the relay share one origin, as in production.
 
 ### npm scripts
 

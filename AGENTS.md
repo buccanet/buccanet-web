@@ -9,8 +9,8 @@ The Buccanet web app: React 19, React Router 7, Vite 7, Tailwind CSS 4 and TypeS
 ## Layout
 
 1. `src/app/App.tsx`: routes (`/`, `/chat/:roomId`, `/join/:token`) and the device gate.
-2. `src/features/<feature>/{api,components,constants,hooks,pages,services,utils}`: feature code. The features are `onboarding`, `join`, `chat`, `contacts`, `devices`, `profile`, `report` and `try`.
-3. `src/components/ui/`: presentational primitives only, such as `Button`, `Modal`, `ConfirmDialog`, `ChoiceList`, `Menu`, `TextField`, `Toggle` and `Avatar`.
+2. `src/features/<feature>/{api,components,constants,hooks,pages,services,utils}`: feature code. Each feature's visible strings live in its `constants/`, in English and French, through the typed catalogue of `src/i18n/`; the page speaks the browser's language. The features are `onboarding`, `join`, `chat`, `contacts`, `devices`, `profile`, `report` and `try`.
+3. `src/components/ui/`: presentational primitives only, such as `Button`, `IconButton`, `Icon` (Lucide icons, ISC licence), `Modal`, `ConfirmDialog`, `ChoiceList`, `Menu`, `TextField`, `Toggle` and `Avatar`. `src/styles/app.css` holds the design tokens, light and dark, which follow the system.
 4. `src/sdk/`: the session over the WebAssembly SDK and its IndexedDB storage. `npm run sdk` builds the SDK into `src/sdk/pkg`, which git ignores.
 5. `vendor/buccanet`: the core submodule. `vendor/buccanet-relay`: the relay submodule, used by the Docker image. Both point at the same core commit. Do not edit them from this repository.
 6. `vps/`, `scripts/deploy.sh` and `scripts/stats.sh`: the production setup of https://app.buccanet.com and its usage figures.
@@ -21,13 +21,13 @@ The Buccanet web app: React 19, React Router 7, Vite 7, Tailwind CSS 4 and TypeS
 git submodule update --init
 npm ci
 npm run sdk       # WebAssembly SDK and icons; needs Rust, wasm-pack and uv
-npm run dev       # http://localhost:8759, /api proxied to a relay on 8758
+npm run dev       # http://localhost:8759, /api proxied to a relay on 8758, or to BUCCANET_RELAY
 npm run lint      # tsc -b
 npm run build     # tsc -b, then vite build
 docker build -t buccanet:dev .
 ```
 
-`npm run lint` and `npm run build` need `src/sdk/pkg`, so run `npm run sdk` first. The repository has no test suite. Run `npm run lint` before proposing a change.
+`npm run lint` and `npm run build` need `src/sdk/pkg`, so run `npm run sdk` first. Run `npm run lint` before proposing a change. `npm run e2e` runs the Playwright tests of `e2e/`, which guard the composer and outbox rules, in the system's Chrome against a local relay: `BUCCANET_RELAY=http://127.0.0.1:8768 npm run e2e`.
 
 ## Rules
 
