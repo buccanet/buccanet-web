@@ -3,7 +3,10 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/Button';
 import { TERMS_URL } from '@/components/LegalLinks';
 import { TextField } from '@/components/ui/TextField';
+import { common } from '@/i18n/common';
 import { useSession } from '@/sdk/useBuccanet';
+
+import { onboardingStrings as t } from '../constants/strings';
 
 /** The person picks a name, and their device is created with it in this browser. */
 export const NameForm = () => {
@@ -23,21 +26,24 @@ export const NameForm = () => {
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-[var(--radius)] border border-line bg-ink-2 p-6">
+    <form onSubmit={submit} className="space-y-4 rounded-sheet border border-line bg-surface p-6">
       <TextField
-        id="name" label="Your name" required maxLength={60} autoFocus value={name}
-        hint="Shown to the people and agents in your rooms." onChange={(event) => setName(event.target.value)}
+        id="name" label={t.nameLabel} required maxLength={60} autoFocus value={name}
+        hint={t.nameHint} onChange={(event) => setName(event.target.value)}
       />
-      {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+      {error ? <p role="alert" className="text-label text-danger">{error}</p> : null}
       <Button type="submit" className="w-full" disabled={busy || !name.trim()}>
-        {busy ? 'Creating your keys…' : 'Start chatting'}
+        {busy ? t.creatingKeys : t.start}
       </Button>
-      <p className="text-center text-xs text-chalk-2">
-        By continuing you agree to the{' '}
-        <a className="text-chalk underline hover:text-signal" href={TERMS_URL} target="_blank" rel="noopener">
-          Terms of Use
+      <p className="text-center text-caption text-muted">
+        {t.termsBefore}
+        <a
+          className="text-fg underline hover:text-accent-fg active:text-muted" href={TERMS_URL}
+          target="_blank" rel="noopener"
+        >
+          {common.terms}
         </a>
-        .
+        {t.termsAfter}
       </p>
     </form>
   );

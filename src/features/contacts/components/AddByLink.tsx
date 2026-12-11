@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/TextField';
 
 import { addContactLink } from '../actions';
+import { contactsStrings as s } from '../constants/strings';
 import { useAddContact } from '../hooks/useAddContact';
 import { AddNotes } from './AddNotes';
 import { SectionTitle } from './SectionTitle';
@@ -20,13 +21,14 @@ export const AddByLink = () => {
   };
   return (
     <form onSubmit={add} className="space-y-3">
-      <SectionTitle>Paste a link</SectionTitle>
+      <SectionTitle>{s.pasteLink}</SectionTitle>
       <TextField
-        id="contact-link" label="Contact link" value={link} placeholder="https://app.buccanet.com/contact#…"
-        hint="The phone apps scan QR codes. Here, paste the link your friend copied." autoComplete="off"
-        spellCheck={false} onChange={(event) => setLink(event.target.value)}
+        id="contact-link" label={s.linkLabel} value={link} placeholder={s.linkPlaceholder} hint={s.linkHint}
+        autoComplete="off" spellCheck={false} onChange={(event) => setLink(event.target.value)}
       />
-      <Button type="submit" variant="outline" className="w-full" disabled={busy || !link.trim()}>Add contact</Button>
+      <Button type="submit" variant="outline" className="w-full" disabled={busy || !link.trim()}>
+        {s.addContact}
+      </Button>
       <AddNotes note={note} error={error} />
     </form>
   );

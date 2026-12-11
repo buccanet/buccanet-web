@@ -2,12 +2,13 @@ import { useState, type FormEvent, type KeyboardEvent } from 'react';
 
 import { Button } from '@/components/ui/Button';
 
+import { tryStrings as t } from '../constants/strings';
 import type { AgentRunner } from '../services/agentRunner';
 import { TensorPassCredit } from './TensorPassCredit';
 
 const FIELD_CLASS = [
-  'scroll-thin max-h-40 min-h-11 flex-1 resize-none rounded-xl border border-line bg-ink-2',
-  'px-3.5 py-2.5 text-[15px] outline-none focus:border-signal',
+  'scroll-thin max-h-40 min-h-11 flex-1 resize-none rounded-control border border-line bg-surface',
+  'px-4 py-3 text-body outline-none focus:border-accent-fg',
 ].join(' ');
 
 interface AgentCommandBarProps {
@@ -44,14 +45,14 @@ export const AgentCommandBar = ({ name, runner }: AgentCommandBarProps) => {
     <form onSubmit={send} className="border-t border-line p-3">
       <div className="flex items-end gap-2">
         <textarea
-          aria-label={`Tell ${name} what to do`} rows={1} value={request} maxLength={2000}
-          placeholder={`Tell ${name} what to say or do`}
+          aria-label={t.commandLabel(name)} rows={1} value={request} maxLength={2000}
+          placeholder={t.commandPlaceholder(name)}
           className={FIELD_CLASS}
           onChange={(event) => setRequest(event.target.value)} onKeyDown={onKeyDown}
         />
-        <Button type="submit" disabled={!runner || !request.trim()}>Tell</Button>
+        <Button type="submit" disabled={!runner || !request.trim()}>{t.tell}</Button>
       </div>
-      <p className="mt-2 flex justify-center text-xs text-chalk-2">
+      <p className="mt-2 flex justify-center text-caption text-muted">
         <TensorPassCredit />
       </p>
     </form>

@@ -6,6 +6,15 @@ import type { Invitation } from '@/sdk/types';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
 import { answerInvitation } from '../actions';
+import { contactsStrings as s } from '../constants/strings';
+
+/** What the invitation asks the person into: a direct chat, a named room or a room without a title. */
+const invitationText = ({ name, direct, title }: Invitation): string => {
+  if (direct) {
+    return s.invitesDirect(name);
+  }
+  return title ? s.invitesRoom(name, title) : s.invitesUntitled(name);
+};
 
 const InvitationRow = ({ invitation }: { invitation: Invitation }) => {
   const session = useSession();
@@ -14,16 +23,19 @@ const InvitationRow = ({ invitation }: { invitation: Invitation }) => {
     setBusy(true);
     await answerInvitation(session, invitation.letterId, accept).finally(() => setBusy(false));
   };
-  const what = invitation.direct ? 'a direct chat' : invitation.title ? `the room ${invitation.title}` : 'a room';
   return (
-    <li className="space-y-2 rounded-xl border border-signal/40 bg-signal/5 p-3">
-      <div className="flex items-center gap-2.5">
+    <li className="space-y-2 rounded-control border border-accent-fg/40 bg-accent/5 p-3">
+      <div className="flex items-center gap-3">
         <Avatar name={invitation.name} kind={invitation.kind} size={28} />
-        <span className="min-w-0 flex-1 text-sm">{invitation.name} invites you to {what}</span>
+        <span className="min-w-0 flex-1 text-label">{invitationText(invitation)}</span>
       </div>
       <div className="flex gap-2">
-        <Button size="small" className="flex-1" disabled={busy} onClick={() => void answer(true)}>Accept</Button>
-        <Button size="small" className="flex-1" variant="outline" disabled={busy} onClick={() => void answer(false)}>Decline</Button>
+        <Button size="small" className="flex-1" disabled={busy} onClick={() => void answer(true)}>
+          {s.accept}
+        </Button>
+        <Button size="small" className="flex-1" variant="outline" disabled={busy} onClick={() => void answer(false)}>
+          {s.decline}
+        </Button>
       </div>
     </li>
   );
@@ -36,7 +48,7 @@ export const InvitationList = () => {
     return null;
   }
   return (
-    <ul aria-label="Invitations" className="space-y-2 border-b border-line p-3">
+    <ul aria-label={s.invitations} className="space-y-2 border-b border-line p-3">
       {state.invitations.map((invitation) => <InvitationRow key={invitation.letterId} invitation={invitation} />)}
     </ul>
   );

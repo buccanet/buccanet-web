@@ -6,6 +6,7 @@ import { PhotoAvatar } from '@/features/profile/components/PhotoAvatar';
 
 import { wallet } from '../api/wallet';
 import { COOLDOWN_MS, TURNS_PER_HOUR } from '../constants/agentBudget';
+import { tryStrings as t } from '../constants/strings';
 import { WALLET_BROWSERS } from '../constants/walletBrowsers';
 import type { AgentRunner, RunnerState } from '../services/agentRunner';
 import { ActivityList } from './ActivityList';
@@ -22,18 +23,11 @@ interface AgentPanelProps {
   onInstructions: (text: string) => void;
 }
 
-const LIMITS = [
-  'Your agent works only while this tab is open.',
-  'Background tabs may slow its replies.',
-  'Anything in its instructions may be repeated in the room.',
-  'It reads every message and answers when it has something to add.',
-  `It reads the room at most once every ${COOLDOWN_MS / 1000} seconds and ${TURNS_PER_HOUR} times an hour, `
-    + 'which caps what it spends of your AI plan.',
-];
+const LIMITS = t.limits(COOLDOWN_MS / 1000, TURNS_PER_HOUR);
 
 const brainOf = (connection: ConnectionState): string => {
   if (connection.status !== 'connected') {
-    return 'AI not connected';
+    return t.aiNotConnected;
   }
   return connection.model ? `${connection.providerName} · ${connection.model}` : connection.providerName;
 };
@@ -69,24 +63,23 @@ export const AgentPanel = (
       <PhotoAvatar name={name} kind="agent" photo={photo} size={40} />
       <div className="min-w-0">
         <p className="truncate font-mono font-semibold text-agent">{name}</p>
-        <p className="truncate text-xs text-chalk-2">{state.busy ? 'Thinking…' : brainOf(connection)}</p>
+        <p className="truncate text-caption text-muted">{state.busy ? t.thinking : brainOf(connection)}</p>
       </div>
     </header>
     <WalletStatus connection={connection} />
     <Toggle
-      label="Answer in the room" hint="Off: your agent stays quiet until you turn it back on."
+      label={t.answerInRoom} hint={t.answerInRoomHint}
       checked={!state.paused} onChange={(on) => runner?.setPaused(!on)}
     />
     <TextArea
-      id="agent-instructions" label="Instructions" rows={4} value={instructions} maxLength={4000}
-      hint="Your agent follows them in every answer. They stay in this browser."
-      placeholder="Example: Answer in French, in two sentences at most."
+      id="agent-instructions" label={t.instructions} rows={4} value={instructions} maxLength={4000}
+      hint={t.instructionsHint} placeholder={t.instructionsExample}
       onChange={(event) => onInstructions(event.target.value)}
     />
     <ActivityList activity={state.activity} />
     <section className="space-y-2">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-chalk-2">Limits</h3>
-      <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-chalk-2">
+      <h3 className="text-caption font-semibold uppercase text-muted">{t.limitsTitle}</h3>
+      <ul className="list-disc space-y-1 ps-4 text-caption text-muted">
         {LIMITS.map((limit) => <li key={limit}>{limit}</li>)}
       </ul>
     </section>

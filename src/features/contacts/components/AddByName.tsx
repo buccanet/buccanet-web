@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/TextField';
 
 import { claimFriendName } from '../actions';
+import { contactsStrings as s } from '../constants/strings';
 import { useAddContact } from '../hooks/useAddContact';
 import { claimErrorText } from '../utils/friendNameErrors';
 import { AddNotes } from './AddNotes';
@@ -21,12 +22,12 @@ export const AddByName = () => {
   };
   return (
     <form onSubmit={add} className="space-y-3">
-      <SectionTitle>Add by name</SectionTitle>
+      <SectionTitle>{s.addByName}</SectionTitle>
       <TextField
-        id="friend-name" label="Your friend's name" value={name} placeholder="@funnyMonkey" autoComplete="off"
-        autoCapitalize="off" spellCheck={false} onChange={(event) => setName(event.target.value)}
+        id="friend-name" label={s.friendNameField} value={name} placeholder={s.friendNamePlaceholder}
+        autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(event) => setName(event.target.value)}
       />
-      <Button type="submit" className="w-full" disabled={busy || !name.trim()}>Add friend</Button>
+      <Button type="submit" className="w-full" disabled={busy || !name.trim()}>{s.addFriendButton}</Button>
       <AddNotes note={note} error={error} />
     </form>
   );

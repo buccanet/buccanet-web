@@ -1,9 +1,10 @@
 /** What the person reads when adding by a friend name fails, from the relay's error code. */
 
+import { contactsStrings as s } from '../constants/strings';
+
 const BY_CODE: Record<string, string> = {
-  handle_unknown: 'The relay holds no card under this name. A name works once and lasts 10 minutes. '
-    + 'Ask your friend for a new one.',
-  rate_limited: 'This device tried too many names. Try again later.',
+  handle_unknown: s.unknownName,
+  rate_limited: s.tooManyNames,
 };
 
 export const claimErrorText = (cause: unknown): string => {

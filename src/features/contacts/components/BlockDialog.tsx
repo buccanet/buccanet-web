@@ -2,6 +2,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useSession } from '@/sdk/useBuccanet';
 
 import { blockPerson } from '../actions';
+import { contactsStrings as s } from '../constants/strings';
 
 interface BlockDialogProps {
   personId: string;
@@ -14,15 +15,12 @@ export const BlockDialog = ({ personId, name, onClose }: BlockDialogProps) => {
   const session = useSession();
   return (
     <ConfirmDialog
-      title={`Block ${name}?`} confirmLabel="Block" variant="danger" onClose={onClose}
+      title={s.blockTitle(name)} confirmLabel={s.block} variant="danger" onClose={onClose}
       onConfirm={() => blockPerson(session, personId)}
     >
-      <p>
-        {name} moves to Blocked in your contacts. Your devices delete the invitations {name} sends you to rooms and
-        direct chats unread.
-      </p>
-      <p>{name} gets no notice. You stay in the rooms you share, where {name}&apos;s messages keep showing.</p>
-      <p>Unblock {name} in Contacts at any time.</p>
+      <p>{s.blockMoves(name)}</p>
+      <p>{s.blockNoNotice(name)}</p>
+      <p>{s.blockUndo(name)}</p>
     </ConfirmDialog>
   );
 };

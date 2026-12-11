@@ -5,6 +5,7 @@ import { QrCode } from '@/components/ui/QrCode';
 import { useSession } from '@/sdk/useBuccanet';
 
 import { contactLink } from '../actions';
+import { contactsStrings as s } from '../constants/strings';
 import { SectionTitle } from './SectionTitle';
 
 const messageOf = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
@@ -19,28 +20,22 @@ export const ContactQr = () => {
   }, [session]);
   const copy = async () => {
     if (link) {
-      await navigator.clipboard.writeText(link).then(
-        () => setNote('Your contact link is copied. Whoever opens it can add you and message you.'),
-        () => setNote(link),
-      );
+      await navigator.clipboard.writeText(link).then(() => setNote(s.linkCopied), () => setNote(link));
     }
   };
   return (
     <section className="space-y-3">
-      <SectionTitle>My QR code</SectionTitle>
+      <SectionTitle>{s.myQr}</SectionTitle>
       <div className="grid place-items-center">
-        {link ? <QrCode value={link} label="QR code of your contact link" /> : (
-          <div className="aspect-square w-full max-w-80 animate-pulse rounded-xl bg-ink-3" aria-hidden />
+        {link ? <QrCode value={link} label={s.qrLabel} /> : (
+          <div className="aspect-square w-full max-w-80 animate-pulse rounded-control bg-raised" aria-hidden />
         )}
       </div>
-      <p className="text-xs leading-relaxed text-chalk-2">
-        A friend scans it with the Buccanet app on a phone to add you. It holds your contact link, which keeps your
-        card away from the relay.
-      </p>
+      <p className="text-caption leading-relaxed text-muted">{s.qrHint}</p>
       <Button variant="outline" className="w-full" disabled={!link} onClick={() => void copy()}>
-        Copy my contact link
+        {s.copyLink}
       </Button>
-      {note ? <p className="text-sm text-chalk-2" role="status">{note}</p> : null}
+      {note ? <p className="text-label text-muted" role="status">{note}</p> : null}
     </section>
   );
 };

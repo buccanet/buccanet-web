@@ -5,6 +5,18 @@ import { Button } from '@/components/ui/Button';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
 import { joinAsDevice } from '../actions';
+import { devicesStrings as s } from '../constants/strings';
+
+const messageOf = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
+
+/** The code this browser shows once it asked to join, for the person to compare on the other device. */
+const CodeCheck = ({ code }: { code: string }) => (
+  <>
+    <h1 className="text-display font-semibold">{s.checkCode}</h1>
+    <p className="font-mono text-display tracking-widest">{code}</p>
+    <p className="text-muted">{s.checkCodeBody}</p>
+  </>
+);
 
 /** A device link: this browser asks to become a device of the person, and shows the code to check. */
 export const LinkPage = () => {
@@ -21,22 +33,16 @@ export const LinkPage = () => {
       void navigate('/');
     }
   }, [code, state.devices, navigate]);
-  const ask = () => void joinAsDevice(session, link).then(setCode, (cause: unknown) => setError(cause instanceof Error ? cause.message : String(cause)));
+  const ask = () => void joinAsDevice(session, link).then(setCode, (cause: unknown) => setError(messageOf(cause)));
   return (
     <main className="grid min-h-full place-items-center p-6">
-      <div className="w-full max-w-md space-y-5 rounded-[var(--radius)] border border-line bg-ink-2 p-6">
-        <p className="font-mono text-sm text-signal">buccanet device</p>
-        {code ? (
+      <div className="w-full max-w-md space-y-5 rounded-sheet border border-line bg-surface p-6">
+        <p className="font-mono text-label text-accent-fg">{s.pageEyebrow}</p>
+        {code ? <CodeCheck code={code} /> : (
           <>
-            <h1 className="text-2xl font-semibold">Check this code</h1>
-            <p className="font-mono text-4xl tracking-widest">{code}</p>
-            <p className="text-chalk-2">Your other device shows the same code: let this one in there. Keep this page open.</p>
-          </>
-        ) : (
-          <>
-            <h1 className="text-2xl font-semibold">Link this browser to your account</h1>
-            <p className="text-chalk-2">It becomes one of your devices, with your contacts and direct chats.</p>
-            <Button className="w-full" onClick={ask}>Link this browser</Button>
+            <h1 className="text-display font-semibold">{s.linkTitle}</h1>
+            <p className="text-muted">{s.linkBody}</p>
+            <Button className="w-full" onClick={ask}>{s.linkBrowser}</Button>
           </>
         )}
         {error ? <p role="alert" className="text-danger">{error}</p> : null}

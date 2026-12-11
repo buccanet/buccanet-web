@@ -4,10 +4,9 @@ import type { ReportReason } from '@/sdk/types';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
 import { reportAndBlock } from '../actions';
+import { reportStrings as s } from '../constants/strings';
 import { reportErrorText } from '../utils/reportErrors';
 import { reportOf, type ReportTarget } from '../utils/reportTarget';
-
-const SENT = 'Report sent. The Buccanet maintainers review it within 24 hours.';
 
 /**
  * The report dialog's form: a reason, the person's own words and Also block, on by default for a person this device
@@ -31,8 +30,7 @@ export const useReportForm = (target: ReportTarget, onClose: () => void) => {
     setError(null);
     const block = canBlock && alsoBlock ? target.personId : null;
     await reportAndBlock(session, reportOf(target, reason, details), block).then(({ blocked: done }) => {
-      const failedBlock = block && !done ? ` Blocking ${target.name} didn't work. Try Block again.` : '';
-      session.showNotice(`${SENT}${failedBlock}`);
+      session.showNotice(block && !done ? `${s.sent} ${s.blockFailed(target.name)}` : s.sent);
       onClose();
     }, (cause: unknown) => {
       setError(reportErrorText(cause));

@@ -2,23 +2,14 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { Button } from '@/components/ui/Button';
-
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
 import { deleteThisDevice } from '../actions';
-
-/** A deletion that stopped half way can run again, and each run skips what an earlier one did. */
-const UNFINISHED = "Deleting this device didn't finish. Try again to pick up where it stopped.";
+import { devicesStrings as s } from '../constants/strings';
 
 /** What the person keeps on the other devices, or loses with the last one. */
-const whatStays = (others: number): string => {
-  if (others === 0) {
-    return 'This is your only device. Your contacts and your friend names are deleted with it.';
-  }
-  const devices = others === 1 ? 'Your other device keeps' : `Your ${others} other devices keep`;
-  return `${devices} working. Your rooms and contacts stay on ${others === 1 ? 'it' : 'them'}.`;
-};
+const whatStays = (others: number): string => (others === 0 ? s.onlyDevice : s.othersStay(others));
 
 /** Asks before deleting this device, and says what goes with it and what stays. */
 export const DeleteDeviceDialog = ({ onClose }: { onClose: () => void }) => {
@@ -27,22 +18,20 @@ export const DeleteDeviceDialog = ({ onClose }: { onClose: () => void }) => {
   const { devices } = useBuccanet();
   const others = devices.filter((device) => !device.thisDevice).length;
   const confirm = async () => {
+    // A deletion that stopped half way can run again, and each run skips what an earlier one did.
     await deleteThisDevice(session).catch(() => {
-      throw new Error(UNFINISHED);
+      throw new Error(s.unfinished);
     });
     await navigate('/', { replace: true });
   };
   return (
     <ConfirmDialog
-      title="Delete this device?" confirmLabel="Delete this device" variant="danger" onClose={onClose}
-      onConfirm={confirm}
+      title={s.deleteTitle} confirmLabel={s.deleteDevice} variant="danger" onClose={onClose} onConfirm={confirm}
     >
-      <p>
-        This device leaves every room it is in. In a room where you are the only admin, another member becomes admin.
-      </p>
-      <p>The relay deletes what it holds for this device and refuses it from then on.</p>
-      <p>Buccanet erases this device&apos;s keys, rooms and messages from this browser.</p>
-      <p className="text-chalk">{whatStays(others)}</p>
+      <p>{s.leavesRooms}</p>
+      <p>{s.relayDeletes}</p>
+      <p>{s.browserErases}</p>
+      <p className="text-fg">{whatStays(others)}</p>
     </ConfirmDialog>
   );
 };
@@ -53,11 +42,9 @@ export const DeleteDeviceButton = () => {
   return (
     <div className="space-y-2 border-t border-line pt-4">
       <Button variant="danger" size="compact" className="w-full" onClick={() => setOpen(true)}>
-        Delete this device
+        {s.deleteDevice}
       </Button>
-      <p className="text-xs text-chalk-2">
-        This device leaves your rooms. The relay and this browser delete what they hold for it.
-      </p>
+      <p className="text-caption text-muted">{s.deleteHint}</p>
       {open ? <DeleteDeviceDialog onClose={() => setOpen(false)} /> : null}
     </div>
   );

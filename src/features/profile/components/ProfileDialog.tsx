@@ -5,6 +5,7 @@ import { DeleteDeviceButton } from '@/features/devices/components/DeleteDeviceDi
 import { useBuccanet } from '@/sdk/useBuccanet';
 
 import { usePhotoEditor } from '../hooks/usePhotoEditor';
+import { profileStrings as s } from '../constants/strings';
 import { PhotoAvatar } from './PhotoAvatar';
 
 /**
@@ -18,30 +19,28 @@ export const ProfileDialog = ({ onClose }: { onClose: () => void }) => {
     return null;
   }
   return (
-    <Modal title="Profile" onClose={onClose}>
+    <Modal title={s.title} onClose={onClose}>
       <div className="flex items-center gap-4">
         <PhotoAvatar name={me.name} kind={me.kind} photo={me.photo} size={96} />
         <div className="min-w-0">
-          <p className="truncate text-lg font-semibold">{me.name}</p>
-          <p className="text-sm text-chalk-2">
-            Your photo shows to the members of your rooms and on your other devices.
-          </p>
+          <p className="truncate text-title font-semibold">{me.name}</p>
+          <p className="text-label text-muted">{s.photoNote}</p>
         </div>
       </div>
       <div className="flex gap-2">
         <FileButton
           accept="image/*" className="flex-1" disabled={editor.busy} onFile={(file) => void editor.choose(file)}
         >
-          {me.photo ? 'Change photo' : 'Choose photo'}
+          {me.photo ? s.changePhoto : s.choosePhoto}
         </FileButton>
         {me.photo ? (
           <Button variant="danger" className="flex-1" disabled={editor.busy} onClick={() => void editor.remove()}>
-            Remove photo
+            {s.removePhoto}
           </Button>
         ) : null}
       </div>
-      {editor.busy ? <p role="status" className="text-sm text-chalk-2">Updating your photo in your rooms…</p> : null}
-      {editor.error ? <p role="alert" className="text-sm text-danger">{editor.error}</p> : null}
+      {editor.busy ? <p role="status" className="text-label text-muted">{s.updating}</p> : null}
+      {editor.error ? <p role="alert" className="text-label text-danger">{editor.error}</p> : null}
       <DeleteDeviceButton />
     </Modal>
   );

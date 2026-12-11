@@ -1,7 +1,15 @@
 import { useLocation, useParams } from 'react-router';
 
 import { InviteCard } from '../components/InviteCard';
+import { joinStrings as t } from '../constants/strings';
 import { useInviteJoin } from '../hooks/useInviteJoin';
+
+const Waiting = () => (
+  <>
+    <h1 className="text-display font-semibold">{t.waitingTitle}</h1>
+    <p className="text-muted">{t.waitingBody}</p>
+  </>
+);
 
 export const JoinPage = () => {
   const { token = '' } = useParams();
@@ -10,17 +18,14 @@ export const JoinPage = () => {
   const { preview, stage, error, ask, name } = useInviteJoin(invite);
   return (
     <main className="grid min-h-full place-items-center p-6">
-      <div className="w-full max-w-md space-y-5 rounded-[var(--radius)] border border-line bg-ink-2 p-6">
-        <p className="font-mono text-sm text-signal">buccanet invite</p>
+      <div className="w-full max-w-md space-y-5 rounded-sheet border border-line bg-surface p-6">
+        <p className="font-mono text-label text-accent-fg">{t.eyebrow}</p>
         {stage === 'failed' ? <p role="alert" className="text-danger">{error}</p> : null}
-        {preview && stage === 'preview' ? <InviteCard preview={preview} invite={invite} name={name} onAsk={() => void ask()} /> : null}
-        {stage === 'waiting' ? (
-          <>
-            <h1 className="text-2xl font-semibold">Waiting for an admin</h1>
-            <p className="text-chalk-2">Keep this page open. The room opens by itself once you are in.</p>
-          </>
+        {preview && stage === 'preview' ? (
+          <InviteCard preview={preview} invite={invite} name={name} onAsk={() => void ask()} />
         ) : null}
-        {!preview && stage === 'preview' ? <p className="text-chalk-2">Reading the invite…</p> : null}
+        {stage === 'waiting' ? <Waiting /> : null}
+        {!preview && stage === 'preview' ? <p className="text-muted">{t.reading}</p> : null}
       </div>
     </main>
   );

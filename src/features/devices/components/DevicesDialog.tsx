@@ -9,6 +9,7 @@ import type { DeviceInfo, DeviceKind, PendingJoin } from '@/sdk/types';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
 import { linkDevice, unlinkDevice, waitingDevices } from '../actions';
+import { devicesStrings as s } from '../constants/strings';
 import { DeleteDeviceButton } from './DeleteDeviceDialog';
 
 const messageOf = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
@@ -27,24 +28,24 @@ interface DeviceRowProps {
 }
 
 const DeviceRow = ({ device, kind, photo, onUnlink }: DeviceRowProps) => (
-  <li className="flex items-center gap-2.5 py-1">
+  <li className="flex items-center gap-3 py-1">
     <PhotoAvatar name={device.name} kind={kind} photo={photo} size={30} />
-    <span className="min-w-0 flex-1 truncate text-sm">
+    <span className="min-w-0 flex-1 truncate text-label">
       {device.name}
-      {device.thisDevice ? <span className="text-chalk-2"> (this device)</span> : null}
+      {device.thisDevice ? <span className="text-muted"> {s.thisDevice}</span> : null}
     </span>
     {device.thisDevice ? null : (
-      <Button variant="ghost" size="tiny" onClick={onUnlink}>Unlink</Button>
+      <Button variant="ghost" size="tiny" onClick={onUnlink}>{s.unlink}</Button>
     )}
   </li>
 );
 
 const WaitingDevice = ({ request, onLetIn }: { request: PendingJoin; onLetIn: () => void }) => (
-  <div className="space-y-2 rounded-xl border border-warn/40 bg-warn/5 p-3">
-    <p className="text-sm">
-      {request.name} asks to be one of your devices. Its screen shows <span className="font-mono">{request.code}</span>.
+  <div className="space-y-2 rounded-control border border-warn/40 bg-warn/5 p-3">
+    <p className="text-label">
+      {s.asksToJoin(request.name)} {s.screenShows} <span className="font-mono">{request.code}</span>.
     </p>
-    <Button size="small" className="w-full" onClick={onLetIn}>The codes match, let it in</Button>
+    <Button size="small" className="w-full" onClick={onLetIn}>{s.letIn}</Button>
   </div>
 );
 
@@ -56,12 +57,12 @@ export const DevicesDialog = ({ onClose }: { onClose: () => void }) => {
   const copyLink = async () => {
     const link = await linkDevice(session);
     await navigator.clipboard.writeText(link).then(
-      () => setNote('Device link copied. Open it on the new device, then let it in here once both show the same code.'),
+      () => setNote(s.linkCopied),
       () => setNote(link),
     );
   };
   const letIn = (request: PendingJoin) => void decide(session, request.roomId, request.requestId, true).then(
-    () => setNote('Let in. It becomes one of your devices in a moment.'),
+    () => setNote(s.letInDone),
     (cause: unknown) => setNote(messageOf(cause)),
   );
   const unlink = (deviceId: string) =>
@@ -71,7 +72,7 @@ export const DevicesDialog = ({ onClose }: { onClose: () => void }) => {
   }
   const { kind } = state.me;
   return (
-    <Modal title="Devices" onClose={onClose}>
+    <Modal title={s.title} onClose={onClose}>
       <ul className="space-y-1">
         {state.devices.map((device) => (
           <DeviceRow
@@ -83,8 +84,8 @@ export const DevicesDialog = ({ onClose }: { onClose: () => void }) => {
       {waitingDevices(state.pending).map((request) => (
         <WaitingDevice key={request.requestId} request={request} onLetIn={() => letIn(request)} />
       ))}
-      <Button className="w-full" onClick={() => void copyLink()}>Link a device</Button>
-      {note ? <p className="text-sm text-chalk-2" role="status">{note}</p> : null}
+      <Button className="w-full" onClick={() => void copyLink()}>{s.linkDevice}</Button>
+      {note ? <p className="text-label text-muted" role="status">{note}</p> : null}
       <DeleteDeviceButton />
     </Modal>
   );

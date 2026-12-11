@@ -10,14 +10,13 @@ import type { Contact } from '@/sdk/types';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
 import { openDirect, removeContact } from '../actions';
+import { contactsStrings as s } from '../constants/strings';
 import { useFriendName } from '../hooks/useFriendName';
 import { AddFriendPanel } from './AddFriendPanel';
 import { BlockDialog } from './BlockDialog';
 import { BlockedList } from './BlockedList';
 
 const messageOf = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
-
-const deviceCount = (count: number): string => (count === 1 ? '1 device' : `${count} devices`);
 
 /** The dialogs a contact's actions open, with the contact they are about. */
 type ContactDialog = { kind: 'block' | 'report'; contact: Contact } | null;
@@ -30,18 +29,20 @@ interface ContactRowProps {
 }
 
 const ContactRow = ({ contact, onMessage, onRemove, onOpen }: ContactRowProps) => (
-  <li className="flex gap-2.5 py-1">
+  <li className="flex gap-3 py-1">
     <PhotoAvatar name={contact.name} kind={contact.kind} photo={contact.photo} size={30} />
     <div className="min-w-0 flex-1 space-y-1">
-      <div className="flex h-7.5 items-center gap-2.5">
-        <span className="min-w-0 flex-1 truncate text-sm">{contact.name}</span>
-        <span className="text-[11px] text-chalk-2">{deviceCount(contact.devices.length)}</span>
+      <div className="flex h-7.5 items-center gap-3">
+        <span className="min-w-0 flex-1 truncate text-label">{contact.name}</span>
+        <span className="text-caption text-muted">{s.deviceCount(contact.devices.length)}</span>
       </div>
-      <div className="-ml-2 flex flex-wrap gap-1">
-        <Button variant="ghost" size="tiny" onClick={onMessage}>Message</Button>
-        <Button variant="ghost" size="tiny" onClick={onRemove}>Remove</Button>
-        <Button variant="ghost" size="tiny" onClick={() => onOpen('report')}>Report…</Button>
-        <Button variant="ghost" size="tiny" className="hover:text-danger" onClick={() => onOpen('block')}>Block</Button>
+      <div className="-ms-2 flex flex-wrap gap-1">
+        <Button variant="ghost" size="tiny" onClick={onMessage}>{s.message}</Button>
+        <Button variant="ghost" size="tiny" onClick={onRemove}>{s.remove}</Button>
+        <Button variant="ghost" size="tiny" onClick={() => onOpen('report')}>{s.report}</Button>
+        <Button variant="ghost" size="tiny" className="hover:text-danger" onClick={() => onOpen('block')}>
+          {s.block}
+        </Button>
       </div>
     </div>
   </li>
@@ -71,11 +72,11 @@ const ContactList = ({ onOpened }: { onOpened: () => void }) => {
   const remove = (personId: string) =>
     void removeContact(session, personId).catch((cause: unknown) => setError(messageOf(cause)));
   if (state.contacts.length === 0) {
-    return <p className="text-sm text-chalk-2">No contacts yet. Add a friend, or add someone you met in a room.</p>;
+    return <p className="text-label text-muted">{s.empty}</p>;
   }
   return (
     <>
-      <ul aria-label="Contacts" className="space-y-1">
+      <ul aria-label={s.listLabel} className="space-y-1">
         {state.contacts.map((contact) => (
           <ContactRow
             key={contact.personId} contact={contact} onMessage={() => void message(contact.personId)}
@@ -83,7 +84,7 @@ const ContactList = ({ onOpened }: { onOpened: () => void }) => {
           />
         ))}
       </ul>
-      {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+      {error ? <p role="alert" className="text-label text-danger">{error}</p> : null}
       <ContactDialogs dialog={dialog} onClose={() => setDialog(null)} />
     </>
   );
@@ -95,15 +96,17 @@ export const ContactsDialog = ({ onClose }: { onClose: () => void }) => {
   // Held here, so a name shared before going back to the contacts still shows on return.
   const friendName = useFriendName();
   return (
-    <Modal title={adding ? 'Add a friend' : 'Contacts'} onClose={onClose}>
+    <Modal title={adding ? s.addFriend : s.title} onClose={onClose}>
       {adding ? (
         <>
           <AddFriendPanel friendName={friendName} />
-          <Button variant="ghost" className="w-full" onClick={() => setAdding(false)}>Back to contacts</Button>
+          <Button variant="ghost" className="w-full" onClick={() => setAdding(false)}>
+            {s.backToContacts}
+          </Button>
         </>
       ) : (
         <>
-          <Button className="w-full" onClick={() => setAdding(true)}>Add a friend</Button>
+          <Button className="w-full" onClick={() => setAdding(true)}>{s.addFriend}</Button>
           <ContactList onOpened={onClose} />
           <BlockedList />
         </>
