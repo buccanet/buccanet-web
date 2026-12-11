@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { RoomSearchBar } from '@/features/search/components/RoomSearchBar';
 import type { RoomInfo } from '@/sdk/types';
 import { useBuccanet } from '@/sdk/useBuccanet';
 
 import { conversationStrings } from '../constants/conversationStrings';
 import { roomStrings } from '../constants/roomStrings';
-import { useBulkActions } from '../hooks/useBulkActions';
+import { useBulkActions, type BulkActions } from '../hooks/useBulkActions';
 import { useComposerMode } from '../hooks/useComposerMode';
 import { InteractionsContext } from '../hooks/useInteractions';
 import { useMarkRead } from '../hooks/useMarkRead';
-import { useMessageInteractions } from '../hooks/useMessageInteractions';
+import { useMessageInteractions, type MessageInteractions } from '../hooks/useMessageInteractions';
 import { useTimeline, type Timeline } from '../hooks/useTimeline';
 import { roomPeer } from '../utils/roomName';
 import { Composer } from './Composer';
@@ -73,6 +74,36 @@ const useRoomMessages = (room: RoomInfo, me: string, onOpenMember: (deviceId: st
   return { timeline, composer, state, bulk };
 };
 
+interface RoomTopProps {
+  room: RoomInfo;
+  waiting: number;
+  onOpen: (dialog: RoomDialog) => void;
+  state: MessageInteractions;
+  bulk: BulkActions;
+  searching: boolean;
+  onSearch: (searching: boolean) => void;
+}
+
+/** The top of a room: the selection bar while the person picks messages, the search bar, or the header. */
+const RoomTop = ({ room, waiting, onOpen, state, bulk, searching, onSearch }: RoomTopProps) => {
+  const { selection, setSheet } = state;
+  if (selection.selecting) {
+    return (
+      <SelectionBar
+        selected={selection.selected} onEnd={selection.stop}
+        onStar={(messages) => void bulk.star(messages).then(selection.stop)}
+        onCopy={(messages) => void bulk.copy(messages).then(selection.stop)}
+        onForward={(messages) => setSheet({ kind: 'forward', messages })}
+        onDelete={(messages) => setSheet({ kind: 'delete', messages })}
+      />
+    );
+  }
+  if (searching) {
+    return <RoomSearchBar roomId={room.roomId} jumpTo={state.interactions.jumpTo} onClose={() => onSearch(false)} />;
+  }
+  return <RoomHeader room={room} waiting={waiting} onOpen={onOpen} onSearch={() => onSearch(true)} />;
+};
+
 /**
  * One room: its header, or the selection bar while the person picks messages, its pinned messages, the public room
  * notice, the conversation and the message field. The page keys it by room, so the history, the scroll and the
@@ -83,20 +114,15 @@ export const RoomView = ({ room, waiting, onOpen, onOpenMember, messageId }: Roo
   const me = snapshot.me?.deviceId ?? '';
   const [opened] = useState(() => ({ readSeq: room.unread > 0 ? room.readSeq : null, draft: room.draft ?? '' }));
   const { timeline, composer, state, bulk } = useRoomMessages(room, me, onOpenMember);
-  const { selection, setSheet } = state;
+  const [searching, setSearching] = useState(false);
   useMarkRead(room.roomId, timeline.messages.findLast((message) => message.seq > 0)?.seq, room.readSeq);
   useJumpAtOpen(timeline, state.interactions.jumpTo, messageId);
   return (
     <section className="flex min-w-0 flex-1 flex-col">
-      {selection.selecting ? (
-        <SelectionBar
-          selected={selection.selected} onEnd={selection.stop}
-          onStar={(messages) => void bulk.star(messages).then(selection.stop)}
-          onCopy={(messages) => void bulk.copy(messages).then(selection.stop)}
-          onForward={(messages) => setSheet({ kind: 'forward', messages })}
-          onDelete={(messages) => setSheet({ kind: 'delete', messages })}
-        />
-      ) : <RoomHeader room={room} waiting={waiting} onOpen={onOpen} />}
+      <RoomTop
+        room={room} waiting={waiting} onOpen={onOpen} state={state} bulk={bulk} searching={searching}
+        onSearch={setSearching}
+      />
       {room.pinned.length > 0 ? <PinnedBar pinned={room.pinned} onJump={state.interactions.jumpTo} /> : null}
       {room.listed ? <PublicRoomNotice /> : null}
       <InteractionsContext value={state.interactions}>

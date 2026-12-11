@@ -1,8 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Check } from 'lucide-react';
-
 import { Button } from '@/components/ui/Button';
-import { Icon } from '@/components/ui/Icon';
+import { CheckMark } from '@/components/ui/CheckMark';
 import { Modal } from '@/components/ui/Modal';
 import { SearchField } from '@/components/ui/SearchField';
 import { common } from '@/i18n/common';
@@ -37,12 +35,7 @@ const RoomChoice = ({ room, chosen, onToggle }: { room: RoomInfo; chosen: boolea
       <button type="button" role="checkbox" aria-checked={chosen} className={ROW} onClick={onToggle}>
         <PhotoAvatar name={roomName(room)} kind={peer?.kind ?? 'human'} photo={peer?.photo} size={36} />
         <span className="min-w-0 flex-1 truncate text-body">{roomName(room)}</span>
-        <span
-          aria-hidden className={`grid size-5 place-items-center rounded-small border-2 ${
-            chosen ? 'border-accent bg-accent text-on-accent' : 'border-muted'}`}
-        >
-          {chosen ? <Icon icon={Check} size="0.75rem" /> : null}
-        </span>
+        <CheckMark on={chosen} />
       </button>
     </li>
   );

@@ -18,11 +18,13 @@ const GLASS = 'pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 tex
 
 /** A search field with its magnifier, which filters as the person types. */
 export const SearchField = ({ label, value, onChange, className = '', ref, ...props }: SearchFieldProps) => (
-  <div className={`relative ${className}`}>
-    <Icon icon={Search} size="1rem" className={GLASS} />
-    <input
-      ref={ref} type="search" value={value} aria-label={label} placeholder={label} className={FIELD}
-      onChange={(event) => onChange(event.target.value)} {...props}
-    />
+  <div className={className}>
+    <div className="relative">
+      <Icon icon={Search} size="1rem" className={GLASS} />
+      <input
+        ref={ref} type="search" value={value} aria-label={label} placeholder={label} className={FIELD}
+        onChange={(event) => onChange(event.target.value)} {...props}
+      />
+    </div>
   </div>
 );

@@ -1,7 +1,8 @@
 import { useRef, type MouseEvent, type ReactNode } from 'react';
-import { Check, Copy, Ellipsis, Reply } from 'lucide-react';
+import { Copy, Ellipsis, Reply } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
+import { CheckMark } from '@/components/ui/CheckMark';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { Menu } from '@/components/ui/Menu';
@@ -59,17 +60,6 @@ const Failed = ({ message, onRetry, onDiscard }: Pick<BubbleProps, 'message' | '
     <Button size="tiny" variant="outline" onClick={onRetry}>{conversationStrings.retry}</Button>
     <Button size="tiny" variant="ghost" onClick={onDiscard}>{conversationStrings.discard}</Button>
   </div>
-);
-
-/** The round mark of a message while the person picks several. */
-const SelectMark = ({ on }: { on: boolean }) => (
-  <span
-    aria-hidden
-    className={`grid size-5 shrink-0 place-items-center self-center rounded-full border-2 ${
-      on ? 'border-accent bg-accent text-on-accent' : 'border-muted'}`}
-  >
-    {on ? <Icon icon={Check} size="0.75rem" /> : null}
-  </span>
 );
 
 /** The actions button of a bubble: the message's actions in a conversation that has them, else Copy only. */
@@ -154,7 +144,7 @@ export const Bubble = (props: BubbleProps) => {
         dimmed ? 'opacity-40' : ''} ${interactions?.selecting ? 'cursor-pointer' : ''}`}
       onClickCapture={onClickCapture} aria-selected={interactions?.selecting ? selected : undefined}
     >
-      {interactions?.selecting ? <SelectMark on={selected} /> : null}
+      {interactions?.selecting ? <span className="self-center"><CheckMark on={selected} shape="round" /></span> : null}
       <AuthorPhoto {...props} />
       {gestures.offset > 0 ? <SwipeHint armed={gestures.armed} /> : null}
       <div

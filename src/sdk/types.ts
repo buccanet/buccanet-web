@@ -304,6 +304,8 @@ export type ClientEvent =
   | { type: 'listsUpdated'; lists: ChatList[] }
   /** The relay refused a change to a message, which shows as before; `text` holds an edit's text. */
   | { type: 'changeRefused'; roomId: string; messageId: string; change: string; text: string | null; reason: string }
+  /** Another member reacted to one of the person's messages, in a room that notifies it: a notification to show. */
+  | { type: 'reactionReceived'; roomId: string; messageId: string; emoji: string; name: string; excerpt: string }
   /** Messages left the room by themselves, as disappearing messages do; apps drop them. */
   | { type: 'messagesRemoved'; roomId: string; ids: string[] }
   | { type: 'error'; message: string };

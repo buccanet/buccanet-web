@@ -42,7 +42,7 @@ const useAttempt = () => {
 
 /** Reacting, jumping and opening the menu: what every bubble can do. */
 const useBubbleCalls = (options: InteractionOptions, setSheet: (sheet: MessageSheet | null) => void) => {
-  const { roomId, timeline } = options;
+  const { roomId, timeline: { put, jumpTo: load } } = options;
   const session = useSession();
   const attempt = useAttempt();
   const { highlight, glow } = useHighlight();
@@ -57,31 +57,31 @@ const useBubbleCalls = (options: InteractionOptions, setSheet: (sheet: MessageSh
     const mine = message.reactions?.find((reaction) => reaction.mine)?.emoji;
     void attempt(() => changes.react(session, roomId, message.id, mine === emoji ? '' : emoji)).then((next) => {
       if (next) {
-        timeline.put(next);
+        put(next);
       }
     });
-  }, [attempt, session, roomId, timeline]);
+  }, [attempt, session, roomId, put]);
   const jumpTo = useCallback((id: string) => {
-    void timeline.jumpTo(id).then((found) => (found ? glow(id) : session.showNotice(messageStrings.jumpGone)));
-  }, [timeline, glow, session]);
+    void load(id).then((found) => (found ? glow(id) : session.showNotice(messageStrings.jumpGone)));
+  }, [load, glow, session]);
   return { openMenu, react, jumpTo, highlight };
 };
 
 /** Deleting for the person only, with the Undo that brings the messages back. */
-const useDeleteForMe = (roomId: string, timeline: Timeline) => {
+const useDeleteForMe = (roomId: string, { put, remove }: Timeline) => {
   const session = useSession();
   const attempt = useAttempt();
   const [undo, setUndo] = useState<UndoDelete | null>(null);
   const deleteForMe = useCallback(async (messages: ChatMessage[]) => {
     await attempt(() => Promise.all(messages.map((message) => changes.deleteForMe(session, roomId, message.id))));
-    messages.forEach((message) => timeline.remove(message.id));
+    messages.forEach((message) => remove(message.id));
     setUndo({ messages });
-  }, [attempt, session, roomId, timeline]);
+  }, [attempt, session, roomId, remove]);
   const undoDelete = useCallback(() => {
     const held = undo?.messages ?? [];
     void attempt(() => Promise.all(held.map((message) => changes.undoDeleteForMe(session, roomId, message.id))))
-      .then(() => held.forEach(timeline.put));
-  }, [undo, attempt, session, roomId, timeline]);
+      .then(() => held.forEach(put));
+  }, [undo, attempt, session, roomId, put]);
   return { undo, deleteForMe, undoDelete, closeUndo: useCallback(() => setUndo(null), []) };
 };
 
@@ -91,7 +91,7 @@ const useMenuActions = (
   open: (sheet: MessageSheet | null) => void,
   startSelecting: (message: ChatMessage) => void,
 ) => {
-  const { roomId, timeline, members, me, composer } = options;
+  const { roomId, timeline: { put }, members, me, composer } = options;
   const session = useSession();
   const attempt = useAttempt();
   const [report, setReport] = useState<ReportTarget | null>(null);
@@ -105,9 +105,9 @@ const useMenuActions = (
         .then(() => session.showNotice(messageStrings.copied)),
       forward: () => open({ kind: 'forward', messages: [message] }),
       star: () => void attempt(() => changes.setStarred(session, roomId, message.id, !message.starred))
-        .then((next) => next && timeline.put(next)),
+        .then((next) => next && put(next)),
       pin: () => (message.pinned ? void attempt(() => changes.pinMessage(session, roomId, message.id, 0))
-        .then((next) => next && timeline.put(next)) : open({ kind: 'pin', message })),
+        .then((next) => next && put(next)) : open({ kind: 'pin', message })),
       info: () => open({ kind: 'info', message }),
       delete: () => open({ kind: 'delete', messages: [message] }),
       select: () => startSelecting(message),
@@ -115,7 +115,7 @@ const useMenuActions = (
       moreEmoji: () => anchor && open({ kind: 'emoji', message, anchor }),
     };
     calls[action]();
-  }, [open, composer, session, attempt, roomId, timeline, startSelecting, members, ownPerson]);
+  }, [open, composer, session, attempt, roomId, put, startSelecting, members, ownPerson]);
   return { run, report, closeReport: useCallback(() => setReport(null), []) };
 };
 
@@ -130,20 +130,15 @@ export const useMessageInteractions = (options: InteractionOptions) => {
   const deletion = useDeleteForMe(options.roomId, options.timeline);
   const menu = useMenuActions(options, setSheet, selection.start);
   const { members, composer, onOpenMember } = options;
+  const { openMenu, react, jumpTo, highlight } = bubbles;
+  const { selecting, selected, toggleSelected } = selection;
+  const menuFor = sheet?.kind === 'menu' || sheet?.kind === 'emoji' ? sheet.message.id : null;
   const interactions = useMemo<Interactions>(() => ({
-    members,
-    openMenu: bubbles.openMenu,
-    menuFor: sheet?.kind === 'menu' || sheet?.kind === 'emoji' ? sheet.message.id : null,
-    selecting: selection.selecting,
-    selected: selection.selected,
-    toggleSelected: selection.toggleSelected,
-    react: bubbles.react,
-    reply: composer.reply,
-    jumpTo: bubbles.jumpTo,
-    highlight: bubbles.highlight,
+    members, openMenu, menuFor, selecting, selected, toggleSelected, react, reply: composer.reply, jumpTo, highlight,
     openReactions: (message) => setSheet({ kind: 'reactions', message }),
     openMember: onOpenMember,
-  }), [members, bubbles, sheet, selection, composer.reply, onOpenMember]);
+  }), [members, openMenu, menuFor, selecting, selected, toggleSelected, react, composer.reply, jumpTo, highlight,
+    onOpenMember]);
   return { interactions, sheet, setSheet, selection, ...deletion, ...menu };
 };
 

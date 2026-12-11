@@ -38,7 +38,7 @@ export const useDeletableForEveryone = (messages: ChatMessage[]): number | null 
  * What the person does to one or several messages at once: forward, copy, star, pin and delete for everyone, each
  * acting only on the messages that allow it, and saying what stayed out.
  */
-export const useBulkActions = (roomId: string, timeline: Timeline) => {
+export const useBulkActions = (roomId: string, { put, remove }: Timeline) => {
   const session = useSession();
   const forward = useCallback(async (messages: ChatMessage[], roomIds: string[]) => {
     const allowed = await allowing(session, messages, 'forward');
@@ -58,17 +58,17 @@ export const useBulkActions = (roomId: string, timeline: Timeline) => {
     const starring = messages.some((message) => !message.starred);
     const changed = await Promise.all(messages.filter((message) => message.seq > 0 && !message.deleted)
       .map((message) => changes.setStarred(session, roomId, message.id, starring)));
-    changed.forEach(timeline.put);
-  }, [session, roomId, timeline]);
+    changed.forEach(put);
+  }, [session, roomId, put]);
   const deleteForEveryone = useCallback(async (messages: ChatMessage[]) => {
     const allowed = await allowing(session, messages, 'deleteForEveryone');
     await Promise.all(allowed.map((message) => changes.deleteForEveryone(session, roomId, message.id)));
     // A text still in the outbox is simply not sent, so it leaves the conversation.
-    allowed.filter((message) => message.seq === 0).forEach((message) => timeline.remove(message.id));
-  }, [session, roomId, timeline]);
+    allowed.filter((message) => message.seq === 0).forEach((message) => remove(message.id));
+  }, [session, roomId, remove]);
   const pin = useCallback(async (message: ChatMessage, durationMs: number) => {
-    timeline.put(await changes.pinMessage(session, roomId, message.id, durationMs));
-  }, [session, roomId, timeline]);
+    put(await changes.pinMessage(session, roomId, message.id, durationMs));
+  }, [session, roomId, put]);
   return { forward, copy, star, deleteForEveryone, pin };
 };
 
