@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { Ellipsis, type LucideIcon } from 'lucide-react';
+
+import { Icon } from './Icon';
+import { IconButton } from './IconButton';
 
 export interface MenuItem {
   label: string;
+  icon?: LucideIcon;
   onSelect: () => void;
 }
 
@@ -53,10 +58,9 @@ const useDismiss = (open: boolean, inside: (target: Node) => boolean, close: () 
   }, [open, inside, close]);
 };
 
-const TRIGGER = 'grid size-7 place-items-center rounded-lg text-chalk-2 transition hover:bg-ink-3 hover:text-chalk';
-const LIST = 'fixed z-[60] rounded-xl border border-line bg-ink-2 p-1 shadow-2xl';
-const ITEM = 'flex h-9 w-full items-center rounded-lg px-3 text-left text-sm text-chalk hover:bg-ink-3 focus:bg-ink-3 '
-  + 'focus:outline-none';
+const LIST = 'enter-overlay fixed z-[60] rounded-menu border border-line bg-surface p-1 shadow-overlay';
+const ITEM = 'flex min-h-10 w-full items-center gap-3 rounded-small px-3 text-start text-label text-fg hover:bg-raised '
+  + 'focus:bg-raised focus:outline-none active:bg-line';
 
 interface MenuListProps {
   label: string;
@@ -78,6 +82,7 @@ const MenuList = ({ label, items, place, onClose, ref }: MenuListProps) =>
             item.onSelect();
           }}
         >
+          {item.icon ? <Icon icon={item.icon} className="text-muted" /> : null}
           {item.label}
         </button>
       ))}
@@ -102,12 +107,10 @@ export const Menu = ({ label, items, className = '' }: MenuProps) => {
   const toggle = () => setPlace(place || !trigger.current ? null : placeAt(trigger.current.getBoundingClientRect()));
   return (
     <>
-      <button
-        ref={trigger} type="button" aria-label={label} aria-haspopup="menu" aria-expanded={place !== null}
-        className={`${TRIGGER} ${place ? 'bg-ink-3 text-chalk' : className}`} onClick={toggle}
-      >
-        <span aria-hidden className="text-base leading-none">⋯</span>
-      </button>
+      <IconButton
+        ref={trigger} icon={Ellipsis} label={label} aria-haspopup="menu" aria-expanded={place !== null}
+        active={place !== null} className={place ? '' : className} onClick={toggle}
+      />
       {place ? <MenuList ref={list} label={label} items={items} place={place} onClose={close} /> : null}
     </>
   );

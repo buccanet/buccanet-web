@@ -43,10 +43,10 @@ export const QrCode = ({ value, label }: QrCodeProps) => {
   return (
     <svg
       role="img" aria-label={label} viewBox={`0 0 ${span} ${span}`} shapeRendering="crispEdges"
-      className="aspect-square w-full max-w-80 rounded-xl"
+      className="aspect-square w-full max-w-80 rounded-control"
     >
-      <rect width={span} height={span} fill="var(--chalk)" />
-      <path d={path} fill="var(--ink)" />
+      <rect width={span} height={span} fill="var(--qr-light)" />
+      <path d={path} fill="var(--qr-dark)" />
     </svg>
   );
 };

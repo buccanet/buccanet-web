@@ -2,41 +2,117 @@
 @import './fonts.css';
 
 /*
- * Buccanet: an ink ground with one signal accent. People are round, agents are square,
- * so a glance tells who is speaking. Mono type marks machine things: agents, ids, links.
+ * Buccanet's design tokens, the one source of colour, type, radius, elevation and motion. People are round,
+ * agents are square, so a glance tells who is speaking. Mono type marks machine things: agents, ids, links.
+ * The palette follows the system: dark by default, light when the system asks for it. Every component reads
+ * these names; none picks its own colour, size or radius.
  */
 :root {
-  --ink: #0d0f12;
-  --ink-2: #14171c;
-  --ink-3: #1b1f26;
+  /* Surfaces, from the window's ground up to what floats over it. */
+  --canvas: #0d0f12;
+  --surface: #14171c;
+  --raised: #1b1f26;
   --line: #262b34;
-  --chalk: #eceae4;
-  --chalk-2: #9aa0aa;
-  --signal: #c6f432;
-  --signal-ink: #1a2200;
+  /* Text and icons on those surfaces. */
+  --fg: #eceae4;
+  --muted: #9aa0aa;
+  /* The accent: `accent` fills, `on-accent` writes on it, `accent-fg` writes in it on a surface. */
+  --accent: #c6f432;
+  --on-accent: #1a2200;
+  --accent-fg: #c6f432;
+  /* Roles. */
   --agent: #7cc4ff;
   --warn: #ffb547;
   --danger: #ff6b6b;
-  --own: #1f2a12;
-  --radius: 14px;
+  /* Bubbles: the person's own, and everyone else's. */
+  --bubble-own: #1f2a12;
+  --bubble: #1b1f26;
+  /* Overlays. */
+  --scrim: rgb(0 0 0 / 0.6);
+  --overlay-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+  --selection: rgb(198 244 50 / 0.35);
+  /* A QR code reads dark on light in both themes, as phone cameras expect. */
+  --qr-light: #f6f5f1;
+  --qr-dark: #0d0f12;
   color-scheme: dark;
 }
 
-@theme inline {
+@media (prefers-color-scheme: light) {
+  :root {
+    --canvas: #f6f5f1;
+    --surface: #ffffff;
+    --raised: #ecebe5;
+    --line: #dad8cf;
+    --fg: #15181d;
+    --muted: #5b616b;
+    --accent: #c6f432;
+    --on-accent: #1a2200;
+    --accent-fg: #4b6e00;
+    --agent: #0a64ad;
+    --warn: #8f5400;
+    --danger: #c42b2b;
+    --bubble-own: #e4f3bd;
+    --bubble: #ffffff;
+    --scrim: rgb(21 24 29 / 0.4);
+    --overlay-shadow: 0 12px 32px rgb(21 24 29 / 0.16);
+    --selection: rgb(75 110 0 / 0.25);
+    color-scheme: light;
+  }
+}
+
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+  --text-*: initial;
+  --shadow-*: initial;
+
   --font-sans: 'Instrument Sans', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --color-ink: var(--ink);
-  --color-ink-2: var(--ink-2);
-  --color-ink-3: var(--ink-3);
+
+  /* Five type levels, in rem so the browser's text size scales them all. */
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.35;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.45;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.5;
+  --text-title: 1.125rem;
+  --text-title--line-height: 1.4;
+  --text-display: 1.75rem;
+  --text-display--line-height: 1.2;
+
+  /* Radii by role: a control, a small control, a bubble, a menu, a sheet. Avatars of people stay round. */
+  --radius-small: 0.5rem;
+  --radius-control: 0.75rem;
+  --radius-bubble: 1.125rem;
+  --radius-menu: 1rem;
+  --radius-sheet: 1.25rem;
+
+  /* One elevation, for what floats over the page: menus, dialogs, the notice. */
+  --shadow-overlay: var(--overlay-shadow);
+
+  /* Motion: a state change, then a context change. */
+  --default-transition-duration: 150ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
   --color-line: var(--line);
-  --color-chalk: var(--chalk);
-  --color-chalk-2: var(--chalk-2);
-  --color-signal: var(--signal);
-  --color-signal-ink: var(--signal-ink);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-fg: var(--accent-fg);
   --color-agent: var(--agent);
   --color-warn: var(--warn);
   --color-danger: var(--danger);
-  --color-own: var(--own);
+  --color-bubble-own: var(--bubble-own);
+  --color-bubble: var(--bubble);
+  --color-scrim: var(--scrim);
+  --color-transparent: transparent;
 }
 
 @layer base {
@@ -46,8 +122,7 @@
     height: 100%;
   }
   body {
-    @apply bg-ink text-chalk font-sans antialiased;
-    background-image: radial-gradient(70rem 40rem at 110% -20%, rgb(198 244 50 / 0.07), transparent 60%);
+    @apply bg-canvas text-fg font-sans antialiased;
   }
   /* The instructions index.html holds for an agent that reads an invite link without running the
      app. They stay in the document for agents and screen readers, and a browser paints nothing of
@@ -56,16 +131,37 @@
     @apply sr-only;
   }
   :focus-visible {
-    outline: 2px solid var(--signal);
+    outline: 2px solid var(--accent-fg);
     outline-offset: 2px;
-    border-radius: 6px;
+    border-radius: var(--radius-small);
   }
   ::selection {
-    background: rgb(198 244 50 / 0.35);
+    background: var(--selection);
   }
 }
 
 @utility scroll-thin {
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
+}
+
+/* What floats in over the page: it fades and grows in from the state it starts in, and a closing that
+   interrupts it leaves from where it stands. */
+@utility enter-overlay {
+  transition-property: opacity, transform;
+  transition-duration: 180ms;
+  transition-timing-function: var(--ease-standard);
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
 }

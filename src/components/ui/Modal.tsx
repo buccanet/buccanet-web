@@ -32,13 +32,13 @@ const useEscape = (onClose: () => void): void => {
   }, []);
 };
 
-const PANEL = 'scroll-thin max-h-[calc(100dvh-2rem)] w-full max-w-md space-y-5 overflow-y-auto '
-  + 'rounded-[var(--radius)] border border-line bg-ink-2 p-6 shadow-2xl';
+const PANEL = 'enter-overlay scroll-thin max-h-[calc(100dvh-2rem)] w-full max-w-md space-y-5 overflow-y-auto '
+  + 'rounded-sheet border border-line bg-surface p-6 shadow-overlay';
 
 export const Modal = ({ title, onClose, children }: ModalProps) => {
   useEscape(onClose);
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 sm:items-center" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim p-4 transition-opacity starting:opacity-0 sm:items-center" onClick={onClose}>
       <section
         role="dialog"
         aria-modal="true"
@@ -46,7 +46,7 @@ export const Modal = ({ title, onClose, children }: ModalProps) => {
         className={PANEL}
         onClick={(event) => event.stopPropagation()}
       >
-        <h2 className="text-lg font-semibold">{title}</h2>
+        <h2 className="text-title font-semibold">{title}</h2>
         {children}
       </section>
     </div>,

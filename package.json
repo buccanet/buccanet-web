@@ -10,17 +10,21 @@
     "dev": "vite --port 8759 --strictPort",
     "build": "tsc -b && vite build",
     "lint": "tsc -b",
-    "preview": "vite preview --port 8759 --strictPort"
+    "preview": "vite preview --port 8759 --strictPort",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@tensorpass/aiconnect": "0.1.10",
     "@tensorpass/aiconnect-design": "0.1.10",
+    "lucide-react": "1.89.0",
     "qrcode-generator": "2.0.4",
     "react": "19.2.0",
     "react-dom": "19.2.0",
-    "react-router": "7.18.7"
+    "react-router": "7.18.7",
+    "virtua": "0.56.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.0",
     "@tailwindcss/vite": "4.1.14",
     "@types/node": "^24.10.1",
     "@types/react": "19.2.2",

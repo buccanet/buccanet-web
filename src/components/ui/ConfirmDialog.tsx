@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
 
+import { common } from '@/i18n/common';
+
 import { Button, type ButtonVariant } from './Button';
 import { Modal } from './Modal';
 
@@ -32,10 +34,10 @@ export const ConfirmDialog = (props: ConfirmDialogProps) => {
   };
   return (
     <Modal title={title} onClose={onClose}>
-      <div className="space-y-2 text-sm leading-relaxed text-chalk-2">{children}</div>
-      {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+      <div className="space-y-2 text-label leading-relaxed text-muted">{children}</div>
+      {error ? <p role="alert" className="text-label text-danger">{error}</p> : null}
       <div className="flex justify-end gap-2">
-        <Button variant="ghost" disabled={busy} onClick={onClose}>Cancel</Button>
+        <Button variant="ghost" disabled={busy} onClick={onClose}>{common.cancel}</Button>
         <Button variant={variant} disabled={busy} onClick={() => void confirm()}>{confirmLabel}</Button>
       </div>
     </Modal>

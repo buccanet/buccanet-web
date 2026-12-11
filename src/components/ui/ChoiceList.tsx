@@ -22,11 +22,11 @@ const nextIndex = (key: string, index: number, count: number): number | null => 
 };
 
 const markClass = (checked: boolean): string =>
-  `size-4 shrink-0 rounded-full border-chalk-2 ${checked ? 'border-[5px] border-signal' : 'border'}`;
+  `size-4 shrink-0 rounded-full border-muted ${checked ? 'border-4 border-accent-fg' : 'border'}`;
 
 const optionClass = (checked: boolean): string => [
-  'flex h-10 items-center gap-2.5 rounded-xl border px-3 text-left text-sm transition',
-  checked ? 'border-signal bg-signal/10 text-chalk' : 'border-line text-chalk-2 hover:border-chalk-2 hover:text-chalk',
+  'flex h-10 items-center gap-3 rounded-control border px-3 text-start text-label transition',
+  checked ? 'border-accent-fg bg-accent/10 text-fg' : 'border-line text-muted hover:border-muted hover:text-fg',
 ].join(' ');
 
 /** One choice among a few, drawn by the app as a radio group: the arrow keys move the choice, as native radios do. */
@@ -45,9 +45,9 @@ export const ChoiceList = <T extends string>({ label, choices, value, onChange }
     group.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
   };
   return (
-    <div className="space-y-1.5">
-      <p id={labelId} className="text-sm font-medium">{label}</p>
-      <div ref={group} role="radiogroup" aria-labelledby={labelId} className="grid gap-1.5 sm:grid-cols-2">
+    <div className="space-y-2">
+      <p id={labelId} className="text-label font-medium">{label}</p>
+      <div ref={group} role="radiogroup" aria-labelledby={labelId} className="grid gap-2 sm:grid-cols-2">
         {choices.map((choice, index) => {
           const checked = choice.value === value;
           return (

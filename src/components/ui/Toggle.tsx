@@ -5,12 +5,16 @@ interface ToggleProps {
   onChange: (checked: boolean) => void;
 }
 
+const TRACK = { on: 'border-accent bg-accent', off: 'border-line bg-raised' };
+/** The knob slides by the track's width less its own, towards the end of the line in either direction. */
+const KNOB = { on: 'translate-x-5 bg-on-accent rtl:-translate-x-5', off: 'bg-muted' };
+
 /** A switch drawn by the app: a button with role switch, no native checkbox chrome. */
 export const Toggle = ({ label, hint, checked, onChange }: ToggleProps) => (
   <div className="flex items-center justify-between gap-4">
     <div>
-      <p className="text-sm font-medium">{label}</p>
-      {hint ? <p className="text-xs text-chalk-2">{hint}</p> : null}
+      <p className="text-label font-medium">{label}</p>
+      {hint ? <p className="text-caption text-muted">{hint}</p> : null}
     </div>
     <button
       type="button"
@@ -18,9 +22,9 @@ export const Toggle = ({ label, hint, checked, onChange }: ToggleProps) => (
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`relative h-6 w-11 shrink-0 rounded-full transition ${checked ? 'bg-signal' : 'bg-ink-3 border border-line'}`}
+      className={`relative h-6 w-11 shrink-0 rounded-full border transition active:brightness-95 ${checked ? TRACK.on : TRACK.off}`}
     >
-      <span className={`absolute top-0.5 size-5 rounded-full transition-all ${checked ? 'left-[22px] bg-signal-ink' : 'left-0.5 bg-chalk-2'}`} />
+      <span className={`absolute start-0.5 top-0.5 size-4.5 rounded-full transition ${checked ? KNOB.on : KNOB.off}`} />
     </button>
   </div>
 );

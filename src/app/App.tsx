@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 
 import { Button } from '@/components/ui/Button';
+import { common } from '@/i18n/common';
 import { ChatPage } from '@/features/chat/pages/ChatPage';
 import { ContactPage } from '@/features/contacts/pages/ContactPage';
 import { LinkPage } from '@/features/devices/pages/LinkPage';
@@ -11,16 +12,18 @@ import { TryPage } from '@/features/try/pages/TryPage';
 import { personSession } from '@/sdk/session';
 import { useBuccanet } from '@/sdk/useBuccanet';
 
+import { appStrings as t } from './strings';
+
 const Gate = () => {
   const state = useBuccanet();
   useEffect(() => {
     void personSession.boot();
   }, []);
   if (state.status === 'loading') {
-    return <main className="grid min-h-full place-items-center font-mono text-sm text-chalk-2">opening your device…</main>;
+    return <main className="grid min-h-full place-items-center font-mono text-label text-muted">{t.opening}</main>;
   }
   if (state.status === 'elsewhere') {
-    return <main className="grid min-h-full place-items-center p-6 text-center text-chalk-2">Buccanet is open in another tab of this browser.</main>;
+    return <main className="grid min-h-full place-items-center p-6 text-center text-muted">{t.elsewhere}</main>;
   }
   if (state.status === 'failed') {
     return <OpenFailed failure={state.failure} />;
@@ -29,25 +32,22 @@ const Gate = () => {
   const forgotten = state.failure ?? undefined;
   return (
     <Routes>
-      <Route path="/join/:token" element={welcome ? <WelcomePage reason={forgotten ?? JOIN_REASON} /> : <JoinPage />} />
-      <Route path="/contact" element={welcome ? <WelcomePage reason={forgotten ?? CONTACT_REASON} /> : <ContactPage />} />
-      <Route path="/link/:token" element={welcome ? <WelcomePage reason={forgotten ?? LINK_REASON} /> : <LinkPage />} />
+      <Route path="/join/:token" element={welcome ? <WelcomePage reason={forgotten ?? t.joinReason} /> : <JoinPage />} />
+      <Route path="/contact" element={welcome ? <WelcomePage reason={forgotten ?? t.contactReason} /> : <ContactPage />} />
+      <Route path="/link/:token" element={welcome ? <WelcomePage reason={forgotten ?? t.linkReason} /> : <LinkPage />} />
       <Route path="*" element={welcome ? <WelcomePage reason={forgotten} /> : <Chats />} />
     </Routes>
   );
 };
 
-const JOIN_REASON = 'Pick a name to join this room. Your keys are created in this browser.';
-const LINK_REASON = 'Pick a name for this device. It then joins your account on your other device.';
-const CONTACT_REASON = 'Pick a name to add this contact. Your keys are created in this browser.';
 
 /** The stored device did not open. It stays in this browser, and the person can try again. */
 const OpenFailed = ({ failure }: { failure: string | null }) => (
   <main className="grid min-h-full place-items-center p-6">
     <div role="alert" className="max-w-md space-y-4 text-center">
-      <p className="text-danger">This device could not be opened. Its keys stay in this browser.</p>
-      {failure ? <p className="text-sm text-chalk-2">{failure}</p> : null}
-      <Button onClick={() => void personSession.retry()}>Try again</Button>
+      <p className="text-danger">{t.openFailed}</p>
+      {failure ? <p className="text-label text-muted">{failure}</p> : null}
+      <Button onClick={() => void personSession.retry()}>{common.retry}</Button>
     </div>
   </main>
 );
