@@ -27,6 +27,9 @@ export interface Receipt {
   name: string;
   received: boolean;
   read: boolean;
+  /** When the member received it and read it, in ms since the epoch, once known. */
+  receivedAtMs: number | null;
+  readAtMs: number | null;
 }
 
 /** Where a text matched, in UTF-16 code units, end excluded. */

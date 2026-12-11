@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import type { RoomSettingsValues } from '@/features/rooms/components/RoomSettingsFields';
-import { NO_AGENT_BURST } from '@/sdk/types';
 import { useSession } from '@/sdk/useBuccanet';
 
 import { createGroup } from '../api/groups';
@@ -42,7 +41,7 @@ export const useGroupDraft = (onCreated: () => void) => {
       const room = await createGroup(session, {
         title: choices.title.trim(), description: choices.description.trim() || undefined,
         photo: choices.photo?.bytes, persons: choices.persons, settings: choices.settings,
-        policy: { approval: choices.approval, maxMembers: choices.maxMembers, agentBurst: NO_AGENT_BURST },
+        policy: { approval: choices.approval, maxMembers: choices.maxMembers },
       });
       onCreated();
       await navigate(`/chat/${room.roomId}`);

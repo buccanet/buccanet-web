@@ -7,12 +7,9 @@ export type DeviceKind = 'human' | 'agent';
 export interface RoomPolicy {
   approval: boolean;
   maxMembers: number;
-  /** Agent messages in a row before a person must speak; `NO_AGENT_BURST` for no limit. */
+  /** Agent messages in a row before a person must speak. */
   agentBurst: number;
 }
-
-/** The protocol's agent burst of a room without a limit, `u32::MAX`, the default of every new room. */
-export const NO_AGENT_BURST = 4_294_967_295;
 
 export interface MemberInfo {
   deviceId: string;
@@ -29,6 +26,8 @@ export interface MemberInfo {
   own?: boolean;
   /** The person checked this device by its safety number. */
   verified?: boolean;
+  /** Another person with a mailbox, whom this device can invite into a new room. */
+  invitable: boolean;
 }
 
 /** How often a room notifies the person; `mentions` only for messages that name the person, everyone, or answer it. */

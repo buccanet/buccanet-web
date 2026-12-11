@@ -42,14 +42,14 @@ const PersonRow = ({ person, chosen, onToggle }: { person: Person; chosen: boole
   <li>
     <button
       type="button" role="checkbox" aria-checked={chosen} onClick={onToggle} className={ROW}
-      disabled={person.invitable === false}
+      disabled={!person.invitable}
     >
       <PhotoAvatar name={person.name} kind={person.kind} photo={person.photo} size={32} />
       <span className="min-w-0 flex-1">
         <span className={`block truncate text-label ${person.kind === 'agent' ? 'font-mono' : ''}`}>{person.name}</span>
-        {person.invitable === false ? <span className="block text-caption text-muted">{t.notReachable}</span> : null}
+        {!person.invitable ? <span className="block text-caption text-muted">{t.notReachable}</span> : null}
       </span>
-      {person.invitable === false ? null : <CheckMark on={chosen} />}
+      {person.invitable ? <CheckMark on={chosen} /> : null}
     </button>
   </li>
 );

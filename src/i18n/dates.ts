@@ -68,3 +68,7 @@ export const formatSpan = (secs: number): string => {
   const [value, unit] = inDays ? [days, 'day'] : [Math.round(secs / 3600), 'hour'];
   return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(value);
 };
+
+/** A moment as a list of events shows it: its time today, else its short date and time, such as `12 Dec, 14:32`. */
+export const formatMoment = (date: Date, now: Date): string =>
+  (daysBefore(date, now) === 0 ? clock.format(date) : `${shortDate.format(date)}, ${clock.format(date)}`);

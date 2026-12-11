@@ -9,7 +9,8 @@ export interface GroupDraft {
   description?: string;
   /** A JPEG of 64 KB at most. */
   photo?: Uint8Array;
-  policy: RoomPolicy;
+  /** The fields of the policy the person set; the others keep the room defaults. */
+  policy: Partial<RoomPolicy>;
   settings: SettingsEdit;
   /** The persons invited, by person id. */
   persons: string[];

@@ -13,7 +13,7 @@ export const mentionQuery = (text: string, caret: number): MentionQuery | null =
 };
 
 /** The entry that names every member, `@all`, which only a room admin's message honours. */
-export const EVERYONE: MemberInfo = { deviceId: '@all', name: 'all', kind: 'human', admin: false };
+export const EVERYONE: MemberInfo = { deviceId: '@all', name: 'all', kind: 'human', admin: false, invitable: false };
 
 const namesEveryone = (wanted: string): boolean => 'all'.startsWith(wanted) || 'everyone'.startsWith(wanted);
 

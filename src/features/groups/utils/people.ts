@@ -7,11 +7,8 @@ export interface Person {
   name: string;
   kind: DeviceKind;
   photo?: string | null;
-  /**
-   * False for a contact without a mailbox yet, which no invitation reaches. The core says it of contacts only; for
-   * other members it stays unsaid and createGroup checks it before the group exists.
-   */
-  invitable?: boolean;
+  /** False for a person without a mailbox yet, which no invitation reaches. */
+  invitable: boolean;
 }
 
 /** Contacts first, then the other members of the person's rooms, once each, leaving out blocked persons. */
@@ -21,8 +18,8 @@ export const invitablePeople = (contacts: Contact[], blocked: Contact[], rooms: 
   contacts.filter((contact) => !contact.blocked).forEach((contact) => found.set(contact.personId, contact));
   rooms.filter((room) => !room.devices).flatMap((room) => room.members).forEach((member) => {
     if (member.personId && !member.own && !found.has(member.personId)) {
-      const { personId, name, kind, photo } = member;
-      found.set(member.personId, { personId, name, kind, photo });
+      const { personId, name, kind, photo, invitable } = member;
+      found.set(member.personId, { personId, name, kind, photo, invitable });
     }
   });
   return [...found.values()].filter((person) => !left.has(person.personId));
