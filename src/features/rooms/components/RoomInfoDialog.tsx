@@ -19,6 +19,7 @@ import { useSession } from '@/sdk/useBuccanet';
 import { roomInfoStrings as t } from '../constants/roomInfoStrings';
 import { roomListStrings } from '../constants/roomListStrings';
 import { useRoomActions, type RoomActions } from '../hooks/useRoomActions';
+import { LeaveRoom } from './LeaveRoom';
 import { NotificationsDialog } from './NotificationsDialog';
 import { RoomIdentity } from './RoomIdentity';
 import { RoomSettings } from './RoomSettings';
@@ -120,7 +121,10 @@ export const RoomInfoDialog = ({ room, onOpenMember, onOpenRules, onJump, onClos
       <StarredHere roomId={room.roomId} onJump={jump} />
       <PersonalSettings room={room} actions={actions} onOpenRules={onOpenRules} />
       {room.admin && !room.peer ? <RoomSettings room={room} /> : null}
-      <div className="flex justify-end"><Button variant="ghost" onClick={onClose}>{common.close}</Button></div>
+      <div className="flex justify-between gap-2">
+        <LeaveRoom room={room} />
+        <Button variant="ghost" onClick={onClose}>{common.close}</Button>
+      </div>
       {actions.dialog === 'notifications' ? <NotificationsDialog room={room} onClose={actions.close} /> : null}
       {actions.dialog === 'wallpaper' ? <WallpaperDialog roomId={room.roomId} onClose={actions.close} /> : null}
       {actions.dialog === 'passcode' ? <PasscodeDialog onSet={actions.lock} onClose={actions.close} /> : null}

@@ -26,6 +26,10 @@ export const setRoomPhoto = (session: DeviceSession, roomId: string, bytes: Uint
 export const roomPhoto = async (session: DeviceSession, roomId: string): Promise<Uint8Array | null> =>
   (await session.requireClient().roomPhoto(roomId)) ?? null;
 
+/** Leaves the room: its messages stop and this device deletes its keys. */
+export const leaveRoom = (session: DeviceSession, roomId: string) =>
+  andRooms(session, session.requireClient().leaveRoom(roomId));
+
 /** The 60 digits two members compare to check each other's devices. */
 export const safetyNumber = (session: DeviceSession, deviceId: string): Promise<string> =>
   session.requireClient().safetyNumber(deviceId);

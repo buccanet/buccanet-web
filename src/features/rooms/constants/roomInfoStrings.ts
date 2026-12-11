@@ -38,6 +38,9 @@ export const roomInfoStrings = defineStrings({
     disappearingOn: (span: string) => `Messages disappear after ${span}`,
     history: 'New members receive the latest messages',
     historyHint: 'Off, they see only what is written after they join.',
+    leave: 'Leave room',
+    leaveTitle: 'Leave this room?',
+    leaveBody: 'Its messages stop reaching you and this device deletes the room’s keys. An admin can invite you again.',
   },
   fr: {
     open: 'Infos du salon',
@@ -75,5 +78,9 @@ export const roomInfoStrings = defineStrings({
     disappearingOn: (span: string) => `Les messages disparaissent après ${span}`,
     history: 'Les nouveaux membres reçoivent les derniers messages',
     historyHint: 'Sinon, ils ne voient que ce qui est écrit après leur arrivée.',
+    leave: 'Quitter le salon',
+    leaveTitle: 'Quitter ce salon ?',
+    leaveBody: 'Ses messages ne vous parviennent plus et cet appareil supprime les clés du salon. '
+      + 'Un administrateur peut vous réinviter.',
   },
 });
