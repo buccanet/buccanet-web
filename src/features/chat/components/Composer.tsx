@@ -1,8 +1,17 @@
-import { useEffect, useLayoutEffect, useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react';
+import {
+  useEffect, useLayoutEffect, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent, type RefObject,
+} from 'react';
 import { Check, SendHorizontal } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { AttachMenu } from '@/features/media/components/AttachMenu';
+import { MediaPreview } from '@/features/media/components/MediaPreview';
+import { MicButton } from '@/features/media/components/MicButton';
+import { RecordingBar } from '@/features/media/components/RecordingBar';
+import type { ComposerMedia } from '@/features/media/hooks/useComposerMedia';
+import { pickFiles } from '@/features/media/utils/filePicker';
+import { useGatheringComposers } from '@/features/gatherings/hooks/useGatheringComposers';
 import type { ChatMessage, MemberInfo } from '@/sdk/types';
 import { useSession } from '@/sdk/useBuccanet';
 
@@ -29,10 +38,13 @@ interface ComposerProps {
   onQueued: (message: ChatMessage) => void;
   /** A reply or an edit in progress. */
   composerMode: ComposerModeState;
+  /** The attachments and the voice message waiting to be sent. */
+  media: ComposerMedia;
 }
 
 const FIELD = 'scroll-thin max-h-40 min-h-11 flex-1 resize-none overflow-y-auto rounded-control border border-line '
   + 'bg-surface px-4 py-2 text-body outline-none placeholder:text-muted focus:border-accent-fg';
+const FORM = 'relative border-t border-line p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]';
 
 /** True while an input method composes a character, such as a Chinese or Japanese candidate the person confirms. */
 const composing = (event: KeyboardEvent): boolean => event.nativeEvent.isComposing || event.keyCode === 229;
@@ -97,14 +109,74 @@ const keysOf = (picker: Picker, { leave, send }: { leave: (() => void) | null; s
     }
   };
 
+/** Files pasted in the field go to the preview; pasted text stays the browser's. */
+const pasteFiles = (event: ClipboardEvent, addFiles: (files: File[]) => void) => {
+  const files = [...event.clipboardData.files];
+  if (files.length > 0) {
+    event.preventDefault();
+    addFiles(files);
+  }
+};
+
+const SendButton = ({ editing, disabled }: { editing: boolean; disabled: boolean }) => (
+  <Button
+    type="submit" size="icon" disabled={disabled}
+    aria-label={editing ? messageStrings.saveEdit : conversationStrings.send}
+  >
+    <Icon icon={editing ? Check : SendHorizontal} className="rtl:-scale-x-100" />
+  </Button>
+);
+
+type PreviewProps = Pick<ComposerProps, 'roomId' | 'media' | 'composerMode' | 'onQueued'>;
+
+/** The picked items' preview, which sends them as a reply when the composer replies. */
+const Preview = ({ roomId, media, composerMode, onQueued }: PreviewProps) => {
+  const { mode, end } = composerMode;
+  const addMore = () => void pickFiles({ accept: 'image/*,video/*', multiple: true }).then(media.addFiles);
+  return (
+    <MediaPreview
+      roomId={roomId} items={media.items} onItems={media.setItems} onAddMore={addMore} onClose={media.clear}
+      replyTo={mode?.kind === 'reply' ? mode.message.id : undefined}
+      onQueued={(message) => {
+        onQueued(message);
+        end();
+      }}
+    />
+  );
+};
+
+/** The field, or the recording in its place while a voice message records. */
+interface FieldProps {
+  picker: Picker;
+  props: ComposerProps;
+  onKeyDown: ReturnType<typeof keysOf>;
+}
+
+const Field = ({ picker, props, onKeyDown }: FieldProps) => {
+  const session = useSession();
+  const { roomId, placeholder, media } = props;
+  return (
+    <textarea
+      ref={picker.field} aria-label={conversationStrings.field} rows={1} value={picker.text}
+      placeholder={placeholder} className={FIELD} onKeyDown={onKeyDown}
+      onChange={(event) => {
+        picker.onChange(event);
+        void setTyping(session, roomId, event.target.value.trim() !== '');
+      }}
+      onSelect={(event) => picker.setCaret(event.currentTarget.selectionStart)}
+      onPaste={(event) => pasteFiles(event, media.addFiles)}
+    />
+  );
+};
+
 /**
- * The message field of one room. Enter sends and Shift Enter adds a line; a key that confirms an input method
- * candidate never sends. Sending saves the text in the outbox and never waits for the network, and texts sent in a
- * row leave in that order. Escape leaves a reply or an edit.
+ * The message field of one room, with the paperclip and the microphone. Enter sends and Shift Enter adds a line; a
+ * key that confirms an input method candidate never sends. Sending saves the text in the outbox and never waits for
+ * the network, and texts sent in a row leave in that order. Escape leaves a reply or an edit; pasted files go to
+ * the preview, and with an empty field the microphone records a voice message.
  */
 export const Composer = (props: ComposerProps) => {
-  const { roomId, members, me, admin, draft, placeholder, onQueued, composerMode } = props;
-  const session = useSession();
+  const { roomId, members, me, admin, draft, onQueued, composerMode, media } = props;
   const picker = useMentionPicker(members, me, draft, admin);
   const { mode, setMode, end } = composerMode;
   const { send, error } = useQueuedSend({
@@ -112,37 +184,34 @@ export const Composer = (props: ComposerProps) => {
   });
   useDraft(roomId, useBorrowedField(picker, composerMode));
   useAutoHeight(picker.field, picker.text);
-
-  const onKeyDown = keysOf(picker, { leave: mode ? end : null, send });
   const submit = (event: FormEvent) => {
     event.preventDefault();
     send();
   };
-
+  const { phase } = media.recorder;
+  const sendVoice = () => void media.sendVoice(mode?.kind === 'reply' ? mode.message.id : undefined).then(end);
+  const typed = Boolean(picker.text.trim()) || mode?.kind === 'edit';
+  const shownError = error ?? media.recorder.error;
+  const gatherings = useGatheringComposers(roomId, onQueued);
   return (
-    <form onSubmit={submit} className="relative border-t border-line p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <form onSubmit={submit} className={FORM}>
       {picker.candidates.length > 0 ? (
         <MentionList candidates={picker.candidates} picked={picker.picked} onPick={picker.mention} />
       ) : null}
       {mode ? <ComposerBanner mode={mode} onCancel={end} /> : null}
-      {error ? <p role="alert" className="px-1 pb-2 text-label text-danger">{error}</p> : null}
+      {shownError ? <p role="alert" className="px-1 pb-2 text-label text-danger">{shownError}</p> : null}
       <div className="flex items-end gap-2">
-        <textarea
-          ref={picker.field} aria-label={conversationStrings.field} rows={1} value={picker.text}
-          placeholder={placeholder} className={FIELD} onKeyDown={onKeyDown}
-          onChange={(event) => {
-            picker.onChange(event);
-            void setTyping(session, roomId, event.target.value.trim() !== '');
-          }}
-          onSelect={(event) => picker.setCaret(event.currentTarget.selectionStart)}
-        />
-        <Button
-          type="submit" size="icon" disabled={!picker.text.trim()}
-          aria-label={mode?.kind === 'edit' ? messageStrings.saveEdit : conversationStrings.send}
-        >
-          <Icon icon={mode?.kind === 'edit' ? Check : SendHorizontal} className="rtl:-scale-x-100" />
-        </Button>
+        {phase === 'idle' ? <AttachMenu onFiles={media.addFiles} extras={gatherings.extras} /> : null}
+        {phase === 'idle'
+          ? <Field picker={picker} props={props} onKeyDown={keysOf(picker, { leave: mode ? end : null, send })} />
+          : <RecordingBar recorder={media.recorder} onSend={sendVoice} />}
+        {typed ? <SendButton editing={mode?.kind === 'edit'} disabled={!picker.text.trim()} /> : null}
+        {!typed && (phase === 'idle' || phase === 'recording')
+          ? <MicButton recorder={media.recorder} onSend={sendVoice} />
+          : null}
       </div>
+      {media.items.length > 0 ? <Preview {...props} /> : null}
+      {gatherings.dialog}
     </form>
   );
 };

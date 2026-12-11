@@ -1,9 +1,10 @@
 import {
-  Archive, ArchiveRestore, Bell, Eye, EyeOff, ListPlus, Lock, LockOpen, Pin, PinOff, type LucideIcon,
+  Archive, ArchiveRestore, Bell, Eye, EyeOff, ListPlus, Lock, LockOpen, Palette, Pin, PinOff, type LucideIcon,
 } from 'lucide-react';
 
 import { Icon } from '@/components/ui/Icon';
 import { Popover } from '@/components/ui/Popover';
+import { mediaStrings } from '@/features/media/constants/mediaStrings';
 import type { RoomInfo } from '@/sdk/types';
 
 import { roomListStrings as t } from '../constants/roomListStrings';
@@ -38,6 +39,7 @@ const entriesOf = (room: RoomInfo, actions: RoomActions): Entry[] => [
     ? { label: t.unlock, icon: LockOpen, run: actions.toggleLock }
     : { label: t.lock, icon: Lock, run: actions.toggleLock },
   { label: t.addToList, icon: ListPlus, run: actions.openLists },
+  { label: mediaStrings.wallpaper, icon: Palette, run: actions.openWallpaper },
 ];
 
 const ITEM = 'flex min-h-10 w-full items-center gap-3 rounded-small px-3 text-start text-label text-fg hover:bg-raised '

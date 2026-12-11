@@ -1,4 +1,4 @@
-import { Pin, Star } from 'lucide-react';
+import { Pin, Star, Timer } from 'lucide-react';
 
 import { Icon } from '@/components/ui/Icon';
 import { formatClock } from '@/i18n/dates';
@@ -24,6 +24,9 @@ export const MessageMeta = ({ message }: { message: ChatMessage }) => {
         <span role="img" aria-label={messageStrings.pinned}><Icon icon={Pin} size="0.875rem" /></span>
       ) : null}
       {message.editedAt && !message.deleted ? <span>{messageStrings.edited}</span> : null}
+      {message.expiresAtMs ? (
+        <span role="img" aria-label={messageStrings.disappears}><Icon icon={Timer} size="0.875rem" /></span>
+      ) : null}
       <time dateTime={message.at} title={conversationStrings.sentAt(time)}>{time}</time>
       {message.delivery ? <DeliveryTick delivery={message.delivery} /> : null}
     </span>

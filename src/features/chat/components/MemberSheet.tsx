@@ -1,5 +1,7 @@
 import { Modal } from '@/components/ui/Modal';
 import { PhotoAvatar } from '@/features/profile/components/PhotoAvatar';
+import { SafetyNumber } from '@/features/safety/components/SafetyNumber';
+import { VerifiedMark } from '@/features/safety/components/VerifiedMark';
 import type { MemberInfo, RoomInfo } from '@/sdk/types';
 
 import { roomDialogStrings as t } from '../constants/roomDialogStrings';
@@ -25,10 +27,14 @@ export const MemberSheet = ({ room, member, me, onClose }: MemberSheetProps) => 
             {member.name}
             {member.deviceId === me ? <span className="font-normal text-muted">{t.youSuffix}</span> : null}
           </p>
-          <p className="text-caption text-muted">{member.admin ? t.admin : null}</p>
+          <p className="flex gap-2 text-caption text-muted">
+            {member.admin ? <span>{t.admin}</span> : null}
+            {member.verified ? <VerifiedMark /> : null}
+          </p>
         </div>
       </div>
       <MemberButtons member={member} actions={actions} />
+      {member.own ? null : <SafetyNumber member={member} />}
       {actions.error ? <p role="alert" className="text-caption text-danger">{actions.error}</p> : null}
     </Modal>
   );

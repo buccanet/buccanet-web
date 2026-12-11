@@ -11,7 +11,8 @@ export type MessageSheet =
   | { kind: 'info'; message: ChatMessage }
   | { kind: 'forward'; messages: ChatMessage[] }
   | { kind: 'delete'; messages: ChatMessage[] }
-  | { kind: 'pin'; message: ChatMessage };
+  | { kind: 'pin'; message: ChatMessage }
+  | { kind: 'viewer'; message: ChatMessage; attachmentId: string };
 
 /** How long a message the person jumped to glows. */
 const GLOW_MS = 1600;

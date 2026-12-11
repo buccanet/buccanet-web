@@ -129,7 +129,7 @@ export const useMessageInteractions = (options: InteractionOptions) => {
   const bubbles = useBubbleCalls(options, setSheet);
   const deletion = useDeleteForMe(options.roomId, options.timeline);
   const menu = useMenuActions(options, setSheet, selection.start);
-  const { members, composer, onOpenMember } = options;
+  const { members, composer, onOpenMember, timeline: { put } } = options;
   const { openMenu, react, jumpTo, highlight } = bubbles;
   const { selecting, selected, toggleSelected } = selection;
   const menuFor = sheet?.kind === 'menu' || sheet?.kind === 'emoji' ? sheet.message.id : null;
@@ -137,8 +137,10 @@ export const useMessageInteractions = (options: InteractionOptions) => {
     members, openMenu, menuFor, selecting, selected, toggleSelected, react, reply: composer.reply, jumpTo, highlight,
     openReactions: (message) => setSheet({ kind: 'reactions', message }),
     openMember: onOpenMember,
+    openMedia: (message, attachmentId) => setSheet({ kind: 'viewer', message, attachmentId }),
+    showChanged: put,
   }), [members, openMenu, menuFor, selecting, selected, toggleSelected, react, composer.reply, jumpTo, highlight,
-    onOpenMember]);
+    onOpenMember, put]);
   return { interactions, sheet, setSheet, selection, ...deletion, ...menu };
 };
 

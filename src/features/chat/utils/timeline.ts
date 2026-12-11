@@ -76,4 +76,22 @@ export const applyReached = (messages: ChatMessage[], reached: Reached): ChatMes
   });
 
 /** The seq the next older page starts before, or undefined when no message the relay took is loaded. */
-export const oldestSeq = (messages: ChatMessage[]): number | undefined => messages.find((message) => message.seq > 0)?.seq;
+export const oldestSeq = (messages: ChatMessage[]): number | undefined =>
+  messages.find((message) => message.seq > 0)?.seq;
+
+/** How far one attachment's bytes moved. */
+export interface TransferStep {
+  messageId: string;
+  attachmentId: string;
+  done: number;
+  total: number;
+}
+
+/** Moves an attachment's progress in its message; the message keeps its place and everything else. */
+export const applyTransfer = (messages: ChatMessage[], step: TransferStep): ChatMessage[] =>
+  messages.map((message) => (message.id !== step.messageId ? message : {
+    ...message,
+    attachments: message.attachments?.map((attachment) => (attachment.id === step.attachmentId
+      ? { ...attachment, done: step.done, total: step.total }
+      : attachment)),
+  }));

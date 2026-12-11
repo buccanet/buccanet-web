@@ -85,6 +85,7 @@ export const messageStrings = defineStrings({
     openStarred: 'Starred',
     jumpGone: 'This message is no longer on this device.',
     unsupported: 'Update Buccanet to see this message.',
+    disappears: 'Disappears',
     attachmentKinds: { image: 'Photo', video: 'Video', voice: 'Voice message', audio: 'Audio', file: 'File' },
     attachmentCount: (kind: AttachmentKind, count: number) =>
       `${formatCount(count)} ${kind === 'image' ? 'photos' : plural(count, { one: 'file', other: 'files' })}`,
@@ -177,6 +178,7 @@ export const messageStrings = defineStrings({
     openStarred: 'Favoris',
     jumpGone: 'Ce message n’est plus sur cet appareil.',
     unsupported: 'Mettez Buccanet à jour pour voir ce message.',
+    disappears: 'Éphémère',
     attachmentKinds: { image: 'Photo', video: 'Vidéo', voice: 'Message vocal', audio: 'Audio', file: 'Fichier' },
     attachmentCount: (kind: AttachmentKind, count: number) =>
       `${formatCount(count)} ${kind === 'image' ? 'photos' : plural(count, { one: 'fichier', other: 'fichiers' })}`,

@@ -7,7 +7,8 @@ import { useSession } from '@/sdk/useBuccanet';
 import { readOutbox, readPage } from '../actions';
 import { messagesAfter, messageWindow } from '../api/changes';
 import {
-  applyReached, mergeMessages, oldestSeq, prependMessages, upsertMessage, withoutMessage, type Reached,
+  applyReached, applyTransfer, mergeMessages, oldestSeq, prependMessages, upsertMessage, withoutMessage, type Reached,
+  type TransferStep,
 } from '../utils/timeline';
 
 /** Messages read per page as the person scrolls up. */
@@ -42,6 +43,7 @@ type Action =
   | { type: 'remove'; id: string }
   | { type: 'removeMany'; ids: string[] }
   | { type: 'reached'; reached: Reached }
+  | { type: 'transfer'; step: TransferStep }
   | { type: 'jumped'; page: MessagePage; moreAfter: boolean; id: string }
   | { type: 'newer'; messages: ChatMessage[]; moreAfter: boolean; outbox: ChatMessage[] };
 
@@ -88,6 +90,8 @@ const reduce = (state: TimelineState, action: Action): TimelineState => {
       return { ...state, messages: action.ids.reduce(withoutMessage, state.messages), prepended: false };
     case 'reached':
       return { ...state, messages: applyReached(state.messages, action.reached), prepended: false };
+    case 'transfer':
+      return { ...state, messages: applyTransfer(state.messages, action.step), prepended: false };
     case 'jumped':
     case 'newer':
       return reduceJumps(state, action);
@@ -102,6 +106,9 @@ const actionOf = (event: ClientEvent, roomId: string): Action | null => {
   if (REPLACING.has(event.type) && 'message' in event && typeof event.message === 'object'
     && event.message.roomId === roomId) {
     return { type: 'upsert', message: event.message };
+  }
+  if (event.type === 'transfer' && event.roomId === roomId) {
+    return { type: 'transfer', step: event };
   }
   if (event.type === 'messagesRemoved' && event.roomId === roomId) {
     return { type: 'removeMany', ids: event.ids };

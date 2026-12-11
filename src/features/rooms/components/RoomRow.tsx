@@ -5,9 +5,9 @@ import { AtSign, BellOff, Ellipsis, Lock, Pin } from 'lucide-react';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { roomStrings } from '@/features/chat/constants/roomStrings';
-import { roomName, roomPeer } from '@/features/chat/utils/roomName';
+import { roomName } from '@/features/chat/utils/roomName';
 import { PasscodeDialog } from '@/features/lock/components/PasscodeDialog';
-import { PhotoAvatar } from '@/features/profile/components/PhotoAvatar';
+import { WallpaperDialog } from '@/features/media/components/WallpaperDialog';
 import { formatListTime } from '@/i18n/dates';
 import type { RoomInfo } from '@/sdk/types';
 
@@ -16,6 +16,7 @@ import { useRoomActions } from '../hooks/useRoomActions';
 import { roomPreview } from '../utils/roomPreview';
 import { NotificationsDialog } from './NotificationsDialog';
 import { RoomActionsMenu } from './RoomActionsMenu';
+import { RoomAvatar } from './RoomAvatar';
 import { RoomListsDialog } from './RoomListsDialog';
 
 /** A compact count whose width follows its digits; a room marked unread shows a dot. */
@@ -66,12 +67,11 @@ const timeClass = (unread: boolean): string => `shrink-0 text-caption ${unread ?
 
 const RowLink = ({ room, today }: { room: RoomInfo; today: Date }) => {
   const agents = room.members.filter((member) => member.kind === 'agent').length;
-  const peer = roomPeer(room);
   const at = room.lastActivityMs > 0 ? new Date(room.lastActivityMs) : null;
   const unread = room.unread > 0 || room.markedUnread;
   return (
     <NavLink to={`/chat/${room.roomId}`} className={({ isActive }) => `${ROW} ${isActive ? 'bg-raised' : ''}`}>
-      <PhotoAvatar name={roomName(room)} kind={peer?.kind ?? 'human'} photo={peer?.photo} size={44} />
+      <RoomAvatar room={room} />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
           <span className="min-w-0 flex-1 truncate text-body font-medium">{roomName(room)}</span>
@@ -101,6 +101,8 @@ const RoomDialogs = ({ room, actions }: { room: RoomInfo; actions: ReturnType<ty
       return <RoomListsDialog room={room} title={roomName(room)} onClose={actions.close} />;
     case 'passcode':
       return <PasscodeDialog onSet={actions.lock} onClose={actions.close} />;
+    case 'wallpaper':
+      return <WallpaperDialog roomId={room.roomId} onClose={actions.close} />;
     default:
       return null;
   }

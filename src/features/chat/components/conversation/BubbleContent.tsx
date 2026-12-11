@@ -52,6 +52,10 @@ const TextWithMeta = ({ message, interactions }: ContentProps) => {
   );
 };
 
+/** The text shows unless a poll or an event carries it, or the message has only attachments. */
+const showsText = (message: ChatMessage, carries: boolean): boolean =>
+  message.deleted || (!message.poll && !message.event && (Boolean(message.text) || !carries));
+
 /**
  * What a bubble holds, top to bottom: the Forwarded label, the message it answers, what it carries, and its text
  * with its time. A deleted message keeps only the words that say so.
@@ -70,7 +74,7 @@ export const BubbleContent = ({ message, interactions, children }: ContentProps)
         <QuoteCard quote={reply} onOpen={interactions ? () => interactions.jumpTo(reply.id) : undefined} />
       ) : null}
       {message.deleted ? null : children}
-      {message.text || message.deleted || !children ? <TextWithMeta message={message} interactions={interactions} /> : (
+      {showsText(message, Boolean(children)) ? <TextWithMeta message={message} interactions={interactions} /> : (
         <p className="flex justify-end pt-1"><MessageMeta message={message} /></p>
       )}
       {message.unsupported ? <p className="mt-1 text-caption italic text-muted">{messageStrings.unsupported}</p> : null}

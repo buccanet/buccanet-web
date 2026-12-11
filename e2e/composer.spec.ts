@@ -25,7 +25,9 @@ test('Enter that confirms an input method candidate never sends, and a blank tex
   await expect(field).toHaveValue('候補');
   await expect(bubbleTexts(page)).toHaveCount(0);
   await field.fill('   \n  ');
-  await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();
+  // A blank field offers the microphone in place of Send.
+  await expect(page.getByRole('button', { name: 'Send' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Hold to record a voice message' })).toBeVisible();
   await field.press('Enter');
   await expect(bubbleTexts(page)).toHaveCount(0);
 });

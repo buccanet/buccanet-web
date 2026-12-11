@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 
 import { Modal } from '@/components/ui/Modal';
 import { useUnlocked } from '@/features/lock/hooks/useUnlocked';
+import { MiniPlayer } from '@/features/media/components/MiniPlayer';
+import { RoomInfoDialog } from '@/features/rooms/components/RoomInfoDialog';
 import { useMessageNotifications } from '@/features/notifications/hooks/useMessageNotifications';
-import type { RoomInfo } from '@/sdk/types';
+import type { PendingJoin, RoomInfo } from '@/sdk/types';
 import { useBuccanet } from '@/sdk/useBuccanet';
 
 import { AddPeopleDialog } from '@/features/contacts/components/AddPeopleDialog';
@@ -48,6 +50,46 @@ const RoomPane = ({ room, waiting, onOpen, onOpenMember, messageId }: RoomPanePr
   );
 };
 
+interface RoomDialogsProps {
+  room: RoomInfo;
+  dialog: RoomDialog | null;
+  pending: PendingJoin[];
+  me: string;
+  memberId: string | null;
+  onDialog: (dialog: RoomDialog | null) => void;
+  onMember: (deviceId: string | null) => void;
+}
+
+/** The dialogs of the open room: its people, invitation, rules, details, new members and one member's sheet. */
+const RoomDialogs = ({ room, dialog, pending, me, memberId, onDialog, onMember }: RoomDialogsProps) => {
+  const navigate = useNavigate();
+  const close = () => onDialog(null);
+  const member = room.members.find((candidate) => candidate.deviceId === memberId);
+  return (
+    <>
+      {dialog === 'people' ? (
+        <Modal title={roomStrings.people} onClose={close}>
+          <MembersList room={room} pending={pending} me={me} />
+        </Modal>
+      ) : null}
+      {dialog === 'invite' ? <InviteDialog roomId={room.roomId} onClose={close} /> : null}
+      {dialog === 'rules' ? <RulesDialog room={room} onClose={close} /> : null}
+      {dialog === 'info' ? (
+        <RoomInfoDialog
+          room={room}
+          onClose={close}
+          onOpenMember={onMember}
+          onOpenRules={() => onDialog('rules')}
+          onJump={(id) => void navigate(`/chat/${room.roomId}/m/${id}`)}
+        />
+      ) : null}
+      {dialog === 'add' ? <AddPeopleDialog room={room} onClose={close} /> : null}
+      {member ? <MemberSheet room={room} member={member} me={me} onClose={() => onMember(null)} /> : null}
+    </>
+  );
+};
+
+/** The chat screen: the room list, the open room with its members, and the dialogs it opens. */
 export const ChatPage = () => {
   useMessageNotifications();
   const { roomId, messageId } = useParams();
@@ -58,8 +100,6 @@ export const ChatPage = () => {
   const room = state.rooms.find((candidate) => candidate.roomId === roomId);
   const pendingHere = state.pending.filter((request) => request.roomId === roomId);
   const me = state.me?.deviceId ?? '';
-  const close = () => setDialog(null);
-  const member = room?.members.find((candidate) => candidate.deviceId === memberId);
 
   return (
     <div className="flex h-full">
@@ -68,16 +108,19 @@ export const ChatPage = () => {
         room={room} waiting={pendingHere.length} onOpen={setDialog} onOpenMember={setMemberId} messageId={messageId}
       />
       {room ? <MembersPanel room={room} pending={pendingHere} me={me} /> : null}
-      {dialog === 'people' && room ? (
-        <Modal title={roomStrings.people} onClose={close}>
-          <MembersList room={room} pending={pendingHere} me={me} />
-        </Modal>
-      ) : null}
       {creating ? <NewRoomDialog onClose={() => setCreating(false)} /> : null}
-      {dialog === 'invite' && room ? <InviteDialog roomId={room.roomId} onClose={close} /> : null}
-      {dialog === 'rules' && room ? <RulesDialog room={room} onClose={close} /> : null}
-      {dialog === 'add' && room ? <AddPeopleDialog room={room} onClose={close} /> : null}
-      {room && member ? <MemberSheet room={room} member={member} me={me} onClose={() => setMemberId(null)} /> : null}
+      {room ? (
+        <RoomDialogs
+          room={room}
+          dialog={dialog}
+          pending={pendingHere}
+          me={me}
+          memberId={memberId}
+          onDialog={setDialog}
+          onMember={setMemberId}
+        />
+      ) : null}
+      <MiniPlayer />
       <Notice />
     </div>
   );

@@ -5,6 +5,7 @@ import { conversationStrings } from '../../constants/conversationStrings';
 import type { TimelineRow } from '../../utils/timelineRows';
 import { ReadBy } from '../ActivityLines';
 import { Bubble, BubbleReactions, type BubbleActions } from './Bubble';
+import { MessageExtras } from './MessageExtras';
 import { SystemLine } from './SystemLine';
 
 /** What every row of one conversation shares. */
@@ -38,12 +39,14 @@ const UnreadLine = () => (
 const MessageRow = ({ row, context }: { row: Extract<TimelineRow, { kind: 'message' }>; context: RowContext }) => {
   const { message } = row;
   const { me, members, activity, lastOwnSeq } = context;
+  const actions = context.actionsOf(row);
   return (
     <div className={row.startsGroup ? 'pt-3' : 'pt-1'}>
       <Bubble
         message={message} startsGroup={row.startsGroup}
         mentionsMe={message.mentions.includes(me) || Boolean(message.mentionsAll && !message.own)}
-        photo={context.photos.get(message.senderDeviceId)} {...context.actionsOf(row)}
+        photo={context.photos.get(message.senderDeviceId)} {...actions}
+        extras={<MessageExtras message={message} onRetry={actions.onRetry} />}
       />
       <BubbleReactions message={message} />
       {activity && message.own && message.seq > 0 && message.seq === lastOwnSeq ? (

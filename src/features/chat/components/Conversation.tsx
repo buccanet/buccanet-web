@@ -3,6 +3,7 @@ import { ArrowDown } from 'lucide-react';
 import { Virtualizer } from 'virtua';
 
 import { Icon } from '@/components/ui/Icon';
+import { useWallpaper, wallpaperClass } from '@/features/media/hooks/useWallpaper';
 import { useToday } from '@/i18n/useToday';
 import type { Activity, MemberInfo } from '@/sdk/types';
 import { useSession } from '@/sdk/useBuccanet';
@@ -72,6 +73,7 @@ export const Conversation = (props: ConversationProps) => {
   );
   const scroll = useConversationScroll({ scroller, rows, ...timeline });
   const context = useRowContext(props);
+  const wallpaper = useWallpaper(props.roomId);
   const toLatest = () => {
     if (timeline.moreAfter) {
       void timeline.toNewest();
@@ -83,7 +85,7 @@ export const Conversation = (props: ConversationProps) => {
     return <div className="grid flex-1 place-items-center p-6 text-label text-muted">{conversationStrings.empty}</div>;
   }
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
+    <div className={`relative flex min-h-0 flex-1 flex-col ${wallpaperClass(wallpaper)}`}>
       <div
         ref={scroller} role="log" aria-label={conversationStrings.label} tabIndex={0}
         className="scroll-thin flex flex-1 flex-col overflow-y-auto px-4 [overflow-anchor:none]"

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { BlockDialog } from '@/features/contacts/components/BlockDialog';
 import { PhotoAvatar } from '@/features/profile/components/PhotoAvatar';
 import { ReportDialog } from '@/features/report/components/ReportDialog';
+import { VerifiedMark } from '@/features/safety/components/VerifiedMark';
 import type { Activity, MemberInfo, PendingJoin, Presence, RoomInfo } from '@/sdk/types';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
@@ -107,6 +108,7 @@ const MemberRow = ({ room, member, me }: { room: RoomInfo; member: MemberInfo; m
           </span>
           {presence === 'working' ? <span className="font-mono text-caption text-agent">{t.working}</span> : null}
           {actions.blocked ? <span className="text-caption text-danger">{t.blocked}</span> : null}
+          {member.verified ? <VerifiedMark /> : null}
           {member.admin ? <span className="text-caption text-muted">{t.admin}</span> : null}
         </div>
         {presence === 'working' && activity?.step ? (

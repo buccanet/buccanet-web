@@ -10,7 +10,7 @@ import * as organize from '../api/organize';
 import { isUnread } from '../utils/roomFilter';
 
 /** A dialog a room's actions open: its notification level, its lists, or the passcode before the first lock. */
-export type RoomActionDialog = 'notifications' | 'lists' | 'passcode' | null;
+export type RoomActionDialog = 'notifications' | 'lists' | 'passcode' | 'wallpaper' | null;
 
 const messageOf = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
 
@@ -52,6 +52,7 @@ export const useRoomActions = (room: RoomInfo) => {
     lock,
     openNotifications: () => setDialog('notifications'),
     openLists: () => setDialog('lists'),
+    openWallpaper: () => setDialog('wallpaper'),
   };
 };
 

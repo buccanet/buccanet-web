@@ -25,6 +25,10 @@ export interface Interactions {
   highlight: string | null;
   openReactions: (message: ChatMessage) => void;
   openMember: (deviceId: string) => void;
+  /** Shows a message as a change of the person left it, before the device's event confirms it. */
+  showChanged: (message: ChatMessage) => void;
+  /** Opens a photo or video of a message full screen. */
+  openMedia: (message: ChatMessage, attachmentId: string) => void;
 }
 
 export const InteractionsContext = createContext<Interactions | null>(null);

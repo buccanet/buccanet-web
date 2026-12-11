@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { DropZone } from '@/features/media/components/DropZone';
+import { useComposerMedia } from '@/features/media/hooks/useComposerMedia';
+import { useFileDrop } from '@/features/media/hooks/useFileDrop';
 import { RoomSearchBar } from '@/features/search/components/RoomSearchBar';
 import type { RoomInfo } from '@/sdk/types';
 import { useBuccanet } from '@/sdk/useBuccanet';
@@ -71,7 +74,8 @@ const useRoomMessages = (room: RoomInfo, me: string, onOpenMember: (deviceId: st
     roomId: room.roomId, timeline, members: room.members, me, composer, onOpenMember,
   });
   const bulk = useBulkActions(room.roomId, timeline);
-  return { timeline, composer, state, bulk };
+  const media = useComposerMedia({ roomId: room.roomId, onQueued: timeline.put });
+  return { timeline, composer, state, bulk, media };
 };
 
 interface RoomTopProps {
@@ -113,12 +117,14 @@ export const RoomView = ({ room, waiting, onOpen, onOpenMember, messageId }: Roo
   const snapshot = useBuccanet();
   const me = snapshot.me?.deviceId ?? '';
   const [opened] = useState(() => ({ readSeq: room.unread > 0 ? room.readSeq : null, draft: room.draft ?? '' }));
-  const { timeline, composer, state, bulk } = useRoomMessages(room, me, onOpenMember);
+  const { timeline, composer, state, bulk, media } = useRoomMessages(room, me, onOpenMember);
+  const drop = useFileDrop(room.mayWrite !== false ? media.addFiles : null);
   const [searching, setSearching] = useState(false);
   useMarkRead(room.roomId, timeline.messages.findLast((message) => message.seq > 0)?.seq, room.readSeq);
   useJumpAtOpen(timeline, state.interactions.jumpTo, messageId);
   return (
-    <section className="flex min-w-0 flex-1 flex-col">
+    <section className="relative flex min-w-0 flex-1 flex-col" {...drop.handlers}>
+      {drop.over ? <DropZone /> : null}
       <RoomTop
         room={room} waiting={waiting} onOpen={onOpen} state={state} bulk={bulk} searching={searching}
         onSearch={setSearching}
@@ -134,7 +140,7 @@ export const RoomView = ({ room, waiting, onOpen, onOpenMember, messageId }: Roo
       {room.mayWrite === false ? <AdminsOnly /> : (
         <Composer
           roomId={room.roomId} members={room.members} me={me} admin={room.admin} draft={opened.draft}
-          placeholder={placeholderOf(room)} onQueued={timeline.put} composerMode={composer}
+          placeholder={placeholderOf(room)} onQueued={timeline.put} composerMode={composer} media={media}
         />
       )}
       <MessageSheets state={state} bulk={bulk} messages={timeline.messages} members={room.members} me={me} />

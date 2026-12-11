@@ -31,6 +31,10 @@
   --scrim: rgb(0 0 0 / 0.6);
   --overlay-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
   --selection: rgb(198 244 50 / 0.35);
+  /* Over photos and videos, and in the media viewer: light on dark in both themes, as pictures need. */
+  --media-scrim: rgb(0 0 0 / 0.55);
+  --media-fg: #ffffff;
+  --viewer: #000000;
   /* A QR code reads dark on light in both themes, as phone cameras expect. */
   --qr-light: #f6f5f1;
   --qr-dark: #0d0f12;
@@ -112,6 +116,9 @@
   --color-bubble-own: var(--bubble-own);
   --color-bubble: var(--bubble);
   --color-scrim: var(--scrim);
+  --color-media-scrim: var(--media-scrim);
+  --color-media-fg: var(--media-fg);
+  --color-viewer: var(--viewer);
   --color-transparent: transparent;
 }
 
@@ -157,6 +164,26 @@
   }
 }
 
+
+/* Wallpapers and bubble colours a person picks per room, kept on the device. Each is drawn for both themes and keeps
+   the text's contrast: backgrounds stay near the canvas, bubbles near the default bubble. */
+.wall-dusk { background: linear-gradient(160deg, #141a2b, #1d1426); }
+.wall-forest { background: radial-gradient(circle at 20% 10%, #16241a, #0e1410 70%); }
+.wall-dots { background: radial-gradient(var(--line) 1px, transparent 1.5px) 0 0 / 18px 18px, var(--canvas); }
+.wall-sand { background: linear-gradient(180deg, #1d1912, #15130f); }
+.bubble-sky { --bubble-own: #13304a; }
+.bubble-rose { --bubble-own: #3a1d2b; }
+.bubble-violet { --bubble-own: #2a2147; }
+.bubble-sand { --bubble-own: #3a2f1a; }
+@media (prefers-color-scheme: light) {
+  .wall-dusk { background: linear-gradient(160deg, #e9ecf7, #f3e9f1); }
+  .wall-forest { background: radial-gradient(circle at 20% 10%, #e6f1e4, #f4f7f1 70%); }
+  .wall-sand { background: linear-gradient(180deg, #f6efe2, #fbf8f2); }
+  .bubble-sky { --bubble-own: #d3e9fb; }
+  .bubble-rose { --bubble-own: #f8dbe6; }
+  .bubble-violet { --bubble-own: #e4ddfb; }
+  .bubble-sand { --bubble-own: #f3e6c8; }
+}
 
 /* A reaction that arrives grows from a little under its size, a touch past it, and settles; one that leaves shrinks
    and fades. A count that changes slides in from below. */
