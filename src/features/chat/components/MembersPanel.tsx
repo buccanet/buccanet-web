@@ -49,7 +49,7 @@ type MemberActions = ReturnType<typeof useMemberActions>;
 type MemberDialog = 'block' | 'report' | null;
 
 /** What the person can do with a member, under its name. */
-const MemberButtons = ({ member, actions }: { member: MemberInfo; actions: MemberActions }) => {
+export const MemberButtons = ({ member, actions }: { member: MemberInfo; actions: MemberActions }) => {
   const [dialog, setDialog] = useState<MemberDialog>(null);
   const props = { variant: 'ghost', size: 'tiny', disabled: actions.busy } as const;
   const { canMessage, canAdd, canBlock, canUnblock, canManage, reportTarget } = actions;

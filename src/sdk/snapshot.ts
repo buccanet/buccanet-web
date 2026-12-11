@@ -1,6 +1,6 @@
 /** What a device session shows: the snapshot React reads, and how it starts empty. */
 
-import type { Activity, Contact, DeviceInfo, DeviceKind, Invitation, PendingJoin, RoomInfo } from './types';
+import type { Activity, ChatList, Contact, DeviceInfo, DeviceKind, Invitation, PendingJoin, RoomInfo } from './types';
 
 export type SessionStatus = 'loading' | 'needs-device' | 'ready' | 'elsewhere' | 'failed';
 
@@ -27,6 +27,8 @@ export interface Snapshot {
   invitations: Invitation[];
   /** This person's devices. */
   devices: DeviceInfo[];
+  /** The lists of rooms the person made. */
+  lists: ChatList[];
   /** The stream to the relay is open. */
   live: boolean;
   /** The browser says it has a network; without one the app shows Offline in place of Connecting. */
@@ -49,7 +51,7 @@ export interface SessionOptions {
 
 /** What a device shows before it opens, and after the relay forgot it. */
 export const EMPTY = {
-  me: null, rooms: [], pending: [], activity: {}, contacts: [], blocked: [], invitations: [], devices: [],
+  me: null, rooms: [], pending: [], activity: {}, contacts: [], blocked: [], invitations: [], devices: [], lists: [],
 } satisfies Partial<Snapshot>;
 
 /** A member's activity as it arrives, with a read position that never moves back on a late signal. */

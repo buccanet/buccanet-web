@@ -1,0 +1,61 @@
+/** Mirrors of the SDK's room settings, polls, events and the room events shown among the messages. */
+
+/** An event a member proposes; times are RFC 3339 instants, shown in each member's time zone. */
+export interface EventInfo {
+  title: string;
+  startsAt: string;
+  endsAt?: string;
+  location?: string;
+  description?: string;
+  cancelled?: boolean;
+}
+
+/** A person's answer to an event; `none` takes it back. */
+export type RsvpAnswer = 'going' | 'maybe' | 'declined' | 'none';
+
+export interface PollOption {
+  text: string;
+  votes: number;
+  mine: boolean;
+  /** The names of those who chose it. */
+  voters: string[];
+}
+
+/** A poll with its answers so far. */
+export interface PollView {
+  question: string;
+  options: PollOption[];
+  multiple: boolean;
+  closed: boolean;
+  /** How many persons answered. */
+  voters: number;
+}
+
+/** An event with its answers so far, by the names of those who gave them. */
+export interface EventView {
+  info: EventInfo;
+  going: string[];
+  maybe: string[];
+  declined: string[];
+  mine: RsvpAnswer;
+}
+
+/** What happened to a room, shown among its messages; such a message has no author. */
+export type SystemEvent =
+  | { type: 'memberJoined'; deviceId: string; name: string }
+  | { type: 'memberLeft'; deviceId: string; name: string }
+  | { type: 'adminAdded'; deviceId: string; name: string }
+  | { type: 'adminRemoved'; deviceId: string; name: string }
+  | { type: 'titleChanged'; title: string }
+  | { type: 'descriptionChanged' }
+  | { type: 'photoChanged' }
+  | { type: 'adminsOnly'; on: boolean }
+  | { type: 'disappearing'; secs: number }
+  | { type: 'historySharing'; on: boolean };
+
+/** What an admin changes of a room's settings; an absent field stays as it is. */
+export interface SettingsEdit {
+  adminsOnly?: boolean;
+  disappearingSecs?: number;
+  shareHistory?: boolean;
+}

@@ -56,4 +56,15 @@ export const formatDayLabel = (date: Date, now: Date): string => {
 };
 
 /** Milliseconds from `now` to the next local midnight. */
-export const untilMidnight = (now: Date): number => startOfDay(new Date(now.getTime() + DAY_MS)).getTime() - now.getTime();
+export const untilMidnight = (now: Date): number =>
+  startOfDay(new Date(now.getTime() + DAY_MS)).getTime() - now.getTime();
+
+const DAY_SECS = 86_400;
+
+/** A length of time in whole days past one day, else in hours, such as `24 hours`, `7 days` or `90 days`. */
+export const formatSpan = (secs: number): string => {
+  const days = secs / DAY_SECS;
+  const inDays = Number.isInteger(days) && days > 1;
+  const [value, unit] = inDays ? [days, 'day'] : [Math.round(secs / 3600), 'hour'];
+  return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(value);
+};

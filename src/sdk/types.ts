@@ -1,5 +1,7 @@
 /** Mirrors of the Rust SDK types, as they cross the wasm boundary (camelCase JSON). */
 
+import type { EventView, PollView, SystemEvent } from './roomTypes';
+
 export type DeviceKind = 'human' | 'agent';
 
 export interface RoomPolicy {
@@ -17,9 +19,16 @@ export interface MemberInfo {
   personId?: string | null;
   /** The id of the member's photo, the hex SHA-256 of its image. */
   photo?: string | null;
+  /** The person silenced this member in the room: its messages notify nobody here. */
+  silenced?: boolean;
   /** A device of this person: this one or another on its roster. */
   own?: boolean;
+  /** The person checked this device by its safety number. */
+  verified?: boolean;
 }
+
+/** How often a room notifies the person; `mentions` only for messages that name the person, everyone, or answer it. */
+export type NotificationLevel = 'every' | 'tenMinutes' | 'hourly' | 'off' | 'mentions';
 
 /** What the room admins ask of every member, people and agents alike. */
 export interface RoomRules {
@@ -50,6 +59,37 @@ export interface RoomInfo {
   lastMessage?: ChatMessage | null;
   /** What the person started writing here and has not sent. */
   draft?: string | null;
+  notifications: NotificationLevel;
+  /** The messages pinned for the room's members, oldest pin first. */
+  pinned: Quote[];
+  /** When the person pinned the room to the top of the list; `rooms()` lists pinned rooms first. */
+  pinnedAtMs?: number | null;
+  /** Out of the main list, in the archive. */
+  archived: boolean;
+  /** Marked unread by the person as a reminder; reading the room takes the mark off. */
+  markedUnread: boolean;
+  /** Behind this device's own unlock: the app hides its previews and its notifications' content. */
+  locked: boolean;
+  /** The ids of the person's lists the room belongs to. */
+  lists: string[];
+  /** What its admins say the room is for. */
+  description?: string | null;
+  /** The id of the room's photo; `roomPhoto` returns its image. */
+  photo?: string | null;
+  /** Only admins write. */
+  adminsOnly: boolean;
+  /** Seconds after which new messages disappear; 0 keeps them. */
+  disappearingSecs: number;
+  /** New members receive the latest messages. */
+  shareHistory: boolean;
+  /** This device may write here; when false the app says why in place of the composer. */
+  mayWrite: boolean;
+}
+
+/** A list of rooms the person made, such as Work or Family. */
+export interface ChatList {
+  id: string;
+  name: string;
 }
 
 /** An invitation from a person who is not a contact, waiting for an answer. */
@@ -124,6 +164,72 @@ export interface ChatMessage {
   delivery?: Delivery;
   /** Why the relay refused a message of this person, which then waits to be retried or discarded. */
   failure?: string;
+  /** The message this one answers, as this device knows it now. */
+  replyTo?: Quote;
+  /** Forwarded from another room. */
+  forwarded?: boolean;
+  /** When its author last edited it. */
+  editedAt?: string;
+  /** Deleted for everyone: `text` is empty, and the app says so in its place. */
+  deleted?: boolean;
+  /** The reactions by emoji, in the order each emoji first appeared. */
+  reactions?: ReactionCount[];
+  /** Pinned for the room's members. */
+  pinned?: boolean;
+  /** Starred by this person. */
+  starred?: boolean;
+  /** Photos, videos, voice messages or files; `text` is then their caption. */
+  attachments?: AttachmentView[];
+  /** The text names every member; only a room admin's counts. */
+  mentionsAll?: boolean;
+  poll?: PollView;
+  event?: EventView;
+  /** What happened to the room, shown among its messages; such a message has no author. */
+  system?: SystemEvent;
+  /** When the message disappears, in ms since the epoch. */
+  expiresAtMs?: number;
+  /** A kind of message this version does not show; `text` holds what its sender wrote for such versions. */
+  unsupported?: boolean;
+}
+
+/** What a reply shows of the message it answers. */
+export interface Quote {
+  id: string;
+  authorName: string;
+  /** The start of its text on one line; empty when it was deleted. */
+  excerpt: string;
+  /** This device holds the message, so a tap can jump to it. */
+  available: boolean;
+  deleted: boolean;
+}
+
+/** How many members reacted to a message with one emoji, and whether this person is one. */
+export interface ReactionCount {
+  emoji: string;
+  count: number;
+  mine: boolean;
+}
+
+export type AttachmentKind = 'image' | 'video' | 'voice' | 'audio' | 'file';
+
+export type TransferState = 'uploading' | 'downloading' | 'ready' | 'failed';
+
+/** An attachment as the app shows it: its description, and how far its bytes got. */
+export interface AttachmentView {
+  id: string;
+  kind: AttachmentKind;
+  mime: string;
+  name?: string | null;
+  size: number;
+  width?: number | null;
+  height?: number | null;
+  durationMs?: number | null;
+  /** Up to 64 levels from 0 to 255 of a voice message's loudness. */
+  waveform: number[];
+  state: TransferState;
+  /** Chunks sent or received so far, of `total`. */
+  done: number;
+  total: number;
 }
 
 /** A page of a room's history, oldest first, and whether older messages remain before it. */
@@ -191,6 +297,15 @@ export type ClientEvent =
   | { type: 'invited'; invitation: Invitation }
   | { type: 'devicesUpdated'; devices: DeviceInfo[] }
   | { type: 'deviceUnknown' }
+  /** A message changed: edited, deleted, reacted to, pinned or starred, here or by another member. */
+  | { type: 'messageUpdated'; message: ChatMessage }
+  /** An attachment's bytes moved: `done` of `total` chunks sent or received. */
+  | { type: 'transfer'; roomId: string; messageId: string; attachmentId: string; done: number; total: number }
+  | { type: 'listsUpdated'; lists: ChatList[] }
+  /** The relay refused a change to a message, which shows as before; `text` holds an edit's text. */
+  | { type: 'changeRefused'; roomId: string; messageId: string; change: string; text: string | null; reason: string }
+  /** Messages left the room by themselves, as disappearing messages do; apps drop them. */
+  | { type: 'messagesRemoved'; roomId: string; ids: string[] }
   | { type: 'error'; message: string };
 
 /** Why a person is reported, as the relay's operator sorts reports. */

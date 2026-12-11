@@ -1,91 +1,117 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
-import { ChevronLeft, Link2, ScrollText, UserPlus, Users } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { Icon } from '@/components/ui/Icon';
-import { IconButton } from '@/components/ui/IconButton';
 import type { RoomInfo } from '@/sdk/types';
 import { useBuccanet } from '@/sdk/useBuccanet';
 
 import { conversationStrings } from '../constants/conversationStrings';
 import { roomStrings } from '../constants/roomStrings';
+import { useBulkActions } from '../hooks/useBulkActions';
+import { useComposerMode } from '../hooks/useComposerMode';
+import { InteractionsContext } from '../hooks/useInteractions';
 import { useMarkRead } from '../hooks/useMarkRead';
-import { useTimeline } from '../hooks/useTimeline';
-import { roomName, roomPeer } from '../utils/roomName';
+import { useMessageInteractions } from '../hooks/useMessageInteractions';
+import { useTimeline, type Timeline } from '../hooks/useTimeline';
+import { roomPeer } from '../utils/roomName';
 import { Composer } from './Composer';
 import { Conversation } from './Conversation';
+import { MessageSheets } from './conversation/MessageSheets';
+import { PinnedBar } from './PinnedBar';
 import { PublicRoomNotice } from './PublicRoomNotice';
+import { RoomHeader, type RoomDialog } from './RoomHeader';
+import { SelectionBar } from './SelectionBar';
 
-export type RoomDialog = 'people' | 'rules' | 'invite' | 'add';
+export type { RoomDialog } from './RoomHeader';
 
 interface RoomViewProps {
   room: RoomInfo;
   waiting: number;
   onOpen: (dialog: RoomDialog) => void;
+  onOpenMember: (deviceId: string) => void;
+  /** A message the address names, shown and highlighted once the room opens. */
+  messageId?: string;
 }
-
-const BACK = 'grid size-11 shrink-0 place-items-center rounded-full text-muted transition hover:bg-raised hover:text-fg '
-  + 'active:bg-line md:hidden';
-
-/** The people button, with a dot while join requests wait for the person. */
-const PeopleButton = ({ waiting, onOpen }: Pick<RoomViewProps, 'waiting' | 'onOpen'>) => (
-  <span className="relative lg:hidden">
-    <IconButton
-      icon={Users} label={waiting > 0 ? roomStrings.peopleWaiting(waiting) : roomStrings.people}
-      onClick={() => onOpen('people')}
-    />
-    {waiting > 0 ? <span aria-hidden className="absolute end-2 top-2 size-2 rounded-full bg-warn" /> : null}
-  </span>
-);
-
-/**
- * The room's name and members, and the icons that open its dialogs. A direct chat stays between its two persons,
- * so it offers no Add people.
- */
-const RoomHeader = ({ room, waiting, onOpen }: RoomViewProps) => (
-  <header className="flex items-center gap-1 border-b border-line px-2 py-1 md:ps-4">
-    <Link to="/" className={BACK} aria-label={roomStrings.back}>
-      <Icon icon={ChevronLeft} className="rtl:-scale-x-100" />
-    </Link>
-    <div className="min-w-0 flex-1 px-1">
-      <h1 className="truncate text-body font-semibold">{roomName(room)}</h1>
-      <p className="truncate text-caption text-muted">{room.members.map((member) => member.name).join(', ')}</p>
-    </div>
-    <PeopleButton waiting={waiting} onOpen={onOpen} />
-    <IconButton icon={ScrollText} label={roomStrings.rules} onClick={() => onOpen('rules')} />
-    {room.peer ? null : <IconButton icon={UserPlus} label={roomStrings.addPeople} onClick={() => onOpen('add')} />}
-    <IconButton icon={Link2} label={roomStrings.invite} onClick={() => onOpen('invite')} />
-  </header>
-);
 
 const placeholderOf = (room: RoomInfo): string => {
   const peer = roomPeer(room);
   return peer ? conversationStrings.placeholderDirect(peer.name) : conversationStrings.placeholderRoom;
 };
 
-/**
- * One room: its header, the public room notice, the conversation and the message field. The page keys it by room,
- * so the history, the scroll and the draft of one room never follow the person into another.
- */
-export const RoomView = ({ room, waiting, onOpen }: RoomViewProps) => {
-  const state = useBuccanet();
-  const me = state.me?.deviceId ?? '';
-  const [opened] = useState(() => ({ readSeq: room.unread > 0 ? room.readSeq : null, draft: room.draft ?? '' }));
+/** Jumps once to the message the address names, as soon as the room's history is read. */
+const useJumpAtOpen = (timeline: Timeline, jumpTo: (id: string) => void, messageId: string | undefined) => {
+  const done = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (timeline.ready && messageId && done.current !== messageId) {
+      done.current = messageId;
+      jumpTo(messageId);
+    }
+  }, [timeline.ready, messageId, jumpTo]);
+};
+
+const ADMINS_ONLY = 'border-t border-line px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-label '
+  + 'text-muted';
+
+/** In place of the composer when only admins write here. */
+const AdminsOnly = () => (
+  <p className={ADMINS_ONLY}>
+    {roomStrings.adminsOnlyWrite}
+  </p>
+);
+
+/** The state of one room's messages: its history, the composer's mode, and what the person does to messages. */
+const useRoomMessages = (room: RoomInfo, me: string, onOpenMember: (deviceId: string) => void) => {
   const timeline = useTimeline(room.roomId, room.unread);
-  const activity = state.activity[room.roomId] ?? {};
+  const latest = useRef(timeline.messages);
+  useEffect(() => {
+    latest.current = timeline.messages;
+  }, [timeline.messages]);
+  const find = useCallback((id: string) => latest.current.find((message) => message.id === id), []);
+  const composer = useComposerMode(room.roomId, find);
+  const state = useMessageInteractions({
+    roomId: room.roomId, timeline, members: room.members, me, composer, onOpenMember,
+  });
+  const bulk = useBulkActions(room.roomId, timeline);
+  return { timeline, composer, state, bulk };
+};
+
+/**
+ * One room: its header, or the selection bar while the person picks messages, its pinned messages, the public room
+ * notice, the conversation and the message field. The page keys it by room, so the history, the scroll and the
+ * draft of one room never follow the person into another.
+ */
+export const RoomView = ({ room, waiting, onOpen, onOpenMember, messageId }: RoomViewProps) => {
+  const snapshot = useBuccanet();
+  const me = snapshot.me?.deviceId ?? '';
+  const [opened] = useState(() => ({ readSeq: room.unread > 0 ? room.readSeq : null, draft: room.draft ?? '' }));
+  const { timeline, composer, state, bulk } = useRoomMessages(room, me, onOpenMember);
+  const { selection, setSheet } = state;
   useMarkRead(room.roomId, timeline.messages.findLast((message) => message.seq > 0)?.seq, room.readSeq);
+  useJumpAtOpen(timeline, state.interactions.jumpTo, messageId);
   return (
     <section className="flex min-w-0 flex-1 flex-col">
-      <RoomHeader room={room} waiting={waiting} onOpen={onOpen} />
+      {selection.selecting ? (
+        <SelectionBar
+          selected={selection.selected} onEnd={selection.stop}
+          onStar={(messages) => void bulk.star(messages).then(selection.stop)}
+          onCopy={(messages) => void bulk.copy(messages).then(selection.stop)}
+          onForward={(messages) => setSheet({ kind: 'forward', messages })}
+          onDelete={(messages) => setSheet({ kind: 'delete', messages })}
+        />
+      ) : <RoomHeader room={room} waiting={waiting} onOpen={onOpen} />}
+      {room.pinned.length > 0 ? <PinnedBar pinned={room.pinned} onJump={state.interactions.jumpTo} /> : null}
       {room.listed ? <PublicRoomNotice /> : null}
-      <Conversation
-        roomId={room.roomId} timeline={timeline} me={me} members={room.members} activity={activity}
-        readSeqAtOpen={opened.readSeq}
-      />
-      <Composer
-        roomId={room.roomId} members={room.members} me={me} draft={opened.draft} placeholder={placeholderOf(room)}
-        onQueued={timeline.put}
-      />
+      <InteractionsContext value={state.interactions}>
+        <Conversation
+          roomId={room.roomId} timeline={timeline} me={me} members={room.members}
+          activity={snapshot.activity[room.roomId] ?? {}} readSeqAtOpen={opened.readSeq}
+        />
+      </InteractionsContext>
+      {room.mayWrite === false ? <AdminsOnly /> : (
+        <Composer
+          roomId={room.roomId} members={room.members} me={me} admin={room.admin} draft={opened.draft}
+          placeholder={placeholderOf(room)} onQueued={timeline.put} composerMode={composer}
+        />
+      )}
+      <MessageSheets state={state} bulk={bulk} messages={timeline.messages} members={room.members} me={me} />
     </section>
   );
 };

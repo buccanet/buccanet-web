@@ -4,7 +4,8 @@ import type { Activity, MemberInfo } from '@/sdk/types';
 import { conversationStrings } from '../../constants/conversationStrings';
 import type { TimelineRow } from '../../utils/timelineRows';
 import { ReadBy } from '../ActivityLines';
-import { Bubble, type BubbleActions } from './Bubble';
+import { Bubble, BubbleReactions, type BubbleActions } from './Bubble';
+import { SystemLine } from './SystemLine';
 
 /** What every row of one conversation shares. */
 export interface RowContext {
@@ -40,9 +41,11 @@ const MessageRow = ({ row, context }: { row: Extract<TimelineRow, { kind: 'messa
   return (
     <div className={row.startsGroup ? 'pt-3' : 'pt-1'}>
       <Bubble
-        message={message} startsGroup={row.startsGroup} mentionsMe={message.mentions.includes(me)}
+        message={message} startsGroup={row.startsGroup}
+        mentionsMe={message.mentions.includes(me) || Boolean(message.mentionsAll && !message.own)}
         photo={context.photos.get(message.senderDeviceId)} {...context.actionsOf(row)}
       />
+      <BubbleReactions message={message} />
       {activity && message.own && message.seq > 0 && message.seq === lastOwnSeq ? (
         <ReadBy seq={message.seq} members={members} activity={activity} me={me} />
       ) : null}
@@ -50,7 +53,10 @@ const MessageRow = ({ row, context }: { row: Extract<TimelineRow, { kind: 'messa
   );
 };
 
-/** One row of a conversation: an older page on its way, a day, the start of unread messages, or a message. */
+/**
+ * One row of a conversation: an older page on its way, a day, the start of unread messages, what happened to the
+ * room, or a message.
+ */
 export const TimelineRowView = ({ row, context }: { row: TimelineRow; context: RowContext }) => {
   switch (row.kind) {
     case 'older':
@@ -61,5 +67,7 @@ export const TimelineRowView = ({ row, context }: { row: TimelineRow; context: R
       return <UnreadLine />;
     case 'message':
       return <MessageRow row={row} context={context} />;
+    case 'system':
+      return <SystemLine message={row.message} />;
   }
 };

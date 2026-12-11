@@ -10,14 +10,17 @@ const PICKER_KEYS = ['ArrowUp', 'ArrowDown', 'Enter', 'Tab'];
 const movedPick = (key: string, picked: number, count: number): number =>
   (picked + (key === 'ArrowUp' ? -1 : 1) + count) % count;
 
-/** The text of a message field and the `@` picker over it: the members to name, the one picked, and the keys that move it. */
-export const useMentionPicker = (members: MemberInfo[], me: string, initial = '') => {
+/**
+ * The text of a message field and the `@` picker over it: the members to name, `@all` for an admin, the one picked,
+ * and the keys that move it.
+ */
+export const useMentionPicker = (members: MemberInfo[], me: string, initial = '', admin = false) => {
   const [text, setText] = useState(initial);
   const [caret, setCaret] = useState(initial.length);
   const [picked, setPicked] = useState(0);
   const field = useRef<HTMLTextAreaElement>(null);
   const query = mentionQuery(text, caret);
-  const candidates = query ? mentionCandidates(query, members, me) : [];
+  const candidates = query ? mentionCandidates(query, members, me, admin) : [];
 
   const mention = (member: MemberInfo) => {
     if (!query) {

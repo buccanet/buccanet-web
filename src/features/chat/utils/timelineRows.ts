@@ -1,6 +1,7 @@
 /**
  * The rows a conversation draws from its messages: a label at each change of day, the line where unread messages
- * start, and the messages grouped by author. Pure, so the rows are worked out again on any insertion.
+ * start, the messages grouped by author, and what happened to the room on lines of their own. Pure, so the rows
+ * are worked out again on any insertion.
  */
 
 import { startOfDay } from '@/i18n/dates';
@@ -13,7 +14,8 @@ export type TimelineRow =
   | { kind: 'older'; key: string }
   | { kind: 'day'; key: string; day: Date }
   | { kind: 'unread'; key: string }
-  | { kind: 'message'; key: string; message: ChatMessage; startsGroup: boolean; endsGroup: boolean };
+  | { kind: 'message'; key: string; message: ChatMessage; startsGroup: boolean; endsGroup: boolean }
+  | { kind: 'system'; key: string; message: ChatMessage };
 
 interface RowOptions {
   /** Older messages remain to load above the first one. */
@@ -32,7 +34,13 @@ const breaksGroup = (previous: ChatMessage | undefined, message: ChatMessage): b
   || timeOf(message) - timeOf(previous) > GROUP_PAUSE_MS;
 
 const isFirstUnread = (message: ChatMessage, readSeq: number | null, placed: boolean): boolean =>
-  !placed && readSeq !== null && !message.own && message.seq > readSeq;
+  !placed && readSeq !== null && !message.own && !message.system && message.seq > readSeq;
+
+const closeGroup = (row: TimelineRow | undefined): void => {
+  if (row?.kind === 'message') {
+    row.endsGroup = true;
+  }
+};
 
 /** The rows of a conversation, oldest first, each with a key that stays the same across loads. */
 export const timelineRows = (messages: ChatMessage[], { moreBefore, readSeqAtOpen }: RowOptions): TimelineRow[] => {
@@ -53,18 +61,21 @@ export const timelineRows = (messages: ChatMessage[], { moreBefore, readSeqAtOpe
       rows.push({ kind: 'unread', key: 'unread' });
       separated = true;
     }
-    const startsGroup = separated || breaksGroup(previous, message);
     const last = rows.at(-1);
-    if (startsGroup && last?.kind === 'message') {
-      last.endsGroup = true;
+    if (message.system) {
+      closeGroup(last);
+      rows.push({ kind: 'system', key: message.id, message });
+      previous = undefined;
+      continue;
+    }
+    const startsGroup = separated || breaksGroup(previous, message);
+    if (startsGroup) {
+      closeGroup(last);
     }
     rows.push({ kind: 'message', key: message.id, message, startsGroup, endsGroup: false });
     previous = message;
   }
-  const last = rows.at(-1);
-  if (last?.kind === 'message') {
-    last.endsGroup = true;
-  }
+  closeGroup(rows.at(-1));
   return rows;
 };
 

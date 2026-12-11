@@ -16,6 +16,7 @@
   "dependencies": {
     "@tensorpass/aiconnect": "0.1.10",
     "@tensorpass/aiconnect-design": "0.1.10",
+    "emojibase-data": "18.0.0",
     "lucide-react": "1.89.0",
     "qrcode-generator": "2.0.4",
     "react": "19.2.0",

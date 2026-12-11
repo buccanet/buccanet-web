@@ -9,6 +9,7 @@ export const sessionStrings = defineStrings({
     notReady: 'The device is not ready yet.',
     saveFailed: 'This browser could not save the device. Recent changes may be lost after a reload.',
     joinDeclined: 'Your request to join was declined.',
+    changeRefused: (reason: string) => `The relay refused the change, which was undone: ${reason}`,
     historyShared: (name: string, count: number) =>
       `${name} shared ${formatCount(count)} earlier ${plural(count, { one: 'message', other: 'messages' })}.`,
   },
@@ -20,7 +21,9 @@ export const sessionStrings = defineStrings({
     saveFailed: 'Ce navigateur n’a pas pu enregistrer l’appareil. Les derniers changements risquent d’être perdus '
       + 'au prochain rechargement.',
     joinDeclined: 'Votre demande pour rejoindre le salon a été refusée.',
+    changeRefused: (reason: string) => `Le relais a refusé la modification, qui a été annulée : ${reason}`,
     historyShared: (name: string, count: number) =>
-      `${name} a partagé ${formatCount(count)} ${plural(count, { one: 'message antérieur', other: 'messages antérieurs' })}.`,
+      `${name} a partagé ${formatCount(count)} `
+      + `${plural(count, { one: 'message antérieur', other: 'messages antérieurs' })}.`,
   },
 });

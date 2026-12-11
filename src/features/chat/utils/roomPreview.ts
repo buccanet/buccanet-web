@@ -1,6 +1,7 @@
 import type { RoomInfo } from '@/sdk/types';
 
 import { roomStrings } from '../constants/roomStrings';
+import { messageGist, oneLine } from './messageGist';
 
 export interface RoomPreview {
   /** The text is the person's unsent draft, which the list marks as such. */
@@ -8,14 +9,12 @@ export interface RoomPreview {
   text: string;
 }
 
-/** A text on one line, as a list row shows it. */
-const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim();
-
 const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
 
 /**
  * What a room's row says under its name: the draft the person left, else the newest message after `You: ` for
- * the person's own or the author's first name in a group, else how many members the room has.
+ * the person's own or the author's first name in a group, else how many members the room has. What happened to
+ * the room shows without an author.
  */
 export const roomPreview = (room: RoomInfo): RoomPreview => {
   if (room.draft?.trim()) {
@@ -25,6 +24,9 @@ export const roomPreview = (room: RoomInfo): RoomPreview => {
   if (!last) {
     return { draft: false, text: roomStrings.members(room.members.length) };
   }
+  if (last.system) {
+    return { draft: false, text: messageGist(last) };
+  }
   const author = room.peer ? '' : roomStrings.authorPrefix(firstName(last.authorName));
-  return { draft: false, text: `${last.own ? roomStrings.ownPrefix : author}${oneLine(last.text)}` };
+  return { draft: false, text: `${last.own ? roomStrings.ownPrefix : author}${messageGist(last)}` };
 };

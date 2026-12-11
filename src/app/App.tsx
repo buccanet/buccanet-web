@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 
 import { Button } from '@/components/ui/Button';
@@ -30,12 +30,14 @@ const Gate = () => {
   }
   const welcome = state.status === 'needs-device';
   const forgotten = state.failure ?? undefined;
+  const unlessWelcome = (page: ReactNode, reason?: string) =>
+    (welcome ? <WelcomePage reason={forgotten ?? reason} /> : page);
   return (
     <Routes>
-      <Route path="/join/:token" element={welcome ? <WelcomePage reason={forgotten ?? t.joinReason} /> : <JoinPage />} />
-      <Route path="/contact" element={welcome ? <WelcomePage reason={forgotten ?? t.contactReason} /> : <ContactPage />} />
-      <Route path="/link/:token" element={welcome ? <WelcomePage reason={forgotten ?? t.linkReason} /> : <LinkPage />} />
-      <Route path="*" element={welcome ? <WelcomePage reason={forgotten} /> : <Chats />} />
+      <Route path="/join/:token" element={unlessWelcome(<JoinPage />, t.joinReason)} />
+      <Route path="/contact" element={unlessWelcome(<ContactPage />, t.contactReason)} />
+      <Route path="/link/:token" element={unlessWelcome(<LinkPage />, t.linkReason)} />
+      <Route path="*" element={unlessWelcome(<Chats />)} />
     </Routes>
   );
 };
@@ -56,6 +58,7 @@ const Chats = () => (
   <Routes>
     <Route path="/" element={<ChatPage />} />
     <Route path="/chat/:roomId" element={<ChatPage />} />
+    <Route path="/chat/:roomId/m/:messageId" element={<ChatPage />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>
 );

@@ -16,6 +16,11 @@ interface ScrollOptions {
   ready: boolean;
   moreBefore: boolean;
   loadOlder: () => Promise<void>;
+  /** Newer messages remain after the last one loaded, read as the reader nears the foot. */
+  moreAfter: boolean;
+  loadNewer: () => Promise<void>;
+  /** The message the view jumped to. */
+  target: { id: string; at: number } | null;
 }
 
 const lastMessageKey = (rows: TimelineRow[]): string | undefined => rows.findLast((row) => row.kind === 'message')?.key;
@@ -75,35 +80,61 @@ const useStayAtFoot = (scroller: RefObject<HTMLDivElement | null>, atBottom: Ref
     }
   }, [scroller, atBottom]);
 
-/**
- * Where the conversation stands: it opens at the first unread message or at the latest one, follows new messages
- * while the reader is at the foot, leaves the reader in place while they read older ones and counts what arrives,
- * and reads the page before as the reader nears the top.
- */
-export const useConversationScroll = ({ scroller, rows, ready, moreBefore, loadOlder }: ScrollOptions) => {
-  const list = useRef<VirtualizerHandle>(null);
-  const placed = useRef(false);
-  const atBottom = useRef(true);
-  const lastKey = useRef<string | undefined>(undefined);
-  const [following, setFollowing] = useState(true);
-  const [unseen, setUnseen] = useState(0);  const toLatest = useToLatest(scroller, useCallback(() => setUnseen(0), []));
+interface PlaceOptions {
+  rows: TimelineRow[];
+  ready: boolean;
+  target: ScrollOptions['target'];
+  list: RefObject<VirtualizerHandle | null>;
+  placed: RefObject<boolean>;
+  atBottom: RefObject<boolean>;
+  toLatest: () => void;
+  countUnseen: (count: number) => void;
+}
 
+/**
+ * Places the list as rows change: at a message the person jumped to, at the first unread or the latest one when the
+ * room opens, at the foot for new messages while the reader is there or just wrote, and counts the others.
+ */
+const usePlacement = ({ rows, ready, target, list, placed, atBottom, toLatest, countUnseen }: PlaceOptions) => {
+  const lastKey = useRef<string | undefined>(undefined);
+  const jumped = useRef<number | null>(null);
   useLayoutEffect(() => {
     if (!ready || rows.length === 0) {
       return;
     }
     const arrived = arrivedAfter(rows, lastKey.current);
     lastKey.current = lastMessageKey(rows);
-    if (!placed.current) {
+    if (target && jumped.current !== target.at) {
+      jumped.current = target.at;
+      placed.current = true;
+      atBottom.current = false;
+      list.current?.scrollToIndex(Math.max(0, rows.findIndex((row) => row.key === target.id)), { align: 'center' });
+    } else if (!placed.current) {
       placed.current = true;
       placeAtOpen(rows, list.current, toLatest);
     } else if (arrived.length > 0 && (atBottom.current || ownJustWritten(arrived))) {
       toLatest();
     } else if (arrived.length > 0) {
-      setUnseen((count) => count + arrived.filter((row) => row.kind === 'message' && !row.message.own).length);
+      countUnseen(arrived.filter((row) => row.kind === 'message' && !row.message.own).length);
     }
-  }, [rows, ready, toLatest]);
+  }, [rows, ready, toLatest, target, list, placed, atBottom, countUnseen]);
+};
 
+/**
+ * Where the conversation stands: it opens at the first unread message or at the latest one, follows new messages
+ * while the reader is at the foot, leaves the reader in place while they read older ones and counts what arrives,
+ * reads the page before as the reader nears the top, and after a jump the page after as the reader nears the foot.
+ */
+export const useConversationScroll = (options: ScrollOptions) => {
+  const { scroller, rows, ready, moreBefore, loadOlder, moreAfter, loadNewer, target } = options;
+  const list = useRef<VirtualizerHandle>(null);
+  const placed = useRef(false);
+  const atBottom = useRef(true);
+  const [following, setFollowing] = useState(true);
+  const [unseen, setUnseen] = useState(0);
+  const toLatest = useToLatest(scroller, useCallback(() => setUnseen(0), []));
+  const countUnseen = useCallback((count: number) => setUnseen((held) => held + count), []);
+  usePlacement({ rows, ready, target, list, placed, atBottom, toLatest, countUnseen });
   useFillView({ scroller, rows, placed, moreBefore, loadOlder });
 
   const onScroll = useCallback((offset: number) => {
@@ -112,16 +143,17 @@ export const useConversationScroll = ({ scroller, rows, ready, moreBefore, loadO
       return;
     }
     atBottom.current = nearFoot(element);
-    setFollowing(atBottom.current);
+    setFollowing(atBottom.current && !moreAfter);
     if (atBottom.current) {
       setUnseen(0);
     }
     if (placed.current && moreBefore && offset < LOAD_OLDER_PX) {
       void loadOlder();
     }
-  }, [scroller, moreBefore, loadOlder]);
+    if (moreAfter && element.scrollHeight - element.clientHeight - element.scrollTop < LOAD_OLDER_PX) {
+      void loadNewer();
+    }
+  }, [scroller, moreBefore, loadOlder, moreAfter, loadNewer]);
 
-  const onResize = useStayAtFoot(scroller, atBottom);
-
-  return { list, onScroll, onResize, following, unseen, toLatest };
+  return { list, onScroll, onResize: useStayAtFoot(scroller, atBottom), following, unseen, toLatest };
 };

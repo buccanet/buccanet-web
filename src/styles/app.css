@@ -157,6 +157,39 @@
   }
 }
 
+
+/* A reaction that arrives grows from a little under its size, a touch past it, and settles; one that leaves shrinks
+   and fades. A count that changes slides in from below. */
+@keyframes pop-in {
+  0% { opacity: 0; transform: scale(0.85); }
+  60% { opacity: 1; transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+@keyframes pop-out {
+  to { opacity: 0; transform: scale(0.85); }
+}
+@keyframes count-in {
+  from { opacity: 0; transform: translateY(40%); }
+}
+/* A message the person jumped to glows, then fades back. */
+@keyframes glow {
+  0%, 40% { box-shadow: 0 0 0 3px var(--accent-fg); }
+  100% { box-shadow: 0 0 0 3px transparent; }
+}
+@utility pop-in {
+  animation: pop-in 180ms var(--ease-standard);
+}
+@utility pop-out {
+  animation: pop-out 180ms var(--ease-standard) forwards;
+}
+@utility count-in {
+  display: inline-block;
+  animation: count-in 150ms var(--ease-standard);
+}
+@utility glow {
+  animation: glow 1600ms var(--ease-standard);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

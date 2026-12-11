@@ -7,10 +7,11 @@
 
 import init, { BuccanetClient } from './pkg/buccanet.js';
 import { PhotoUrls, photoIdsOf } from './photos';
+import { deleteMediaStore, openMediaStore } from './mediaStore';
 import { archiveState, deleteState, loadState, saveState } from './storage';
 import { EMPTY, mergeActivity, type SessionOptions, type Snapshot } from './snapshot';
 import { sessionStrings } from './strings';
-import type { ClientEvent, Contact, DeviceInfo, Invitation, PendingJoin, RoomInfo } from './types';
+import type { ChatList, ClientEvent, Contact, DeviceInfo, Invitation, PendingJoin, RoomInfo } from './types';
 
 export {
   agentJoinCommand, agentPrompt, agentSilent, agentWakes, checkSecret, inviteMessage,
@@ -129,7 +130,7 @@ export class DeviceSession {
   deleteDevice = async (): Promise<void> => {
     await this.requireClient().deleteThisDevice();
     this.end();
-    await deleteState(this.options.storageKey).finally(() => {
+    await Promise.all([deleteState(this.options.storageKey), deleteMediaStore(this.options.storageKey)]).finally(() => {
       this.publish({ status: 'needs-device', ...EMPTY, live: false, notice: null, failure: null });
     });
   };
@@ -182,16 +183,36 @@ export class DeviceSession {
   };
 
   /**
-   * The events that change a room: its messages, members, requests and what its members do. A room's conversation
-   * follows its messages through `listen`; the list here reads the rooms again for their order, preview and ticks.
+   * The events of a room's messages and the person's lists. A room's conversation follows its messages through
+   * `listen`; the list here reads the rooms again for their order, preview and ticks.
    */
-  private onRoomEvent(event: ClientEvent): boolean {
+  private onMessageEvent(event: ClientEvent): boolean {
     switch (event.type) {
       case 'message':
       case 'outgoing':
       case 'delivery':
+      case 'messageUpdated':
+      case 'messagesRemoved':
         void this.refreshRooms();
         return true;
+      case 'changeRefused':
+        // A refused edit goes back to the composer, which says why; any other change says so here.
+        if (event.text === null) {
+          this.publish({ notice: sessionStrings.changeRefused(event.reason) });
+        }
+        void this.refreshRooms();
+        return true;
+      case 'listsUpdated':
+        this.publish({ lists: event.lists });
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  /** The events that change a room's members, requests and what its members do. */
+  private onRoomEvent(event: ClientEvent): boolean {
+    switch (event.type) {
       case 'joinRequested': {
         const others = this.snapshot.pending.filter((pending) => pending.requestId !== event.request.requestId);
         this.publish({ pending: [...others, event.request] });
@@ -215,7 +236,8 @@ export class DeviceSession {
       case 'activity': {
         const held = this.snapshot.activity[event.roomId] ?? {};
         const activity = mergeActivity(held[event.activity.deviceId], event.activity);
-        this.publish({ activity: { ...this.snapshot.activity, [event.roomId]: { ...held, [activity.deviceId]: activity } } });
+        const room = { ...held, [activity.deviceId]: activity };
+        this.publish({ activity: { ...this.snapshot.activity, [event.roomId]: room } });
         return true;
       }
       default:
@@ -252,7 +274,7 @@ export class DeviceSession {
 
   private handleEvent = (value: unknown): void => {
     const event = value as ClientEvent;
-    if (!this.onRoomEvent(event)) {
+    if (!this.onMessageEvent(event) && !this.onRoomEvent(event)) {
       this.onDeviceEvent(event);
     }
     this.eventListeners.forEach((listener) => listener(event));
@@ -273,6 +295,7 @@ export class DeviceSession {
    */
   private async start(instance: BuccanetClient): Promise<void> {
     this.client = instance;
+    instance.setMediaStore(openMediaStore(this.options.storageKey));
     const photo = (await instance.ownPhoto()) ?? null;
     const me = { deviceId: instance.deviceId(), name: instance.name(), kind: this.options.kind, photo };
     await this.refreshRooms();
@@ -282,6 +305,7 @@ export class DeviceSession {
       blocked: (await instance.blocked()) as Contact[],
       invitations: (await instance.invitations()) as Invitation[],
       devices: (await instance.devices()) as DeviceInfo[],
+      lists: (await instance.lists()) as ChatList[],
     });
     this.followPage(instance);
     void instance.run();

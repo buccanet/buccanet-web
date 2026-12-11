@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MonitorSmartphone, Plus, Shield, Users, type LucideIcon } from 'lucide-react';
+import { MonitorSmartphone, Plus, Shield, Star, Users, type LucideIcon } from 'lucide-react';
 
 import { DesignerCredit } from '@/components/DesignerCredit';
 import { LegalLinks } from '@/components/LegalLinks';
@@ -13,8 +13,10 @@ import { InvitationList } from '@/features/contacts/components/InvitationList';
 import { ProfileButton } from '@/features/profile/components/ProfileButton';
 
 import { roomStrings } from '../constants/roomStrings';
+import { messageStrings } from '../constants/messageStrings';
 import { PrivacyDialog } from './PrivacyDialog';
 import { RoomList } from './RoomList';
+import { StarredDialog } from './StarredDialog';
 
 const FOOTER_BUTTON = 'flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-control px-1 py-2 '
   + 'text-caption text-muted transition hover:bg-raised hover:text-fg active:bg-line';
@@ -36,6 +38,7 @@ export const RoomSidebar = ({ hidden, onCreate }: { hidden: boolean; onCreate: (
   const [privacy, setPrivacy] = useState(false);
   const [contacts, setContacts] = useState(false);
   const [devices, setDevices] = useState(false);
+  const [starred, setStarred] = useState(false);
   return (
     <aside className={`flex w-full flex-col border-e border-line bg-surface md:w-80 ${hidden ? 'max-md:hidden' : ''}`}>
       <header className="flex items-center gap-2 border-b border-line px-4 py-3">
@@ -47,9 +50,10 @@ export const RoomSidebar = ({ hidden, onCreate }: { hidden: boolean; onCreate: (
       <InvitationList />
       <RoomList rooms={state.rooms} hidden={hidden} />
       <footer className="mt-auto space-y-2 border-t border-line px-4 py-3">
-        <div className="grid grid-cols-3 gap-1">
+        <div className="grid grid-cols-4 gap-1">
           <FooterButton icon={Users} label={roomStrings.contacts} onClick={() => setContacts(true)} />
           <FooterButton icon={MonitorSmartphone} label={roomStrings.devices} onClick={() => setDevices(true)} />
+          <FooterButton icon={Star} label={messageStrings.openStarred} onClick={() => setStarred(true)} />
           <FooterButton icon={Shield} label={roomStrings.privacy} onClick={() => setPrivacy(true)} />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -60,6 +64,7 @@ export const RoomSidebar = ({ hidden, onCreate }: { hidden: boolean; onCreate: (
       {privacy ? <PrivacyDialog onClose={() => setPrivacy(false)} /> : null}
       {contacts ? <ContactsDialog onClose={() => setContacts(false)} /> : null}
       {devices ? <DevicesDialog onClose={() => setDevices(false)} /> : null}
+      {starred ? <StarredDialog onClose={() => setStarred(false)} /> : null}
     </aside>
   );
 };

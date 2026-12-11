@@ -1,11 +1,9 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { ArrowDown } from 'lucide-react';
 import { Virtualizer } from 'virtua';
 
 import { Icon } from '@/components/ui/Icon';
 import { useToday } from '@/i18n/useToday';
-import { ReportDialog } from '@/features/report/components/ReportDialog';
-import { messageTarget, type ReportTarget } from '@/features/report/utils/reportTarget';
 import type { Activity, MemberInfo } from '@/sdk/types';
 import { useSession } from '@/sdk/useBuccanet';
 
@@ -21,7 +19,7 @@ interface ConversationProps {
   roomId: string;
   timeline: Timeline;
   me: string;
-  /** The room's members, for their photos, for reports and for who read the person's last message. */
+  /** The room's members, for their photos and for who read the person's last message. */
   members: MemberInfo[];
   /** What the members do; with it, the conversation shows who types and who read. */
   activity?: Record<string, Activity>;
@@ -37,25 +35,22 @@ const JumpToLatest = ({ unseen, onJump }: { unseen: number; onJump: () => void }
     className="enter-overlay absolute end-4 bottom-12 z-10 flex h-11 items-center gap-2 rounded-full border border-line
       bg-surface px-3 text-label text-fg shadow-overlay transition hover:bg-raised active:bg-line"
   >
-    {unseen > 0 ? <span className="font-semibold text-accent-fg">{conversationStrings.newMessages(unseen)}</span> : null}
+    {unseen > 0 ? (
+      <span className="font-semibold text-accent-fg">{conversationStrings.newMessages(unseen)}</span>
+    ) : null}
     <Icon icon={ArrowDown} />
   </button>
 );
 
 /** The context every row reads: who the person is, the members' photos, and what each message offers. */
-const useRowContext = (props: ConversationProps, report: (target: ReportTarget) => void): RowContext => {
+const useRowContext = (props: ConversationProps): RowContext => {
   const { roomId, timeline, me, members, activity } = props;
   const session = useSession();
   const today = useToday();
-  const ownPerson = members.find((member) => member.deviceId === me)?.personId ?? null;
-  const actionsOf = useCallback((row: Extract<TimelineRow, { kind: 'message' }>) => {
-    const target = messageTarget(row.message, members, ownPerson);
-    return {
-      onReport: target ? () => report(target) : undefined,
-      onRetry: () => void retryMessage(session, roomId, row.message.id).then(timeline.put),
-      onDiscard: () => void discardMessage(session, roomId, row.message.id).then(() => timeline.remove(row.message.id)),
-    };
-  }, [members, ownPerson, report, session, roomId, timeline.put, timeline.remove]);
+  const actionsOf = useCallback((row: Extract<TimelineRow, { kind: 'message' }>) => ({
+    onRetry: () => void retryMessage(session, roomId, row.message.id).then(timeline.put),
+    onDiscard: () => void discardMessage(session, roomId, row.message.id).then(() => timeline.remove(row.message.id)),
+  }), [session, roomId, timeline.put, timeline.remove]);
   return {
     me, today, members, activity, actionsOf,
     lastOwnSeq: timeline.messages.findLast((message) => message.own && message.seq > 0)?.seq,
@@ -65,18 +60,25 @@ const useRowContext = (props: ConversationProps, report: (target: ReportTarget) 
 
 /**
  * A room's conversation. Only the rows near the view are mounted; older pages load as the person nears the top while
- * the view stays on the same message; new messages follow the person only while they read the latest ones.
+ * the view stays on the same message; new messages follow the person only while they read the latest ones. After a
+ * jump into older history, newer pages load as the person nears the foot, and the jump button opens the latest page.
  */
 export const Conversation = (props: ConversationProps) => {
   const { timeline, readSeqAtOpen, members, activity, me } = props;
   const scroller = useRef<HTMLDivElement>(null);
-  const [reporting, setReporting] = useState<ReportTarget | null>(null);
   const rows = useMemo(
     () => timelineRows(timeline.messages, { moreBefore: timeline.moreBefore, readSeqAtOpen }),
     [timeline.messages, timeline.moreBefore, readSeqAtOpen],
   );
   const scroll = useConversationScroll({ scroller, rows, ...timeline });
-  const context = useRowContext(props, setReporting);
+  const context = useRowContext(props);
+  const toLatest = () => {
+    if (timeline.moreAfter) {
+      void timeline.toNewest();
+    } else {
+      scroll.toLatest(true);
+    }
+  };
   if (timeline.ready && rows.length === 0) {
     return <div className="grid flex-1 place-items-center p-6 text-label text-muted">{conversationStrings.empty}</div>;
   }
@@ -96,8 +98,7 @@ export const Conversation = (props: ConversationProps) => {
         </div>
       </div>
       {activity ? <ActivityStrip members={members} activity={activity} me={me} /> : null}
-      {scroll.following ? null : <JumpToLatest unseen={scroll.unseen} onJump={() => scroll.toLatest(true)} />}
-      {reporting ? <ReportDialog target={reporting} onClose={() => setReporting(null)} /> : null}
+      {scroll.following ? null : <JumpToLatest unseen={scroll.unseen} onJump={toLatest} />}
     </div>
   );
 };

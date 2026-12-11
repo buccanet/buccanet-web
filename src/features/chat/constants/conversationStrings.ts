@@ -37,6 +37,7 @@ export const conversationStrings = defineStrings({
     mentionList: 'Members to name',
     agent: 'agent',
     person: 'person',
+    everyone: 'everyone in the room',
   },
   fr: {
     label: 'Messages',
@@ -73,5 +74,6 @@ export const conversationStrings = defineStrings({
     mentionList: 'Membres à nommer',
     agent: 'agent',
     person: 'personne',
+    everyone: 'tout le salon',
   },
 });
