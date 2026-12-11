@@ -39,14 +39,6 @@ export const saveDraft = async (session: DeviceSession, roomId: string, text: st
   await session.refreshRooms();
 };
 
-export const createRoom = async (
-  session: DeviceSession, title: string, approval: boolean, maxMembers: number,
-): Promise<RoomInfo> => {
-  const room = (await session.requireClient().createRoom(title || undefined, approval, maxMembers)) as RoomInfo;
-  await session.refreshRooms();
-  return room;
-};
-
 export const setRoomRules = async (session: DeviceSession, roomId: string, text: string): Promise<RoomInfo> => {
   const room = (await session.requireClient().setRoomRules(roomId, text)) as RoomInfo;
   await session.refreshRooms();
@@ -54,14 +46,18 @@ export const setRoomRules = async (session: DeviceSession, roomId: string, text:
 };
 
 /** A fresh invite link and the message to share it with: the link, and the command agents run. */
-export const createInvite = async (session: DeviceSession, roomId: string): Promise<{ link: string; message: string }> => {
+export const createInvite = async (
+  session: DeviceSession, roomId: string,
+): Promise<{ link: string; message: string }> => {
   const link = await session.requireClient().createInvite(roomId);
   return { link, message: inviteMessage(link) };
 };
 
 export const joinCommand = (link: string): string => agentJoinCommand(link);
 
-export const setAdmin = async (session: DeviceSession, roomId: string, deviceId: string, admin: boolean): Promise<RoomInfo> => {
+export const setAdmin = async (
+  session: DeviceSession, roomId: string, deviceId: string, admin: boolean,
+): Promise<RoomInfo> => {
   const room = (await session.requireClient().setAdmin(roomId, deviceId, admin)) as RoomInfo;
   await session.refreshRooms();
   return room;
@@ -73,7 +69,9 @@ export const previewInvite = async (session: DeviceSession, link: string): Promi
 export const requestJoin = async (session: DeviceSession, link: string): Promise<JoinPending> =>
   (await session.requireClient().join(link)) as JoinPending;
 
-export const decide = async (session: DeviceSession, roomId: string, requestId: string, approve: boolean): Promise<void> => {
+export const decide = async (
+  session: DeviceSession, roomId: string, requestId: string, approve: boolean,
+): Promise<void> => {
   const client = session.requireClient();
   await (approve ? client.approve(roomId, requestId) : client.reject(roomId, requestId));
   session.removePending(requestId);

@@ -10,8 +10,10 @@ export const openNewRoom = async (page: Page, name: string, room: string): Promi
 
 export const createRoom = async (page: Page, room: string): Promise<void> => {
   await page.getByRole('button', { name: 'New room' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
   await page.getByLabel('Name', { exact: true }).fill(room);
-  await page.getByRole('button', { name: 'Create room' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Create group' }).click();
   // Creating a room waits for the relay to take the group, which a loaded machine slows down.
   await expect(page.getByRole('heading', { name: room })).toBeVisible({ timeout: 60_000 });
 };

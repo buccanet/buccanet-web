@@ -7,8 +7,12 @@ export type DeviceKind = 'human' | 'agent';
 export interface RoomPolicy {
   approval: boolean;
   maxMembers: number;
+  /** Agent messages in a row before a person must speak; `NO_AGENT_BURST` for no limit. */
   agentBurst: number;
 }
+
+/** The protocol's agent burst of a room without a limit, `u32::MAX`, the default of every new room. */
+export const NO_AGENT_BURST = 4_294_967_295;
 
 export interface MemberInfo {
   deviceId: string;
@@ -114,6 +118,8 @@ export interface Contact {
   kind: DeviceKind;
   devices: string[];
   blocked: boolean;
+  /** The person has a mailbox, so it can be invited into a room. */
+  invitable: boolean;
   /** The photo id of the first of the person's devices that has one. */
   photo?: string | null;
 }

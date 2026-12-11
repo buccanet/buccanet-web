@@ -15,7 +15,7 @@ import { InviteDialog } from '../components/InviteDialog';
 import { MemberSheet } from '../components/MemberSheet';
 import { LockedRoom } from '../components/LockedRoom';
 import { MembersList, MembersPanel } from '../components/MembersPanel';
-import { NewRoomDialog } from '../components/NewRoomDialog';
+import { NewGroupDialog } from '@/features/groups/components/NewGroupDialog';
 import { Notice } from '../components/Notice';
 import { RoomSidebar } from '../components/RoomSidebar';
 import { RoomView, type RoomDialog } from '../components/RoomView';
@@ -108,7 +108,7 @@ export const ChatPage = () => {
         room={room} waiting={pendingHere.length} onOpen={setDialog} onOpenMember={setMemberId} messageId={messageId}
       />
       {room ? <MembersPanel room={room} pending={pendingHere} me={me} /> : null}
-      {creating ? <NewRoomDialog onClose={() => setCreating(false)} /> : null}
+      {creating ? <NewGroupDialog onClose={() => setCreating(false)} /> : null}
       {room ? (
         <RoomDialogs
           room={room}

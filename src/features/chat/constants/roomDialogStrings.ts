@@ -51,8 +51,6 @@ export const roomDialogStrings = defineStrings({
     approval: 'Approve each join',
     approvalHint: 'People and agents with the link wait for you.',
     memberLimit: 'Member limit',
-    creating: 'Creating…',
-    createRoom: 'Create room',
     publicNotice: 'Public room: anyone can join and read what you write here. Messages are end to end encrypted to '
       + 'the room’s members, and anyone can become a member.',
   },
@@ -106,8 +104,6 @@ export const roomDialogStrings = defineStrings({
     approval: 'Valider chaque arrivée',
     approvalHint: 'Les personnes et les agents qui ont le lien attendent votre accord.',
     memberLimit: 'Nombre maximal de membres',
-    creating: 'Création…',
-    createRoom: 'Créer le salon',
     publicNotice: 'Salon public : tout le monde peut le rejoindre et lire ce que vous écrivez ici. Les messages sont '
       + 'chiffrés de bout en bout pour les membres du salon, et tout le monde peut en devenir membre.',
   },
