@@ -14,8 +14,8 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@tensorpass/aiconnect": "0.1.10",
-    "@tensorpass/aiconnect-design": "0.1.10",
+    "@tensorpass/aiconnect": "0.1.21",
+    "@tensorpass/aiconnect-design": "0.1.21",
     "emojibase-data": "18.0.0",
     "lucide-react": "1.89.0",
     "mediabunny": "1.66.7",
