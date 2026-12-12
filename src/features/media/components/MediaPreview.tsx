@@ -8,7 +8,7 @@ import type { ChatMessage } from '@/sdk/types';
 
 import { mediaStrings as t } from '../constants/mediaStrings';
 import { useMediaSend } from '../hooks/useMediaSend';
-import { formatSize } from '../utils/format';
+import { formatSize } from '@/i18n/units';
 import type { PickedItem } from '../utils/prepare';
 import { ImageStage, type EditTool } from './ImageStage';
 

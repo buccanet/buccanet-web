@@ -1,11 +1,13 @@
 /** Turns what the person picked into the drafts `queueMedia` takes: compressed, measured and with a thumbnail. */
 
+import { formatSize } from '@/i18n/units';
 import type { AttachmentDraft } from '@/sdk/messageTypes';
+import { attachmentMaxBytes } from '@/sdk/session';
 import type { AttachmentKind } from '@/sdk/types';
 
 import { mediaStrings } from '../constants/mediaStrings';
 import { runImageJob, type CropBox, type Stroke } from './imageJob';
-import { MAX_BYTES, videoFacts } from './video';
+import { videoFacts } from './video';
 import { runVideoJob } from './videoJob';
 
 /** A photo's longest side in pixels, and in HD. */
@@ -62,10 +64,11 @@ const prepareImage = async (item: PickedItem, hd: boolean): Promise<AttachmentDr
 
 const prepareVideo = async (item: PickedItem, onProgress: (share: number) => void): Promise<AttachmentDraft> => {
   const facts = await videoFacts(item.file);
-  const fits = item.file.size <= MAX_BYTES;
-  const blob = fits ? item.file : await runVideoJob({ source: item.file, maxBytes: MAX_BYTES }, onProgress);
-  if (blob.size > MAX_BYTES) {
-    throw new Error(mediaStrings.tooLarge(item.file.name));
+  const maxBytes = attachmentMaxBytes();
+  const fits = item.file.size <= maxBytes;
+  const blob = fits ? item.file : await runVideoJob({ source: item.file, maxBytes }, onProgress);
+  if (blob.size > maxBytes) {
+    throw new Error(mediaStrings.tooLarge(item.file.name, formatSize(attachmentMaxBytes())));
   }
   return {
     kind: 'video', mime: fits ? item.file.type || 'video/mp4' : 'video/mp4', name: item.file.name,
@@ -83,8 +86,8 @@ export const prepareDraft = async (
   if (item.kind === 'video') {
     return prepareVideo(item, onProgress);
   }
-  if (item.file.size > MAX_BYTES) {
-    throw new Error(mediaStrings.tooLarge(item.file.name));
+  if (item.file.size > attachmentMaxBytes()) {
+    throw new Error(mediaStrings.tooLarge(item.file.name, formatSize(attachmentMaxBytes())));
   }
   return {
     kind: item.kind, mime: item.file.type || 'application/octet-stream', name: item.file.name,

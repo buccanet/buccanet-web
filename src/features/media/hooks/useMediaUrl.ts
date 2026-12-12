@@ -4,9 +4,8 @@ import type { AttachmentView } from '@/sdk/types';
 import { useSession } from '@/sdk/useBuccanet';
 
 import { mediaBytes, mediaThumbnail } from '../api/media';
+import { cachedUrl, keepUrl } from '../utils/urlCache';
 
-/** Object URLs of attachments this page already read, by attachment id and size, kept for the page's life. */
-const urls = new Map<string, string>();
 
 const thumbnailType = (bytes: Uint8Array): string => {
   if (bytes[0] === 0x89) {
@@ -22,11 +21,12 @@ const thumbnailType = (bytes: Uint8Array): string => {
 export const useMediaUrl = (attachment: AttachmentView, whole: boolean): string | null => {
   const session = useSession();
   const key = `${attachment.id}:${whole ? 'whole' : 'thumb'}`;
-  const [url, setUrl] = useState<string | null>(urls.get(key) ?? null);
+  const [url, setUrl] = useState<string | null>(cachedUrl(key) ?? null);
   const ready = attachment.state === 'ready' || attachment.state === 'uploading';
   useEffect(() => {
-    if (urls.has(key) || (whole && !ready)) {
-      setUrl(urls.get(key) ?? null);
+    const kept = cachedUrl(key);
+    if (kept || (whole && !ready)) {
+      setUrl(kept ?? null);
       return undefined;
     }
     let current = true;
@@ -36,8 +36,7 @@ export const useMediaUrl = (attachment: AttachmentView, whole: boolean): string 
         return;
       }
       const type = whole ? attachment.mime : thumbnailType(bytes);
-      const made = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type }));
-      urls.set(key, made);
+      const made = keepUrl(key, new Blob([bytes as Uint8Array<ArrayBuffer>], { type }));
       if (current) {
         setUrl(made);
       }

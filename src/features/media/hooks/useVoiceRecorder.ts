@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { setRecording } from '@/features/chat/actions';
 import type { AttachmentDraft } from '@/sdk/messageTypes';
+import { useSession } from '@/sdk/useBuccanet';
 
 import { mediaStrings as t } from '../constants/mediaStrings';
 import { dropVoiceDraft, keepVoiceDraft, readVoiceDraft } from '../utils/voiceDrafts';
@@ -127,6 +129,18 @@ const useLiveRecording = () => {
 
 type LiveRecording = ReturnType<typeof useLiveRecording>;
 
+/** Tells the room while the microphone records, and that it stopped once paused, reviewed, sent or left. */
+const useRecordingSignal = (roomId: string, active: boolean) => {
+  const session = useSession();
+  useEffect(() => {
+    if (!active) {
+      return undefined;
+    }
+    void setRecording(session, roomId, true);
+    return () => void setRecording(session, roomId, false);
+  }, [session, roomId, active]);
+};
+
 /**
  * A recording the person left in a room comes back for review when the room opens again; leaving the room while
  * recording keeps what was recorded so far, until it is sent or discarded.
@@ -168,6 +182,7 @@ export const useVoiceRecorder = (roomId: string) => {
     setPhase('review');
   };
   useKeptDraft(roomId, live, showReview);
+  useRecordingSignal(roomId, phase === 'recording' || phase === 'locked');
   const cancel = () => {
     void stop();
     void dropVoiceDraft(roomId);

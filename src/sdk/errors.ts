@@ -3,17 +3,22 @@
  * so the client the page uses words the codes it knows once, at its edge, and keeps the code on the error.
  */
 
+import { formatSize } from '@/i18n/units';
+
+import { attachmentMaxBytes } from './pkg/buccanet.js';
 import { sessionStrings } from './strings';
 
 /** The words of each code the person should read in the app's language. */
-const WORDS: Record<string, string> = {
+const WORDS: Record<string, () => string> = {
   /** A device made admin a moment ago is still setting up its admin key. */
-  admin_pending: sessionStrings.adminPending,
+  admin_pending: () => sessionStrings.adminPending,
+  /** A file over the largest attachment a message carries. */
+  attachment_too_large: () => sessionStrings.attachmentTooLarge(formatSize(attachmentMaxBytes())),
 };
 
 const worded = (cause: unknown): unknown => {
   const code = (cause as { code?: unknown } | null)?.code;
-  const words = typeof code === 'string' ? WORDS[code] : undefined;
+  const words = typeof code === 'string' ? WORDS[code]?.() : undefined;
   return words ? Object.assign(new Error(words), { code }) : cause;
 };
 

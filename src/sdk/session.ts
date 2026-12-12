@@ -15,7 +15,7 @@ import { sessionStrings } from './strings';
 import type { ChatList, ClientEvent, Contact, DeviceInfo, Invitation, PendingJoin, RoomInfo } from './types';
 
 export {
-  agentJoinCommand, agentPrompt, agentSilent, agentWakes, checkSecret, inviteMessage,
+  agentJoinCommand, agentPrompt, agentSilent, agentWakes, attachmentMaxBytes, checkSecret, inviteMessage,
 } from './pkg/buccanet.js';
 export type { Me, SessionOptions, SessionStatus, Snapshot } from './snapshot';
 

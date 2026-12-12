@@ -5,7 +5,7 @@ import { IconButton } from '@/components/ui/IconButton';
 
 import { mediaStrings as t } from '../constants/mediaStrings';
 import type { VoiceRecorder } from '../hooks/useVoiceRecorder';
-import { formatDuration } from '../utils/format';
+import { formatDuration } from '@/i18n/units';
 
 const BAR = 'flex min-h-11 flex-1 items-center gap-2 rounded-control border border-line bg-surface px-2';
 

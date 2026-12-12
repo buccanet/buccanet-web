@@ -7,7 +7,7 @@ import type { AttachmentView } from '@/sdk/types';
 import { mediaStrings as t } from '../constants/mediaStrings';
 import { useMediaUrl } from '../hooks/useMediaUrl';
 import { cycleRate, pauseVoice, playVoice, registerVoice, seekVoice, usePlayback } from '../hooks/useVoicePlayback';
-import { formatDuration } from '../utils/format';
+import { formatDuration } from '@/i18n/units';
 import { ProgressRing } from './ProgressRing';
 
 interface VoicePlayerProps {

@@ -4,7 +4,7 @@ import { IconButton } from '@/components/ui/IconButton';
 
 import { mediaStrings as t } from '../constants/mediaStrings';
 import { cycleRate, pauseVoice, resumeVoice, stopVoice, usePlayback } from '../hooks/useVoicePlayback';
-import { formatDuration } from '../utils/format';
+import { formatDuration } from '@/i18n/units';
 
 const BAR = 'enter-overlay fixed inset-x-4 bottom-24 z-40 mx-auto flex max-w-md items-center gap-2 rounded-menu border '
   + 'border-line bg-surface px-2 shadow-overlay';

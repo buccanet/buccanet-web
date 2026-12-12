@@ -1,6 +1,6 @@
 /** Sizes and lengths of attachments as the page's language writes them. */
 
-import { locale } from '@/i18n/locale';
+import { locale } from './locale';
 
 const UNITS = ['byte', 'kilobyte', 'megabyte'] as const;
 

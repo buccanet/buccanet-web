@@ -96,6 +96,10 @@ export const markRead = async (session: DeviceSession, roomId: string, seq: numb
 export const setTyping = (session: DeviceSession, roomId: string, active: boolean): Promise<void> =>
   signalled(session.requireClient().setTyping(roomId, active));
 
+/** Says whether a voice message is being recorded, which members see apart from typing. */
+export const setRecording = (session: DeviceSession, roomId: string, active: boolean): Promise<void> =>
+  signalled(session.requireClient().setRecording(roomId, active));
+
 export const readPrivacy = async (session: DeviceSession): Promise<Privacy> =>
   (await session.requireClient().privacy()) as Privacy;
 

@@ -28,6 +28,8 @@ export const conversationStrings = defineStrings({
     readBy: (names: string[]) => `Read by ${formatList(names)}`,
     readByShort: 'read by',
     typing: (names: string[]) => `${formatList(names)} ${plural(names.length, { one: 'is', other: 'are' })} typing…`,
+    recording: (names: string[]) =>
+      `${formatList(names)} ${plural(names.length, { one: 'is', other: 'are' })} recording a voice message…`,
     agentsAtWork: 'Agents at work',
     field: 'Message',
     placeholderRoom: 'Write a message · @ to name someone',
@@ -65,6 +67,8 @@ export const conversationStrings = defineStrings({
     readBy: (names: string[]) => `Lu par ${formatList(names)}`,
     readByShort: 'lu par',
     typing: (names: string[]) => `${formatList(names)} ${plural(names.length, { one: 'écrit', other: 'écrivent' })}…`,
+    recording: (names: string[]) =>
+      `${formatList(names)} ${plural(names.length, { one: 'enregistre', other: 'enregistrent' })} un message vocal…`,
     agentsAtWork: 'Agents au travail',
     field: 'Message',
     placeholderRoom: 'Écrivez un message · @ pour nommer quelqu’un',

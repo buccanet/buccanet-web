@@ -32,16 +32,24 @@ export const ReadBy = ({ seq, ...props }: ActivityLinesProps & { seq: number }) 
   );
 };
 
-/** Who types now. */
+/** Who records a voice message now, and who types, each said apart. */
 const TypingLine = (props: ActivityLinesProps) => {
-  const typing = others(props).filter((member) => props.activity[member.deviceId]?.typing);
-  if (typing.length === 0) {
-    return null;
-  }
+  const recording = others(props).filter((member) => props.activity[member.deviceId]?.recording);
+  const typing = others(props).filter((member) =>
+    props.activity[member.deviceId]?.typing && !props.activity[member.deviceId]?.recording);
   return (
-    <p className="truncate text-caption italic text-muted">
-      {conversationStrings.typing(typing.map((member) => member.name))}
-    </p>
+    <>
+      {recording.length > 0 ? (
+        <p className="truncate text-caption italic text-muted">
+          {conversationStrings.recording(recording.map((member) => member.name))}
+        </p>
+      ) : null}
+      {typing.length > 0 ? (
+        <p className="truncate text-caption italic text-muted">
+          {conversationStrings.typing(typing.map((member) => member.name))}
+        </p>
+      ) : null}
+    </>
   );
 };
 

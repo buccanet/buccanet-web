@@ -2,9 +2,6 @@
 
 import { runImageJob } from './imageJob';
 
-/** The largest attachment a message carries. */
-export const MAX_BYTES = 16 * 1024 * 1024;
-
 export interface VideoFacts {
   width: number;
   height: number;

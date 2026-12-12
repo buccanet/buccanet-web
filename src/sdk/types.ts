@@ -94,6 +94,15 @@ export interface RoomInfo {
   unreadMentions: number;
   /** The first of them, to jump to. */
   firstUnreadMention?: string | null;
+  /** A direct chat whose other person is not a contact: a calm warning shows, with Add and Block. */
+  stranger: boolean;
+}
+
+/** A person shared in a message as a contact card. */
+export interface SharedContact {
+  personId: string;
+  name: string;
+  kind: DeviceKind;
 }
 
 /** A list of rooms the person made, such as Work or Family. */
@@ -140,6 +149,8 @@ export interface Activity {
   deviceId: string;
   presence: Presence;
   typing: boolean;
+  /** Recording a voice message, which shows apart from typing; `typing` is true with it. */
+  recording: boolean;
   readSeq?: number;
   /** What an agent at work says it does, such as `Drafting release notes`, while it shows working. */
   step?: string | null;
@@ -200,6 +211,10 @@ export interface ChatMessage {
   system?: SystemEvent;
   /** When the message disappears, in ms since the epoch. */
   expiresAtMs?: number;
+  /** The message is only emoji, this many (1 to 3), which apps show larger; 0 otherwise. */
+  largeEmoji: number;
+  /** A person shared as a contact card, which `addSharedContact` adds. */
+  contact?: SharedContact;
   /** A preview of the text's first link, made by the sender's device. */
   linkPreview?: LinkPreview;
   /** A kind of message this version does not show; `text` holds what its sender wrote for such versions. */

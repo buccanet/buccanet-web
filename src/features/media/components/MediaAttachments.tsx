@@ -7,7 +7,7 @@ import { useSession } from '@/sdk/useBuccanet';
 
 import { mediaStrings as t } from '../constants/mediaStrings';
 import { useMediaUrl } from '../hooks/useMediaUrl';
-import { formatDuration, formatSize } from '../utils/format';
+import { formatDuration, formatSize } from '@/i18n/units';
 import { cancelUpload, resumeUpload } from '../api/media';
 import { ProgressRing, type UploadControl } from './ProgressRing';
 import { VoicePlayer } from './VoicePlayer';

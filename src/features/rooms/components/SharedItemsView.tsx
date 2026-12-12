@@ -4,7 +4,7 @@ import { FileText } from 'lucide-react';
 import { Icon } from '@/components/ui/Icon';
 import { VoicePlayer } from '@/features/media/components/VoicePlayer';
 import { useMediaUrl } from '@/features/media/hooks/useMediaUrl';
-import { formatSize } from '@/features/media/utils/format';
+import { formatSize } from '@/i18n/units';
 import type { AttachmentView } from '@/sdk/types';
 
 import { roomInfoStrings as t } from '../constants/roomInfoStrings';

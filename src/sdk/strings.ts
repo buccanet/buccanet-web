@@ -11,6 +11,7 @@ export const sessionStrings = defineStrings({
     joinDeclined: 'Your request to join was declined.',
     changeRefused: (reason: string) => `The relay refused the change, which was undone: ${reason}`,
     adminPending: 'Your admin role is being set up. Try again in a moment.',
+    attachmentTooLarge: (limit: string) => `This file is larger than the ${limit} a message carries.`,
     historyShared: (name: string, count: number) =>
       `${name} shared ${formatCount(count)} earlier ${plural(count, { one: 'message', other: 'messages' })}.`,
   },
@@ -24,6 +25,7 @@ export const sessionStrings = defineStrings({
     joinDeclined: 'Votre demande pour rejoindre le salon a été refusée.',
     changeRefused: (reason: string) => `Le relais a refusé la modification, qui a été annulée : ${reason}`,
     adminPending: 'Votre rôle d’administrateur se met en place. Réessayez dans un instant.',
+    attachmentTooLarge: (limit: string) => `Ce fichier dépasse les ${limit} qu’un message transporte.`,
     historyShared: (name: string, count: number) =>
       `${name} a partagé ${formatCount(count)} `
       + `${plural(count, { one: 'message antérieur', other: 'messages antérieurs' })}.`,
