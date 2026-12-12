@@ -1,17 +1,17 @@
 import {
   useEffect, useLayoutEffect, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent, type RefObject,
 } from 'react';
-import { Check, SendHorizontal } from 'lucide-react';
+import { Check, Keyboard, SendHorizontal, Smile } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { IconButton } from '@/components/ui/IconButton';
 import { AttachMenu } from '@/features/media/components/AttachMenu';
 import { MediaPreview } from '@/features/media/components/MediaPreview';
 import { MicButton } from '@/features/media/components/MicButton';
 import { RecordingBar } from '@/features/media/components/RecordingBar';
 import type { ComposerMedia } from '@/features/media/hooks/useComposerMedia';
 import { pickFiles } from '@/features/media/utils/filePicker';
-import { useGatheringComposers } from '@/features/gatherings/hooks/useGatheringComposers';
 import type { ChatMessage, MemberInfo } from '@/sdk/types';
 import { useSession } from '@/sdk/useBuccanet';
 
@@ -19,10 +19,12 @@ import { setTyping } from '../actions';
 import { conversationStrings } from '../constants/conversationStrings';
 import { messageStrings } from '../constants/messageStrings';
 import type { ComposerModeState } from '../hooks/useComposerMode';
+import { useComposerExtras } from '../hooks/useComposerExtras';
 import { useDraft } from '../hooks/useDraft';
 import { useMentionPicker } from '../hooks/useMentionPicker';
 import { useQueuedSend } from '../hooks/useQueuedSend';
 import { ComposerBanner } from './ComposerBanner';
+import { EmojiGrid } from './conversation/EmojiGrid';
 import { MentionList } from './MentionList';
 
 interface ComposerProps {
@@ -169,11 +171,48 @@ const Field = ({ picker, props, onKeyDown }: FieldProps) => {
   );
 };
 
+interface ComposerRowProps {
+  props: ComposerProps;
+  picker: Picker;
+  send: () => void;
+  emoji: { open: boolean; toggle: () => void };
+  extras: ReturnType<typeof useComposerExtras>['extras'];
+}
+
+/** The row under the conversation: the paperclip, the emoji, the field or the recording, and Send or the mic. */
+const ComposerRow = ({ props, picker, send, emoji, extras }: ComposerRowProps) => {
+  const { media, composerMode } = props;
+  const { mode, end } = composerMode;
+  const { phase } = media.recorder;
+  const sendVoice = () => void media.sendVoice(mode?.kind === 'reply' ? mode.message.id : undefined).then(end);
+  const typed = Boolean(picker.text.trim()) || mode?.kind === 'edit';
+  return (
+    <div className="flex items-end gap-2">
+      {phase === 'idle' ? <AttachMenu onFiles={media.addFiles} extras={extras} /> : null}
+      {phase === 'idle' ? (
+        <IconButton
+          icon={emoji.open ? Keyboard : Smile} active={emoji.open} aria-expanded={emoji.open}
+          label={emoji.open ? messageStrings.closeEmojiPanel : messageStrings.emojiPanel}
+          onMouseDown={(event) => event.preventDefault()} onClick={emoji.toggle}
+        />
+      ) : null}
+      {phase === 'idle'
+        ? <Field picker={picker} props={props} onKeyDown={keysOf(picker, { leave: mode ? end : null, send })} />
+        : <RecordingBar recorder={media.recorder} onSend={sendVoice} />}
+      {typed ? <SendButton editing={mode?.kind === 'edit'} disabled={!picker.text.trim()} /> : null}
+      {!typed && (phase === 'idle' || phase === 'recording')
+        ? <MicButton recorder={media.recorder} onSend={sendVoice} />
+        : null}
+    </div>
+  );
+};
+
 /**
- * The message field of one room, with the paperclip and the microphone. Enter sends and Shift Enter adds a line; a
- * key that confirms an input method candidate never sends. Sending saves the text in the outbox and never waits for
- * the network, and texts sent in a row leave in that order. Escape leaves a reply or an edit; pasted files go to
- * the preview, and with an empty field the microphone records a voice message.
+ * The message field of one room, with the paperclip, the emoji panel and the microphone. Enter sends and Shift Enter
+ * adds a line; a key that confirms an input method candidate never sends. Sending saves the text in the outbox and
+ * never waits for the network, and texts sent in a row leave in that order. Escape leaves a reply or an edit; pasted
+ * files go to the preview, and with an empty field the microphone records a voice message. The emoji panel takes
+ * the keyboard's place under the field, which keeps its focus and caret.
  */
 export const Composer = (props: ComposerProps) => {
   const { roomId, members, me, admin, draft, onQueued, composerMode, media } = props;
@@ -184,15 +223,13 @@ export const Composer = (props: ComposerProps) => {
   });
   useDraft(roomId, useBorrowedField(picker, composerMode));
   useAutoHeight(picker.field, picker.text);
+  const [emojiOpen, setEmojiOpen] = useState(false);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     send();
   };
-  const { phase } = media.recorder;
-  const sendVoice = () => void media.sendVoice(mode?.kind === 'reply' ? mode.message.id : undefined).then(end);
-  const typed = Boolean(picker.text.trim()) || mode?.kind === 'edit';
   const shownError = error ?? media.recorder.error;
-  const gatherings = useGatheringComposers(roomId, onQueued);
+  const extras = useComposerExtras(roomId, onQueued);
   return (
     <form onSubmit={submit} className={FORM}>
       {picker.candidates.length > 0 ? (
@@ -200,18 +237,13 @@ export const Composer = (props: ComposerProps) => {
       ) : null}
       {mode ? <ComposerBanner mode={mode} onCancel={end} /> : null}
       {shownError ? <p role="alert" className="px-1 pb-2 text-label text-danger">{shownError}</p> : null}
-      <div className="flex items-end gap-2">
-        {phase === 'idle' ? <AttachMenu onFiles={media.addFiles} extras={gatherings.extras} /> : null}
-        {phase === 'idle'
-          ? <Field picker={picker} props={props} onKeyDown={keysOf(picker, { leave: mode ? end : null, send })} />
-          : <RecordingBar recorder={media.recorder} onSend={sendVoice} />}
-        {typed ? <SendButton editing={mode?.kind === 'edit'} disabled={!picker.text.trim()} /> : null}
-        {!typed && (phase === 'idle' || phase === 'recording')
-          ? <MicButton recorder={media.recorder} onSend={sendVoice} />
-          : null}
-      </div>
+      <ComposerRow
+        props={props} picker={picker} send={send} extras={extras.extras}
+        emoji={{ open: emojiOpen, toggle: () => setEmojiOpen(!emojiOpen) }}
+      />
+      {emojiOpen ? <div className="h-72 pt-3"><EmojiGrid keepFocus onPick={picker.insert} /></div> : null}
       {media.items.length > 0 ? <Preview {...props} /> : null}
-      {gatherings.dialog}
+      {extras.dialogs}
     </form>
   );
 };

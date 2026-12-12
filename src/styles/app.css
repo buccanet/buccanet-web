@@ -31,6 +31,15 @@
   --scrim: rgb(0 0 0 / 0.6);
   --overlay-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
   --selection: rgb(198 244 50 / 0.35);
+  /* Authors' names in groups, one per member by its id, each readable on the bubble in its theme. */
+  --author-1: #c6f432;
+  --author-2: #7cc4ff;
+  --author-3: #ffb547;
+  --author-4: #ff8fab;
+  --author-5: #9ee6c4;
+  --author-6: #c3a6ff;
+  --author-7: #ffd166;
+  --author-8: #6ee7f0;
   /* Over photos and videos, and in the media viewer: light on dark in both themes, as pictures need. */
   --media-scrim: rgb(0 0 0 / 0.55);
   --media-fg: #ffffff;
@@ -56,6 +65,14 @@
     --warn: #8f5400;
     --danger: #c42b2b;
     --bubble-own: #e4f3bd;
+    --author-1: #4b6e00;
+    --author-2: #0a64ad;
+    --author-3: #8f5400;
+    --author-4: #b0305a;
+    --author-5: #1f7a55;
+    --author-6: #6b3fc4;
+    --author-7: #7a5a00;
+    --author-8: #0b6f78;
     --bubble: #ffffff;
     --scrim: rgb(21 24 29 / 0.4);
     --overlay-shadow: 0 12px 32px rgb(21 24 29 / 0.16);
@@ -84,6 +101,13 @@
   --text-title--line-height: 1.4;
   --text-display: 1.75rem;
   --text-display--line-height: 1.2;
+  /* A message of one to three emoji alone shows larger, the fewer the larger. */
+  --text-emoji-1: 3rem;
+  --text-emoji-1--line-height: 1.15;
+  --text-emoji-2: 2.5rem;
+  --text-emoji-2--line-height: 1.15;
+  --text-emoji-3: 2rem;
+  --text-emoji-3--line-height: 1.2;
 
   /* Radii by role: a control, a small control, a bubble, a menu, a sheet. Avatars of people stay round. */
   --radius-small: 0.5rem;
@@ -116,6 +140,14 @@
   --color-bubble-own: var(--bubble-own);
   --color-bubble: var(--bubble);
   --color-scrim: var(--scrim);
+  --color-author-1: var(--author-1);
+  --color-author-2: var(--author-2);
+  --color-author-3: var(--author-3);
+  --color-author-4: var(--author-4);
+  --color-author-5: var(--author-5);
+  --color-author-6: var(--author-6);
+  --color-author-7: var(--author-7);
+  --color-author-8: var(--author-8);
   --color-media-scrim: var(--media-scrim);
   --color-media-fg: var(--media-fg);
   --color-viewer: var(--viewer);

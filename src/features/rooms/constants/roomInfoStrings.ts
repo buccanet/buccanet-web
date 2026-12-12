@@ -4,6 +4,7 @@ import { defineStrings, formatCount, plural } from '@/i18n/catalog';
 export const roomInfoStrings = defineStrings({
   en: {
     open: 'Room info',
+    openOf: (name: string) => `${name}, room info`,
     title: 'Room info',
     name: 'Name',
     description: 'Description',
@@ -45,6 +46,7 @@ export const roomInfoStrings = defineStrings({
   },
   fr: {
     open: 'Infos du salon',
+    openOf: (name: string) => `${name}, infos du salon`,
     title: 'Infos du salon',
     name: 'Nom',
     description: 'Description',

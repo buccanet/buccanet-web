@@ -30,14 +30,32 @@ const FOOTER_BUTTON = 'flex min-h-11 min-w-0 flex-col items-center justify-cente
   + 'text-caption text-muted transition hover:bg-raised hover:text-fg active:bg-line';
 
 /** One of the sidebar's destinations: its icon over its name, so a longer translation still fits. */
-const FooterButton = ({ icon, label, onClick }: { icon: LucideIcon; label: string; onClick: () => void }) => (
-  <button type="button" className={FOOTER_BUTTON} onClick={onClick}>
+interface FooterButtonProps {
+  icon: LucideIcon;
+  label: string;
+  /** The destination is open now. */
+  active: boolean;
+  onClick: () => void;
+}
+
+const FooterButton = ({ icon, label, active, onClick }: FooterButtonProps) => (
+  <button
+    type="button" className={`${FOOTER_BUTTON} ${active ? 'bg-raised text-fg' : ''}`} aria-pressed={active}
+    onClick={onClick}
+  >
     <Icon icon={icon} size="1.25rem" />
     <span className="max-w-full truncate">{label}</span>
   </button>
 );
 
 type FooterDialog = 'settings' | 'contacts' | 'devices' | 'starred' | null;
+
+const DESTINATIONS: { key: Exclude<FooterDialog, null>; icon: LucideIcon; label: string }[] = [
+  { key: 'contacts', icon: Users, label: roomStrings.contacts },
+  { key: 'devices', icon: MonitorSmartphone, label: roomStrings.devices },
+  { key: 'starred', icon: Star, label: messageStrings.openStarred },
+  { key: 'settings', icon: Settings, label: roomStrings.settings },
+];
 
 /** The sidebar's destinations and the app's legal line, each destination a dialog over the page. */
 const SidebarFooter = () => {
@@ -46,10 +64,12 @@ const SidebarFooter = () => {
   return (
     <footer className="mt-auto space-y-2 border-t border-line px-4 py-3">
       <div className="grid grid-cols-4 gap-1">
-        <FooterButton icon={Users} label={roomStrings.contacts} onClick={() => setOpen('contacts')} />
-        <FooterButton icon={MonitorSmartphone} label={roomStrings.devices} onClick={() => setOpen('devices')} />
-        <FooterButton icon={Star} label={messageStrings.openStarred} onClick={() => setOpen('starred')} />
-        <FooterButton icon={Settings} label={roomStrings.settings} onClick={() => setOpen('settings')} />
+        {DESTINATIONS.map((destination) => (
+          <FooterButton
+            key={destination.key} icon={destination.icon} label={destination.label} active={open === destination.key}
+            onClick={() => setOpen(destination.key)}
+          />
+        ))}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <LegalLinks />

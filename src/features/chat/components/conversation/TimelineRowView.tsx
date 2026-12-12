@@ -1,7 +1,9 @@
-import { formatDayLabel } from '@/i18n/dates';
+import { common } from '@/i18n/common';
+import { formatClock, formatDayLabel } from '@/i18n/dates';
 import type { Activity, MemberInfo } from '@/sdk/types';
 
 import { conversationStrings } from '../../constants/conversationStrings';
+import { messageStrings } from '../../constants/messageStrings';
 import type { TimelineRow } from '../../utils/timelineRows';
 import { ReadBy } from '../ActivityLines';
 import { Bubble, BubbleReactions, type BubbleActions } from './Bubble';
@@ -40,8 +42,12 @@ const MessageRow = ({ row, context }: { row: Extract<TimelineRow, { kind: 'messa
   const { message } = row;
   const { me, members, activity, lastOwnSeq } = context;
   const actions = context.actionsOf(row);
+  const author = message.own ? common.you : message.authorName;
+  const label = messageStrings.messageLabel(author, formatClock(new Date(message.at)));
   return (
-    <div className={row.startsGroup ? 'pt-3' : 'pt-1'}>
+    <div
+      role="article" aria-label={label} className={row.startsGroup ? 'pt-3' : 'pt-1'}
+    >
       <Bubble
         message={message} startsGroup={row.startsGroup}
         mentionsMe={message.mentions.includes(me) || Boolean(message.mentionsAll && !message.own)}

@@ -1,15 +1,17 @@
 import { Link } from 'react-router';
-import { ChevronLeft, Info, Link2, Search, Timer, UserPlus, Users } from 'lucide-react';
+import { ChevronLeft, Link2, Search, Timer, UserPlus, Users } from 'lucide-react';
 
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
-import type { RoomInfo } from '@/sdk/types';
-
+import { RoomAvatar } from '@/features/rooms/components/RoomAvatar';
 import { roomInfoStrings } from '@/features/rooms/constants/roomInfoStrings';
 import { searchStrings } from '@/features/search/constants/searchStrings';
 import { formatSpan } from '@/i18n/dates';
+import type { RoomInfo } from '@/sdk/types';
+import { useBuccanet } from '@/sdk/useBuccanet';
 
 import { roomStrings } from '../constants/roomStrings';
+import { headerStatus } from '../utils/headerStatus';
 import { roomName } from '../utils/roomName';
 
 export type RoomDialog = 'people' | 'rules' | 'invite' | 'add' | 'info';
@@ -40,29 +42,48 @@ const PeopleButton = ({ waiting, onOpen }: Pick<RoomHeaderProps, 'waiting' | 'on
  * The room's name and members, and the icons that open its dialogs. A direct chat stays between its two persons,
  * so it offers no Add people.
  */
+const LIVE = 'italic text-accent-fg';
+const TITLE = 'flex min-w-0 flex-1 items-center gap-3 rounded-control px-1 py-1 text-start transition '
+  + 'hover:bg-raised active:bg-line';
+
+/**
+ * The room's face, name and status as one target that opens its details. The status line keeps its height, so a
+ * typing or recording note that comes and goes never moves the header.
+ */
+const TitleButton = ({ room, onOpen }: { room: RoomInfo; onOpen: () => void }) => {
+  const { activity, me } = useBuccanet();
+  const status = headerStatus(room, activity[room.roomId] ?? {}, me?.deviceId ?? '');
+  return (
+    <button type="button" className={TITLE} onClick={onOpen} aria-label={roomInfoStrings.openOf(roomName(room))}>
+      <RoomAvatar room={room} size={40} />
+      <span className="min-w-0 flex-1">
+        <span className="flex h-6 items-center gap-1 text-body font-semibold">
+          <span role="heading" aria-level={1} className="truncate">{roomName(room)}</span>
+          {room.disappearingSecs > 0 ? (
+            <span
+              role="img" aria-label={roomInfoStrings.disappearingOn(formatSpan(room.disappearingSecs))}
+              className="text-muted"
+            >
+              <Icon icon={Timer} size="0.875rem" />
+            </span>
+          ) : null}
+        </span>
+        <span aria-live="polite" className={`block h-5 truncate text-caption ${status.live ? LIVE : 'text-muted'}`}>
+          {status.text}
+        </span>
+      </span>
+    </button>
+  );
+};
+
 export const RoomHeader = ({ room, waiting, onOpen, onSearch }: RoomHeaderProps) => (
   <header className="flex items-center gap-1 border-b border-line px-2 py-1 md:ps-4">
     <Link to="/" className={BACK} aria-label={roomStrings.back}>
       <Icon icon={ChevronLeft} className="rtl:-scale-x-100" />
     </Link>
-    <div className="min-w-0 flex-1 px-1">
-      <h1 className="flex items-center gap-1 truncate text-body font-semibold">
-        {roomName(room)}
-        {room.disappearingSecs > 0 ? (
-          <span
-            role="img"
-            aria-label={roomInfoStrings.disappearingOn(formatSpan(room.disappearingSecs))}
-            className="text-muted"
-          >
-            <Icon icon={Timer} size="0.875rem" />
-          </span>
-        ) : null}
-      </h1>
-      <p className="truncate text-caption text-muted">{room.members.map((member) => member.name).join(', ')}</p>
-    </div>
+    <TitleButton room={room} onOpen={() => onOpen('info')} />
     {onSearch ? <IconButton icon={Search} label={searchStrings.inRoom} onClick={onSearch} /> : null}
     <PeopleButton waiting={waiting} onOpen={onOpen} />
-    <IconButton icon={Info} label={roomInfoStrings.open} onClick={() => onOpen('info')} />
     {room.peer ? null : <IconButton icon={UserPlus} label={roomStrings.addPeople} onClick={() => onOpen('add')} />}
     <IconButton icon={Link2} label={roomStrings.invite} onClick={() => onOpen('invite')} />
   </header>

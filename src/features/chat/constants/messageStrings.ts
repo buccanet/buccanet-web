@@ -79,6 +79,10 @@ export const messageStrings = defineStrings({
     emojiSearch: 'Search emoji',
     emojiNone: 'No emoji matches.',
     emojiLoading: 'Loading emoji…',
+    emojiRecent: 'Recent',
+    emojiAll: 'All emoji',
+    emojiPanel: 'Emoji',
+    closeEmojiPanel: 'Close the emoji',
     starredTitle: 'Starred messages',
     starredEmpty: 'No starred message. Star a message to find it here.',
     starredGone: 'This message is no longer on this device.',
@@ -87,6 +91,7 @@ export const messageStrings = defineStrings({
     unsupported: 'Update Buccanet to see this message.',
     disappears: 'Disappears',
     forwardNeedsDownload: 'Open its photos, videos and files first',
+    messageLabel: (author: string, time: string) => `Message from ${author}, ${time}`,
     nextMention: (count: number) => `Next mention of you, ${formatCount(count)} unread`,
     mentionBadge: (count: number) =>
       `${formatCount(count)} unread ${plural(count, { one: 'mention', other: 'mentions' })}`,
@@ -176,6 +181,10 @@ export const messageStrings = defineStrings({
     emojiSearch: 'Rechercher un emoji',
     emojiNone: 'Aucun emoji ne correspond.',
     emojiLoading: 'Chargement des emoji…',
+    emojiRecent: 'Récents',
+    emojiAll: 'Tous les emoji',
+    emojiPanel: 'Emoji',
+    closeEmojiPanel: 'Fermer les emoji',
     starredTitle: 'Messages favoris',
     starredEmpty: 'Aucun message favori. Ajoutez un message aux favoris pour le retrouver ici.',
     starredGone: 'Ce message n’est plus sur cet appareil.',
@@ -184,6 +193,7 @@ export const messageStrings = defineStrings({
     unsupported: 'Mettez Buccanet à jour pour voir ce message.',
     disappears: 'Éphémère',
     forwardNeedsDownload: 'Ouvrez d’abord ses photos, vidéos et fichiers',
+    messageLabel: (author: string, time: string) => `Message de ${author}, ${time}`,
     nextMention: (count: number) =>
       `Mention suivante, ${formatCount(count)} ${plural(count, { one: 'non lue', other: 'non lues' })}`,
     mentionBadge: (count: number) =>

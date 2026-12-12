@@ -13,6 +13,7 @@ import { conversationStrings } from '../../constants/conversationStrings';
 import { messageStrings } from '../../constants/messageStrings';
 import { useBubbleGestures } from '../../hooks/useBubbleGestures';
 import { QUICK_REACTIONS, useInteractions, type Interactions } from '../../hooks/useInteractions';
+import { authorColor } from '../../utils/authorColor';
 import { BubbleContent } from './BubbleContent';
 import { ReactionPills } from './ReactionPills';
 
@@ -48,8 +49,9 @@ const bubbleClass = ({ message, startsGroup, mentionsMe }: BubbleProps, glowing:
   glowing ? 'glow' : '',
 ].join(' ');
 
+/** The author's name in its own color; agents also in mono, as everywhere. */
 const authorClass = (message: ChatMessage): string =>
-  message.authorKind === 'agent' ? 'font-mono text-agent' : 'text-accent-fg';
+  `${authorColor(message.senderDeviceId)} ${message.authorKind === 'agent' ? 'font-mono' : ''}`;
 
 /** A message the relay refused: its reason, and the way to send it again or let it go. */
 const Failed = ({ message, onRetry, onDiscard }: Pick<BubbleProps, 'message' | 'onRetry' | 'onDiscard'>) => (

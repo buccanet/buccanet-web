@@ -32,6 +32,20 @@ interface ContentProps {
   children?: ReactNode;
 }
 
+/** The text size of a message: larger for one, two or three emoji alone, as the core counts them. */
+const textSize = (largeEmoji: number): string => {
+  switch (largeEmoji) {
+    case 1:
+      return 'text-emoji-1';
+    case 2:
+      return 'text-emoji-2';
+    case 3:
+      return 'text-emoji-3';
+    default:
+      return 'text-body';
+  }
+};
+
 /** The text of a message, with its time and tick at the end of its last line when they fit there. */
 const TextWithMeta = ({ message, interactions }: ContentProps) => {
   const members = interactions?.members;
@@ -41,7 +55,7 @@ const TextWithMeta = ({ message, interactions }: ContentProps) => {
     ? (deviceId: string) => (deviceId === EVERYONE.deviceId ? undefined : openMember(deviceId))
     : undefined;
   return (
-    <p className="relative whitespace-pre-wrap break-words text-body select-text">
+    <p className={`relative whitespace-pre-wrap break-words select-text ${textSize(message.largeEmoji)}`}>
       {message.deleted ? (
         <span className="italic text-muted">{messageStrings.deleted}</span>
       ) : (
@@ -53,9 +67,9 @@ const TextWithMeta = ({ message, interactions }: ContentProps) => {
   );
 };
 
-/** The text shows unless a poll or an event carries it, or the message has only attachments. */
+/** The text shows unless a poll, an event or a contact card carries it, or the message has only attachments. */
 const showsText = (message: ChatMessage, carries: boolean): boolean =>
-  message.deleted || (!message.poll && !message.event && (Boolean(message.text) || !carries));
+  message.deleted || (!message.poll && !message.event && !message.contact && (Boolean(message.text) || !carries));
 
 /**
  * What a bubble holds, top to bottom: the Forwarded label, the message it answers, what it carries, and its text

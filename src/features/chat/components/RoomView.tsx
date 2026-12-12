@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { DropZone } from '@/features/media/components/DropZone';
 import { useComposerMedia } from '@/features/media/hooks/useComposerMedia';
 import { useFileDrop } from '@/features/media/hooks/useFileDrop';
+import { StrangerBanner, type Person } from '@/features/contacts/components/StrangerBanner';
 import { RoomSearchBar } from '@/features/search/components/RoomSearchBar';
 import type { RoomInfo } from '@/sdk/types';
 import { useBuccanet } from '@/sdk/useBuccanet';
@@ -39,6 +40,15 @@ interface RoomViewProps {
 const placeholderOf = (room: RoomInfo): string => {
   const peer = roomPeer(room);
   return peer ? conversationStrings.placeholderDirect(peer.name) : conversationStrings.placeholderRoom;
+};
+
+/**
+ * The other person of a direct chat who is not a contact, named as any of the person's rooms knows it, since the
+ * person may not have joined the chat yet.
+ */
+const strangerOf = (room: RoomInfo, rooms: RoomInfo[]): Person | null => {
+  const member = rooms.flatMap((held) => held.members).find((held) => held.personId === room.peer);
+  return room.peer && member ? { personId: room.peer, name: member.name } : null;
 };
 
 /** Jumps once to the message the address names, as soon as the room's history is read. */
@@ -121,6 +131,7 @@ export const RoomView = ({ room, waiting, onOpen, onOpenMember, messageId }: Roo
   const { timeline, composer, state, bulk, media } = useRoomMessages(room, me, onOpenMember);
   const drop = useFileDrop(room.mayWrite !== false ? media.addFiles : null);
   const [searching, setSearching] = useState(false);
+  const stranger = room.stranger ? strangerOf(room, snapshot.rooms) : null;
   useMarkRead(room.roomId, timeline.messages.findLast((message) => message.seq > 0)?.seq, room.readSeq);
   useJumpAtOpen(timeline, state.interactions.jumpTo, messageId);
   const mentions = useMentionJumps(room, timeline.messages, state.interactions.jumpTo);
@@ -133,6 +144,7 @@ export const RoomView = ({ room, waiting, onOpen, onOpenMember, messageId }: Roo
       />
       {room.pinned.length > 0 ? <PinnedBar pinned={room.pinned} onJump={state.interactions.jumpTo} /> : null}
       {room.listed ? <PublicRoomNotice /> : null}
+      {stranger ? <StrangerBanner roomId={room.roomId} peer={stranger} /> : null}
       <InteractionsContext value={state.interactions}>
         <Conversation
           roomId={room.roomId} timeline={timeline} me={me} members={room.members}

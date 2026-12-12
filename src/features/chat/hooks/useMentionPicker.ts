@@ -83,5 +83,13 @@ export const useMentionPicker = (members: MemberInfo[], me: string, initial = ''
     setPicked(0);
   };
 
-  return { text, setText, field, candidates, picked, mention, pickerKey, onChange, setCaret };
+  /** Puts text at the caret, such as an emoji from the panel, and the caret after it. */
+  const insert = (added: string) => {
+    const at = Math.min(caret, text.length);
+    setText(text.slice(0, at) + added + text.slice(at));
+    setCaret(at + added.length);
+    placeCaret(at + added.length);
+  };
+
+  return { text, setText, field, candidates, picked, mention, insert, pickerKey, onChange, setCaret };
 };

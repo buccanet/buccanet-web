@@ -1,7 +1,7 @@
 /** Contact changes, through the SDK client of the person's device. Each comes back as the new list. */
 
 import type { DeviceSession } from '@/sdk/session';
-import type { Contact, FriendName, RoomInfo } from '@/sdk/types';
+import type { ChatMessage, Contact, FriendName, RoomInfo } from '@/sdk/types';
 
 export const addContact = async (session: DeviceSession, personId: string): Promise<Contact[]> =>
   (await session.requireClient().addContact(personId)) as Contact[];
@@ -47,3 +47,17 @@ export const answerInvitation = async (session: DeviceSession, letterId: string,
   await (accept ? client.acceptInvitation(letterId) : client.declineInvitation(letterId));
   await session.refreshInvitations();
 };
+
+/** Shares a person in a room as a contact card, which members may add. */
+export const queueContact = async (
+  session: DeviceSession, roomId: string, personId: string,
+): Promise<ChatMessage> => {
+  const message = (await session.requireClient().queueContact(roomId, personId)) as ChatMessage;
+  void session.refreshRooms();
+  return message;
+};
+
+/** Adds the person a message shared as a contact card, once its card checks out. */
+export const addSharedContact = async (
+  session: DeviceSession, roomId: string, messageId: string,
+): Promise<Contact[]> => (await session.requireClient().addSharedContact(roomId, messageId)) as Contact[];
