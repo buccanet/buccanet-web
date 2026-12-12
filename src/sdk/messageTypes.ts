@@ -8,6 +8,8 @@ export interface MessageActions {
   copy: boolean;
   react: boolean;
   forward: boolean;
+  /** Forwarding waits until this device holds the message's attachments. */
+  forwardNeedsDownload: boolean;
   edit: boolean;
   deleteForEveryone: boolean;
   pin: boolean;

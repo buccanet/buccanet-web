@@ -100,7 +100,7 @@ const useMenuActions = (
     open(null);
     const calls: Record<MenuAction, () => void> = {
       reply: () => composer.reply(message),
-      edit: () => composer.edit(message),
+      edit: () => (message.poll ? open({ kind: 'pollQuestion', message }) : composer.edit(message)),
       copy: () => void navigator.clipboard.writeText(copiedText([message], common.you))
         .then(() => session.showNotice(messageStrings.copied)),
       forward: () => open({ kind: 'forward', messages: [message] }),

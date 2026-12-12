@@ -86,6 +86,7 @@ export const messageStrings = defineStrings({
     jumpGone: 'This message is no longer on this device.',
     unsupported: 'Update Buccanet to see this message.',
     disappears: 'Disappears',
+    forwardNeedsDownload: 'Open its photos, videos and files first',
     nextMention: (count: number) => `Next mention of you, ${formatCount(count)} unread`,
     mentionBadge: (count: number) =>
       `${formatCount(count)} unread ${plural(count, { one: 'mention', other: 'mentions' })}`,
@@ -182,6 +183,7 @@ export const messageStrings = defineStrings({
     jumpGone: 'Ce message n’est plus sur cet appareil.',
     unsupported: 'Mettez Buccanet à jour pour voir ce message.',
     disappears: 'Éphémère',
+    forwardNeedsDownload: 'Ouvrez d’abord ses photos, vidéos et fichiers',
     nextMention: (count: number) =>
       `Mention suivante, ${formatCount(count)} ${plural(count, { one: 'non lue', other: 'non lues' })}`,
     mentionBadge: (count: number) =>

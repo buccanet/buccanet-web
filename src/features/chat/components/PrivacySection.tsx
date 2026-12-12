@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 
 import { LegalLinks } from '@/components/LegalLinks';
-import { Modal } from '@/components/ui/Modal';
 import { Toggle } from '@/components/ui/Toggle';
 import type { Privacy } from '@/sdk/types';
 import { useSession } from '@/sdk/useBuccanet';
@@ -20,7 +19,7 @@ const SIGNALS: readonly { key: keyof Privacy; label: string; hint: string }[] = 
  * What this device shares with its rooms, and the app's privacy policy and terms. As in Signal, a signal this device
  * keeps to itself stops showing from others too.
  */
-export const PrivacyDialog = ({ onClose }: { onClose: () => void }) => {
+export const PrivacySection = () => {
   const session = useSession();
   const [privacy, setPrivacy] = useState<Privacy | null>(null);
   useEffect(() => {
@@ -35,7 +34,8 @@ export const PrivacyDialog = ({ onClose }: { onClose: () => void }) => {
     void savePrivacy(session, next);
   };
   return (
-    <Modal title={t.privacyTitle} onClose={onClose}>
+    <section aria-label={t.privacyTitle} className="space-y-4">
+      <h3 className="text-body font-semibold">{t.privacyTitle}</h3>
       {privacy ? (
         <div className="space-y-4">
           {SIGNALS.map(({ key, label, hint }) => (
@@ -53,6 +53,6 @@ export const PrivacyDialog = ({ onClose }: { onClose: () => void }) => {
         {t.policyNote}
       </p>
       <LegalLinks />
-    </Modal>
+    </section>
   );
 };

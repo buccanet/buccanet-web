@@ -20,6 +20,21 @@ const allowing = async (
   return inOrder(messages.filter((_, index) => actions[index]?.[action]));
 };
 
+interface ForwardCounts {
+  sent: number;
+  waiting: number;
+  all: number;
+  rooms: number;
+}
+
+/** What a forward of several messages says: the ones waiting for their attachments first, then any left out. */
+const forwardNotice = ({ sent, waiting, all, rooms }: ForwardCounts) => {
+  if (waiting > 0) {
+    return messageStrings.forwardNeedsDownload;
+  }
+  return all > sent ? messageStrings.forwardSkipped(all - sent) : messageStrings.forwardDone(rooms);
+};
+
 /** How many of the messages may be deleted for everyone now, once known. */
 export const useDeletableForEveryone = (messages: ChatMessage[]): number | null => {
   const session = useSession();
@@ -45,9 +60,9 @@ export const useBulkActions = (roomId: string, { put, remove }: Timeline) => {
     for (const message of allowed) {
       await changes.forwardMessage(session, roomId, message.id, roomIds);
     }
-    const skipped = messages.length - allowed.length;
-    const said = skipped > 0 ? messageStrings.forwardSkipped(skipped) : messageStrings.forwardDone(roomIds.length);
-    session.showNotice(said);
+    const waiting = await allowing(session, messages, 'forwardNeedsDownload');
+    const counts = { sent: allowed.length, waiting: waiting.length, all: messages.length, rooms: roomIds.length };
+    session.showNotice(forwardNotice(counts));
   }, [session, roomId]);
   const copy = useCallback(async (messages: ChatMessage[]) => {
     const allowed = await allowing(session, messages, 'copy');

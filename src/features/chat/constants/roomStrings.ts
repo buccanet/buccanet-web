@@ -20,7 +20,7 @@ export const roomStrings = defineStrings({
     offline: 'Offline',
     contacts: 'Contacts',
     devices: 'Devices',
-    privacy: 'Privacy',
+    settings: 'Settings',
     back: 'Back to rooms',
     people: 'People',
     peopleWaiting: (count: number) =>
@@ -47,7 +47,7 @@ export const roomStrings = defineStrings({
     offline: 'Hors ligne',
     contacts: 'Contacts',
     devices: 'Appareils',
-    privacy: 'Confidentialité',
+    settings: 'Réglages',
     back: 'Retour aux salons',
     people: 'Membres',
     peopleWaiting: (count: number) =>

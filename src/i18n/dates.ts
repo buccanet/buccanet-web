@@ -72,3 +72,15 @@ export const formatSpan = (secs: number): string => {
 /** A moment as a list of events shows it: its time today, else its short date and time, such as `12 Dec, 14:32`. */
 export const formatMoment = (date: Date, now: Date): string =>
   (daysBefore(date, now) === 0 ? clock.format(date) : `${shortDate.format(date)}, ${clock.format(date)}`);
+
+const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+const RELATIVE_STEPS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ['day', 86_400_000], ['hour', 3_600_000], ['minute', 60_000],
+];
+
+/** How far a moment lies from now in the largest whole unit, such as `in 3 hours` or `in 2 days`. */
+export const formatFromNow = (ms: number, now: number): string => {
+  const span = ms - now;
+  const [unit, size] = RELATIVE_STEPS.find(([, length]) => Math.abs(span) >= length) ?? ['minute', 60_000];
+  return relative.format(Math.round(span / size), unit);
+};

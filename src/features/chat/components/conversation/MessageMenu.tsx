@@ -27,6 +27,8 @@ interface Entry {
   label: string;
   icon: LucideIcon;
   danger?: boolean;
+  /** Why the action waits, shown under its name while it cannot run yet. */
+  waiting?: string;
 }
 
 /** The actions a message allows now, in the order every platform shows them. */
@@ -34,7 +36,10 @@ const entriesOf = (message: ChatMessage, actions: MessageActions, reportable: bo
   const entries: (Entry | false)[] = [
     actions.reply && { action: 'reply', label: messageStrings.reply, icon: Reply },
     actions.copy && Boolean(message.text) && { action: 'copy', label: messageStrings.copy, icon: Copy },
-    actions.forward && { action: 'forward', label: messageStrings.forward, icon: Forward },
+    (actions.forward || actions.forwardNeedsDownload) && {
+      action: 'forward', label: messageStrings.forward, icon: Forward,
+      waiting: actions.forwardNeedsDownload ? messageStrings.forwardNeedsDownload : undefined,
+    },
     !message.deleted && message.seq > 0 && {
       action: 'star', label: message.starred ? messageStrings.unstar : messageStrings.star,
       icon: message.starred ? StarOff : Star,
@@ -54,8 +59,8 @@ const entriesOf = (message: ChatMessage, actions: MessageActions, reportable: bo
 
 const REACT_BAR = 'flex items-center gap-1 border-b border-line pb-1';
 const EMOJI = 'grid size-10 place-items-center rounded-full text-title transition hover:bg-raised active:scale-90';
-const ITEM = 'flex min-h-10 w-full items-center gap-3 rounded-small px-3 text-start text-label hover:bg-raised '
-  + 'focus:bg-raised focus:outline-none active:bg-line';
+const ITEM = 'flex min-h-10 w-full items-center gap-3 rounded-small px-3 py-1 text-start text-label '
+  + 'enabled:hover:bg-raised focus:bg-raised focus:outline-none enabled:active:bg-line disabled:opacity-70';
 
 /** Six quick emoji and the full picker; the person's current one is ringed, and a tap on it takes it back. */
 interface ReactBarProps {
@@ -104,10 +109,13 @@ export const MessageMenu = ({ message, actions, anchor, reportable, onReact, onA
         {entriesOf(message, actions, reportable).map((entry) => (
           <button
             key={entry.action} type="button" role="menuitem" onClick={() => onAction(entry.action)}
-            className={`${ITEM} ${entry.danger ? 'text-danger' : 'text-fg'}`}
+            className={`${ITEM} ${entry.danger ? 'text-danger' : 'text-fg'}`} disabled={Boolean(entry.waiting)}
           >
             <Icon icon={entry.icon} className={entry.danger ? '' : 'text-muted'} />
-            {entry.label}
+            <span className="min-w-0 flex-1">
+              {entry.label}
+              {entry.waiting ? <span className="block text-caption text-muted">{entry.waiting}</span> : null}
+            </span>
           </button>
         ))}
       </div>

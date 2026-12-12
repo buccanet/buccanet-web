@@ -6,6 +6,7 @@
  */
 
 import init, { BuccanetClient } from './pkg/buccanet.js';
+import { withWordedErrors } from './errors';
 import { PhotoUrls, photoIdsOf } from './photos';
 import { deleteMediaStore, openMediaStore } from './mediaStore';
 import { archiveState, deleteState, loadState, saveState } from './storage';
@@ -284,8 +285,10 @@ export class DeviceSession {
   private async loadPending(): Promise<void> {
     const client = this.requireClient();
     const admin = this.snapshot.rooms.filter((room) => room.admin);
-    const lists = await Promise.all(admin.map((room) => client.pendingRequests(room.roomId) as Promise<PendingJoin[]>));
-    this.publish({ pending: lists.flat() });
+    // A room whose admin role is still being set up refuses for now; its requests come with its next update.
+    const reads = admin.map((room) => client.pendingRequests(room.roomId) as Promise<PendingJoin[]>);
+    const lists = await Promise.allSettled(reads);
+    this.publish({ pending: lists.flatMap((list) => (list.status === 'fulfilled' ? list.value : [])) });
   }
 
   /**
@@ -294,7 +297,7 @@ export class DeviceSession {
    * knows the device says so through `deviceUnknown`.
    */
   private async start(instance: BuccanetClient): Promise<void> {
-    this.client = instance;
+    this.client = withWordedErrors(instance);
     instance.setMediaStore(openMediaStore(this.options.storageKey));
     const photo = (await instance.ownPhoto()) ?? null;
     const me = { deviceId: instance.deviceId(), name: instance.name(), kind: this.options.kind, photo };

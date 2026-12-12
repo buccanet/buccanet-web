@@ -62,7 +62,10 @@ export interface RoomInfo {
   lastMessage?: ChatMessage | null;
   /** What the person started writing here and has not sent. */
   draft?: string | null;
+  /** The level the room notifies at: its own, or its category's default. */
   notifications: NotificationLevel;
+  /** The person chose a level for this room; false, it follows the default of direct chats or groups. */
+  notificationsChosen: boolean;
   /** The messages pinned for the room's members, oldest pin first. */
   pinned: Quote[];
   /** When the person pinned the room to the top of the list; `rooms()` lists pinned rooms first. */

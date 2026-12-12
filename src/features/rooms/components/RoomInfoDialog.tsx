@@ -33,6 +33,12 @@ interface RoomInfoDialogProps {
   onClose: () => void;
 }
 
+/** The level a room notifies at, said as the default when it follows the default of its category. */
+const levelText = (room: RoomInfo): string => {
+  const level = roomListStrings.levels[room.notifications];
+  return room.notificationsChosen ? level : roomListStrings.useDefault(level);
+};
+
 const ROW = 'flex min-h-11 w-full items-center gap-3 rounded-small px-2 text-start text-label hover:bg-raised';
 
 /** The room's members, each opening its sheet, with their verified and admin marks. */
@@ -89,7 +95,7 @@ const PersonalSettings = ({ room, actions, onOpenRules }: PersonalSettingsProps)
   <section className="space-y-1">
     <button type="button" className={ROW} onClick={actions.openNotifications}>
       <Icon icon={Bell} className="text-muted" /><span className="flex-1">{t.notifications}</span>
-      <span className="text-caption text-muted">{roomListStrings.levels[room.notifications]}</span>
+      <span className="text-caption text-muted">{levelText(room)}</span>
     </button>
     <button type="button" className={ROW} onClick={actions.openWallpaper}>
       <Icon icon={Palette} className="text-muted" />{t.wallpaper}

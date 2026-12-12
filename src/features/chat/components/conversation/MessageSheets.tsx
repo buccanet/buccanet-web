@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { Snackbar } from '@/components/ui/Snackbar';
+import { PollQuestionDialog } from '@/features/gatherings/components/PollQuestionDialog';
 import { MediaViewer } from '@/features/media/components/MediaViewer';
 import { ReportDialog } from '@/features/report/components/ReportDialog';
 import { messageTarget } from '@/features/report/utils/reportTarget';
@@ -92,6 +93,15 @@ const RoomMedia = ({ messages, attachmentId, onClose }: RoomMediaProps) => {
   return first ? <MediaViewer items={[first, ...rest]} startId={attachmentId} onClose={onClose} /> : null;
 };
 
+/** The question of a poll the person asked, to change within the edit window. */
+const PollQuestionOf = ({ message, state }: { message: ChatMessage; state: MessageInteractions }) =>
+  (message.poll ? (
+    <PollQuestionDialog
+      message={message} question={message.poll.question} onChanged={state.interactions.showChanged}
+      onClose={() => state.setSheet(null)}
+    />
+  ) : null);
+
 /** The sheet open over the conversation, with the message it is about as it stands now. */
 const OpenSheet = ({ sheet, props }: { sheet: MessageSheet; props: MessageSheetsProps }) => {
   const { state, bulk, members, me } = props;
@@ -126,6 +136,8 @@ const OpenSheet = ({ sheet, props }: { sheet: MessageSheet; props: MessageSheets
       return <DeleteSheet messages={sheet.messages} state={state} bulk={bulk} />;
     case 'pin':
       return <PinDialog onPin={(durationMs) => bulk.pin(sheet.message, durationMs)} onClose={close} />;
+    case 'pollQuestion':
+      return <PollQuestionOf message={sheet.message} state={state} />;
     case 'viewer':
       return <RoomMedia messages={props.messages} attachmentId={sheet.attachmentId} onClose={close} />;
   }

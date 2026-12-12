@@ -10,6 +10,7 @@ export const sessionStrings = defineStrings({
     saveFailed: 'This browser could not save the device. Recent changes may be lost after a reload.',
     joinDeclined: 'Your request to join was declined.',
     changeRefused: (reason: string) => `The relay refused the change, which was undone: ${reason}`,
+    adminPending: 'Your admin role is being set up. Try again in a moment.',
     historyShared: (name: string, count: number) =>
       `${name} shared ${formatCount(count)} earlier ${plural(count, { one: 'message', other: 'messages' })}.`,
   },
@@ -22,6 +23,7 @@ export const sessionStrings = defineStrings({
       + 'au prochain rechargement.',
     joinDeclined: 'Votre demande pour rejoindre le salon a été refusée.',
     changeRefused: (reason: string) => `Le relais a refusé la modification, qui a été annulée : ${reason}`,
+    adminPending: 'Votre rôle d’administrateur se met en place. Réessayez dans un instant.',
     historyShared: (name: string, count: number) =>
       `${name} a partagé ${formatCount(count)} `
       + `${plural(count, { one: 'message antérieur', other: 'messages antérieurs' })}.`,

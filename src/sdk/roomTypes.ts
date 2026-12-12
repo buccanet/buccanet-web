@@ -1,5 +1,7 @@
 /** Mirrors of the SDK's room settings, polls, events and the room events shown among the messages. */
 
+import type { NotificationLevel } from './types';
+
 /** An event a member proposes; times are RFC 3339 instants, shown in each member's time zone. */
 export interface EventInfo {
   title: string;
@@ -29,6 +31,8 @@ export interface PollView {
   closed: boolean;
   /** How many persons answered. */
   voters: number;
+  /** When answers stop, in ms since the epoch, for a poll with a deadline. */
+  closesAtMs?: number | null;
 }
 
 /** An event with its answers so far, by the names of those who gave them. */
@@ -64,6 +68,13 @@ export interface LinkPreview {
 
 /** What a room's details gather: photos and videos, files, voice messages, links or polls. */
 export type SharedKind = 'media' | 'files' | 'voice' | 'links' | 'polls';
+
+/** How rooms without a level of their own notify, and whether reactions to the person's messages do. */
+export interface NotificationDefaults {
+  direct: NotificationLevel;
+  groups: NotificationLevel;
+  reactions: boolean;
+}
 
 /** What an admin changes of a room's settings; an absent field stays as it is. */
 export interface SettingsEdit {

@@ -48,6 +48,7 @@ export const roomListStrings = defineStrings({
       mentions: 'Mentions and replies only', off: 'Off',
     },
     listsOf: (room: string) => `Lists of ${room}`,
+    useDefault: (level: string) => `Default (${level})`,
   },
   fr: {
     filters: 'Afficher les salons',
@@ -95,5 +96,6 @@ export const roomListStrings = defineStrings({
       mentions: 'Mentions et réponses seulement', off: 'Désactivées',
     },
     listsOf: (room: string) => `Listes de ${room}`,
+    useDefault: (level: string) => `Par défaut (${level})`,
   },
 });

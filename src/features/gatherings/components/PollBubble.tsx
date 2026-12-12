@@ -5,12 +5,14 @@ import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Icon } from '@/components/ui/Icon';
 import { Modal } from '@/components/ui/Modal';
+import { formatFromNow } from '@/i18n/dates';
 import type { PollOption, PollView } from '@/sdk/roomTypes';
 import type { ChatMessage } from '@/sdk/types';
 import { useSession } from '@/sdk/useBuccanet';
 
 import { closePoll, vote } from '../api/gatherings';
 import { gatheringStrings as t } from '../constants/gatheringStrings';
+import { useDeadline } from '../hooks/useDeadline';
 
 interface PollBubbleProps {
   message: ChatMessage;
@@ -102,19 +104,29 @@ const PollActions = ({ message, poll, onChanged }: PollBubbleProps) => {
   );
 };
 
+/** What the poll asks of the person now: closed, or how to answer and when answers stop. */
+const pollState = (poll: PollView, now: number): string => {
+  if (poll.closed) {
+    return t.closed;
+  }
+  const how = poll.multiple ? t.pickMany : t.pickOne;
+  return poll.closesAtMs ? `${how} · ${t.closesIn(formatFromNow(poll.closesAtMs, now))}` : how;
+};
+
 /**
  * A poll: each option with a bar and a count that move to the new values, the person's choices marked, who voted
- * in a sheet, and its closed state. Its author can close it.
+ * in a sheet, when it closes and its closed state, which comes at its deadline. Its author can close it.
  */
-export const PollBubble = ({ message, poll, onChanged }: PollBubbleProps) => {
+export const PollBubble = ({ message, poll: given, onChanged }: PollBubbleProps) => {
   const session = useSession();
+  const { poll, now } = useDeadline(given);
   const most = Math.max(1, ...poll.options.map((option) => option.votes));
   const choose = (index: number) =>
     void vote(session, message.roomId, message.id, nextChoices(poll, index)).then(onChanged);
   return (
     <div className="w-72 max-w-full space-y-2">
       <p className="text-body font-semibold">{poll.question}</p>
-      <p className="text-caption text-muted">{poll.closed ? t.closed : poll.multiple ? t.pickMany : t.pickOne}</p>
+      <p className="text-caption text-muted">{pollState(poll, now)}</p>
       <div role={poll.multiple ? 'group' : 'radiogroup'} aria-label={poll.question} className="space-y-1">
         {poll.options.map((option, index) => (
           <PollChoice

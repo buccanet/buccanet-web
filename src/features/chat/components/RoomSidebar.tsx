@@ -1,11 +1,12 @@
-import { useState } from 'react';
-import { MonitorSmartphone, Plus, Shield, Star, Users, type LucideIcon } from 'lucide-react';
+import { useState, type FocusEvent } from 'react';
+import { MonitorSmartphone, Plus, Settings, Star, Users, type LucideIcon } from 'lucide-react';
 
 import { DesignerCredit } from '@/components/DesignerCredit';
 import { LegalLinks } from '@/components/LegalLinks';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { SearchField } from '@/components/ui/SearchField';
+import type { SharedKind } from '@/sdk/roomTypes';
 import { useBuccanet } from '@/sdk/useBuccanet';
 
 import { ContactsDialog } from '@/features/contacts/components/ContactsDialog';
@@ -14,13 +15,14 @@ import { InvitationList } from '@/features/contacts/components/InvitationList';
 import { NotificationOffer } from '@/features/notifications/components/NotificationOffer';
 import { ProfileButton } from '@/features/profile/components/ProfileButton';
 import { RoomList } from '@/features/rooms/components/RoomList';
+import { SearchKindChips } from '@/features/search/components/SearchKindChips';
 import { SearchResultsView } from '@/features/search/components/SearchResultsView';
 import { searchStrings } from '@/features/search/constants/searchStrings';
 import { useSearch } from '@/features/search/hooks/useSearch';
 
 import { roomStrings } from '../constants/roomStrings';
 import { messageStrings } from '../constants/messageStrings';
-import { PrivacyDialog } from './PrivacyDialog';
+import { SettingsDialog } from './SettingsDialog';
 
 import { StarredDialog } from './StarredDialog';
 
@@ -35,7 +37,7 @@ const FooterButton = ({ icon, label, onClick }: { icon: LucideIcon; label: strin
   </button>
 );
 
-type FooterDialog = 'privacy' | 'contacts' | 'devices' | 'starred' | null;
+type FooterDialog = 'settings' | 'contacts' | 'devices' | 'starred' | null;
 
 /** The sidebar's destinations and the app's legal line, each destination a dialog over the page. */
 const SidebarFooter = () => {
@@ -47,13 +49,13 @@ const SidebarFooter = () => {
         <FooterButton icon={Users} label={roomStrings.contacts} onClick={() => setOpen('contacts')} />
         <FooterButton icon={MonitorSmartphone} label={roomStrings.devices} onClick={() => setOpen('devices')} />
         <FooterButton icon={Star} label={messageStrings.openStarred} onClick={() => setOpen('starred')} />
-        <FooterButton icon={Shield} label={roomStrings.privacy} onClick={() => setOpen('privacy')} />
+        <FooterButton icon={Settings} label={roomStrings.settings} onClick={() => setOpen('settings')} />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <LegalLinks />
         <DesignerCredit />
       </div>
-      {open === 'privacy' ? <PrivacyDialog onClose={close} /> : null}
+      {open === 'settings' ? <SettingsDialog onClose={close} /> : null}
       {open === 'contacts' ? <ContactsDialog onClose={close} /> : null}
       {open === 'devices' ? <DevicesDialog onClose={close} /> : null}
       {open === 'starred' ? <StarredDialog onClose={close} /> : null}
@@ -62,13 +64,33 @@ const SidebarFooter = () => {
 };
 
 /**
+ * The search above the rooms: its words, the kind of content it narrows to, and whether its chips show, which they
+ * do while the search has focus, words or a kind.
+ */
+const useSearchBox = () => {
+  const [query, setQuery] = useState('');
+  const [kind, setKind] = useState<SharedKind | null>(null);
+  const [focused, setFocused] = useState(false);
+  const results = useSearch(query, kind);
+  return {
+    query, setQuery, kind, setKind, results,
+    open: focused || query.trim() !== '' || kind !== null,
+    onFocus: () => setFocused(true),
+    onBlur: (event: FocusEvent) => setFocused(event.currentTarget.contains(event.relatedTarget as Node | null)),
+    clear: () => {
+      setQuery('');
+      setKind(null);
+    },
+  };
+};
+
+/**
  * The person's rooms, with who they are, the way to create a room, the search across the device and the app's
  * legal line. Hidden on a phone while a room is open.
  */
 export const RoomSidebar = ({ hidden, onCreate }: { hidden: boolean; onCreate: () => void }) => {
   const state = useBuccanet();
-  const [query, setQuery] = useState('');
-  const results = useSearch(query);
+  const search = useSearchBox();
   return (
     <aside className={`flex w-full flex-col border-e border-line bg-surface md:w-80 ${hidden ? 'max-md:hidden' : ''}`}>
       <header className="flex items-center gap-2 border-b border-line px-4 py-3">
@@ -77,10 +99,15 @@ export const RoomSidebar = ({ hidden, onCreate }: { hidden: boolean; onCreate: (
           <Icon icon={Plus} />
         </Button>
       </header>
-      <SearchField label={searchStrings.field} value={query} onChange={setQuery} className="px-4 pt-3" />
+      <div onFocus={search.onFocus} onBlur={search.onBlur}>
+        <SearchField
+          label={searchStrings.field} value={search.query} onChange={search.setQuery} className="px-4 pt-3"
+        />
+        {search.open ? <SearchKindChips kind={search.kind} onKind={search.setKind} /> : null}
+      </div>
       <NotificationOffer />
       <InvitationList />
-      {results && query.trim() ? <SearchResultsView results={results} onDone={() => setQuery('')} /> : (
+      {search.results ? <SearchResultsView results={search.results} kind={search.kind} onDone={search.clear} /> : (
         <RoomList rooms={state.rooms} hidden={hidden} />
       )}
       <SidebarFooter />

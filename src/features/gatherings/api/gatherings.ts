@@ -4,16 +4,23 @@ import type { EventInfo, RsvpAnswer } from '@/sdk/roomTypes';
 import type { DeviceSession } from '@/sdk/session';
 import type { ChatMessage } from '@/sdk/types';
 
+import type { NewPoll } from '../components/PollComposer';
+
 const andRooms = async (session: DeviceSession, change: Promise<unknown>): Promise<ChatMessage> => {
   const message = (await change) as ChatMessage;
   void session.refreshRooms();
   return message;
 };
 
-/** Asks a poll of 2 to 12 options, one answer each unless `multiple`. */
-export const queuePoll = (
-  session: DeviceSession, roomId: string, poll: { question: string; options: string[]; multiple: boolean },
-) => andRooms(session, session.requireClient().queuePoll(roomId, poll.question, poll.options, poll.multiple));
+/** Asks a poll of 2 to 12 options, one answer each unless `multiple`, closing at its deadline when it has one. */
+export const queuePoll = (session: DeviceSession, roomId: string, poll: NewPoll) => andRooms(
+  session,
+  session.requireClient().queuePollClosing(roomId, poll.question, poll.options, poll.multiple, poll.closesAtMs),
+);
+
+/** Gives a poll the person asked a new question, within the edit window; its answers still count. */
+export const editPoll = async (session: DeviceSession, roomId: string, messageId: string, question: string) =>
+  (await session.requireClient().editPoll(roomId, messageId, question)) as ChatMessage;
 
 /** Answers a poll with the indexes chosen; none takes the answer back. */
 export const vote = async (session: DeviceSession, roomId: string, messageId: string, choices: number[]) =>
