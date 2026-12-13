@@ -13,7 +13,7 @@ import { SectionTitle } from './SectionTitle';
 /** The field that adds a friend from the one time name they shared, such as @funnyMonkey. */
 export const AddByName = () => {
   const [name, setName] = useState('');
-  const { busy, error, note, submit } = useAddContact(claimFriendName, claimErrorText);
+  const { state, busy, error, note, submit } = useAddContact(claimFriendName, claimErrorText);
   const add = async (event: FormEvent) => {
     event.preventDefault();
     if (await submit(name.trim())) {
@@ -27,7 +27,9 @@ export const AddByName = () => {
         id="friend-name" label={s.friendNameField} value={name} placeholder={s.friendNamePlaceholder}
         autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(event) => setName(event.target.value)}
       />
-      <Button type="submit" className="w-full" disabled={busy || !name.trim()}>{s.addFriendButton}</Button>
+      <Button type="submit" className="w-full" state={state} disabled={!busy && !name.trim()}>
+        {s.addFriendButton}
+      </Button>
       <AddNotes note={note} error={error} />
     </form>
   );

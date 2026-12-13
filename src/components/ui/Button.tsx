@@ -1,4 +1,8 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { Check, LoaderCircle, TriangleAlert } from 'lucide-react';
+
+import { Icon } from './Icon';
+import type { ControlState } from './useControlState';
 
 export type ButtonVariant = 'primary' | 'ghost' | 'outline' | 'danger';
 
@@ -21,21 +25,40 @@ const SIZES: Record<ButtonSize, string> = {
   icon: 'size-11 rounded-full text-label',
 };
 
-/** Pressed states answer on contact; a disabled button keeps its shape, faded, and takes no press. */
-const BASE = 'inline-flex items-center justify-center gap-2 transition disabled:pointer-events-none disabled:opacity-40';
+/**
+ * Pressed states answer on contact; a disabled button keeps its shape, faded, and takes no press. A running one
+ * keeps its colors, shows a spinner and takes no press; a done one rings in the success color with a check, a
+ * failed one in the danger color with a warning, and shakes once.
+ */
+const BASE = 'inline-flex items-center justify-center gap-2 transition disabled:pointer-events-none '
+  + 'disabled:opacity-40 data-[state=busy]:pointer-events-none data-[state=success]:ring-2 '
+  + 'data-[state=success]:ring-success data-[state=error]:ring-2 data-[state=error]:ring-danger '
+  + 'data-[state=error]:shake';
+
+const MARKS: Record<ControlState, ReactNode> = {
+  idle: null,
+  busy: <Icon icon={LoaderCircle} className="animate-spin" />,
+  success: <Icon icon={Check} className="text-success" />,
+  error: <Icon icon={TriangleAlert} className="text-danger" />,
+};
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  /** Where the task the button runs stands, from `useControlState`. */
+  state?: ControlState;
 }
 
 /** The app's button. Height, padding and type size come from `size`, so `className` only places it. */
 export const Button = ({
-  variant = 'primary', size = 'regular', className = '', type = 'button', ...props
+  variant = 'primary', size = 'regular', className = '', type = 'button', state = 'idle', children, ...props
 }: ButtonProps) => (
   <button
-    type={type}
+    type={type} data-state={state} aria-busy={state === 'busy'}
     className={`${BASE} ${SIZES[size]} ${VARIANTS[variant]} ${className}`}
     {...props}
-  />
+  >
+    {MARKS[state]}
+    {children}
+  </button>
 );

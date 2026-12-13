@@ -17,7 +17,8 @@ interface MessageMenuProps {
   anchor: DOMRect;
   /** The person may report its author. */
   reportable: boolean;
-  onReact: (emoji: string) => void;
+  /** Gets the emoji and where it stood on screen. */
+  onReact: (emoji: string, from: DOMRect) => void;
   onAction: (action: MenuAction) => void;
   onClose: () => void;
 }
@@ -65,7 +66,8 @@ const ITEM = 'flex min-h-10 w-full items-center gap-3 rounded-small px-3 py-1 te
 /** Six quick emoji and the full picker; the person's current one is ringed, and a tap on it takes it back. */
 interface ReactBarProps {
   message: ChatMessage;
-  onReact: (emoji: string) => void;
+  /** Gets the emoji and where it stood on screen. */
+  onReact: (emoji: string, from: DOMRect) => void;
   onMore: () => void;
 }
 
@@ -77,7 +79,7 @@ const ReactBar = ({ message, onReact, onMore }: ReactBarProps) => {
         <button
           key={emoji} type="button" className={`${EMOJI} ${mine === emoji ? 'bg-accent/20 ring-1 ring-accent-fg' : ''}`}
           aria-label={mine === emoji ? `${emoji}, ${messageStrings.removeMine}` : emoji} aria-pressed={mine === emoji}
-          onClick={() => onReact(emoji)}
+          onClick={(event) => onReact(emoji, event.currentTarget.getBoundingClientRect())}
         >
           {emoji}
         </button>
@@ -99,9 +101,9 @@ export const MessageMenu = ({ message, actions, anchor, reportable, onReact, onA
       {actions.react ? (
         <ReactBar
           message={message} onMore={() => onAction('moreEmoji')}
-          onReact={(emoji) => {
+          onReact={(emoji, from) => {
             onClose();
-            onReact(emoji);
+            onReact(emoji, from);
           }}
         />
       ) : null}

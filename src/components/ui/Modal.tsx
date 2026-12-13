@@ -1,6 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useLeave } from './useLeave';
+
 interface ModalProps {
   title: string;
   onClose: () => void;
@@ -35,15 +37,18 @@ const useEscape = (onClose: () => void): void => {
 const PANEL = 'enter-overlay scroll-thin max-h-[calc(100dvh-2rem)] w-full max-w-md space-y-5 overflow-y-auto '
   + 'rounded-sheet border border-line bg-surface p-6 shadow-overlay';
 
+const SCRIM = 'fixed inset-0 z-50 flex items-end justify-center bg-scrim p-4 transition-opacity starting:opacity-0 '
+  + 'data-leaving:opacity-0 sm:items-center';
+
+/** A dialog over a scrim. Escape and a press on the scrim close it, fading out from where its entry stands. */
 export const Modal = ({ title, onClose, children }: ModalProps) => {
-  useEscape(onClose);
+  const scrim = useRef<HTMLDivElement>(null);
+  const { leaving, leave } = useLeave(scrim, onClose);
+  useEscape(leave);
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim p-4 transition-opacity starting:opacity-0 sm:items-center" onClick={onClose}>
+    <div ref={scrim} data-leaving={leaving || undefined} className={SCRIM} onClick={leave}>
       <section
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className={PANEL}
+        role="dialog" aria-modal="true" aria-label={title} data-leaving={leaving || undefined} className={PANEL}
         onClick={(event) => event.stopPropagation()}
       >
         <h2 className="text-title font-semibold">{title}</h2>

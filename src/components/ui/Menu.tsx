@@ -4,6 +4,7 @@ import { Ellipsis, type LucideIcon } from 'lucide-react';
 
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
+import { useLeave } from './useLeave';
 
 export interface MenuItem {
   label: string;
@@ -66,22 +67,21 @@ interface MenuListProps {
   label: string;
   items: MenuItem[];
   place: CSSProperties;
+  leaving: boolean;
   onClose: () => void;
   ref: RefObject<HTMLDivElement | null>;
 }
 
 /** The open list, over the page beside its trigger. Picking an item closes it first. */
-const MenuList = ({ label, items, place, onClose, ref }: MenuListProps) =>
-  createPortal(
-    <div ref={ref} role="menu" aria-label={label} style={place} className={LIST}>
+const MenuList = ({ label, items, place, leaving, onClose, ref }: MenuListProps) => {
+  const pick = (item: MenuItem) => {
+    onClose();
+    item.onSelect();
+  };
+  return createPortal(
+    <div ref={ref} role="menu" aria-label={label} style={place} data-leaving={leaving || undefined} className={LIST}>
       {items.map((item) => (
-        <button
-          key={item.label} type="button" role="menuitem" className={ITEM}
-          onClick={() => {
-            onClose();
-            item.onSelect();
-          }}
-        >
+        <button key={item.label} type="button" role="menuitem" className={ITEM} onClick={() => pick(item)}>
           {item.icon ? <Icon icon={item.icon} className="text-muted" /> : null}
           {item.label}
         </button>
@@ -89,29 +89,47 @@ const MenuList = ({ label, items, place, onClose, ref }: MenuListProps) =>
     </div>,
     document.body,
   );
+};
 
-/** A button that opens a short list of actions, drawn by the app over the page. */
+/**
+ * A button that opens a short list of actions, drawn by the app over the page. Closing fades the list out from where
+ * it stands, and pressing the button again while it leaves brings it back from there.
+ */
 export const Menu = ({ label, items, className = '' }: MenuProps) => {
   const [place, setPlace] = useState<CSSProperties | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
-  const close = useCallback(() => setPlace(null), []);
+  const { leaving, leave, stay } = useLeave(list, () => {
+    stay();
+    setPlace(null);
+  });
+  const open = place !== null && !leaving;
   const inside = useCallback(
     (target: Node) => Boolean(list.current?.contains(target) || trigger.current?.contains(target)),
     [],
   );
-  useDismiss(place !== null, inside, close);
+  useDismiss(open, inside, leave);
   useEffect(() => {
     list.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
   }, [place]);
-  const toggle = () => setPlace(place || !trigger.current ? null : placeAt(trigger.current.getBoundingClientRect()));
+  const toggle = () => {
+    if (leaving) {
+      stay();
+    } else if (place) {
+      leave();
+    } else if (trigger.current) {
+      setPlace(placeAt(trigger.current.getBoundingClientRect()));
+    }
+  };
   return (
     <>
       <IconButton
-        ref={trigger} icon={Ellipsis} label={label} aria-haspopup="menu" aria-expanded={place !== null}
-        active={place !== null} className={place ? '' : className} onClick={toggle}
+        ref={trigger} icon={Ellipsis} label={label} aria-haspopup="menu" aria-expanded={open}
+        active={open} className={open ? '' : className} onClick={toggle}
       />
-      {place ? <MenuList ref={list} label={label} items={items} place={place} onClose={close} /> : null}
+      {place ? (
+        <MenuList ref={list} label={label} items={items} place={place} leaving={leaving} onClose={leave} />
+      ) : null}
     </>
   );
 };

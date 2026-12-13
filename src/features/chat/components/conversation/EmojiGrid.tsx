@@ -44,7 +44,8 @@ const CELL = 'grid size-10 place-items-center rounded-small text-title transitio
 interface EmojiGridProps {
   /** An emoji ringed as the person's current choice, such as its reaction. */
   mine?: string;
-  onPick: (emoji: string) => void;
+  /** Gets the emoji and where it stood on screen. */
+  onPick: (emoji: string, from: DOMRect) => void;
   /** Keeps the focus where it is, as in the composer, whose field keeps the caret. */
   keepFocus?: boolean;
 }
@@ -67,14 +68,15 @@ interface CellProps {
   unicode: string;
   label: string;
   on: boolean;
-  onPick: () => void;
+  onPick: (from: DOMRect) => void;
   keepFocus: boolean;
 }
 
 const Cell = ({ unicode, label, on, onPick, keepFocus }: CellProps) => (
   <button
     type="button" title={label} aria-label={label} className={`${CELL} ${on ? CHOSEN : ''}`}
-    onMouseDown={keepFocus ? (event) => event.preventDefault() : undefined} onClick={onPick}
+    onMouseDown={keepFocus ? (event) => event.preventDefault() : undefined}
+    onClick={(event) => onPick(event.currentTarget.getBoundingClientRect())}
   >
     {unicode}
   </button>
@@ -84,9 +86,9 @@ const Cell = ({ unicode, label, on, onPick, keepFocus }: CellProps) => (
 export const EmojiGrid = ({ mine, onPick, keepFocus = false }: EmojiGridProps) => {
   const [query, setQuery] = useState('');
   const { all, shown, recent } = useShown(query);
-  const pick = (emoji: string) => {
+  const pick = (emoji: string, from: DOMRect) => {
     countEmojiUse(emoji);
-    onPick(emoji);
+    onPick(emoji, from);
   };
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
@@ -96,8 +98,8 @@ export const EmojiGrid = ({ mine, onPick, keepFocus = false }: EmojiGridProps) =
         {recent.length > 0 ? <p className={NOTE}>{messageStrings.emojiRecent}</p> : null}
         {recent.map((emoji) => (
           <Cell
-            key={`recent-${emoji}`} unicode={emoji} label={emoji} on={mine === emoji} onPick={() => pick(emoji)}
-            keepFocus={keepFocus}
+            key={`recent-${emoji}`} unicode={emoji} label={emoji} on={mine === emoji}
+            onPick={(from) => pick(emoji, from)} keepFocus={keepFocus}
           />
         ))}
         {recent.length > 0 ? <p className={NOTE}>{messageStrings.emojiAll}</p> : null}
@@ -105,7 +107,7 @@ export const EmojiGrid = ({ mine, onPick, keepFocus = false }: EmojiGridProps) =
         {shown.map((emoji) => (
           <Cell
             key={emoji.unicode} unicode={emoji.unicode} label={emoji.label} on={mine === emoji.unicode}
-            onPick={() => pick(emoji.unicode)} keepFocus={keepFocus}
+            onPick={(from) => pick(emoji.unicode, from)} keepFocus={keepFocus}
           />
         ))}
       </div>

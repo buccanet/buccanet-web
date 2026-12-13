@@ -24,6 +24,7 @@
   --agent: #7cc4ff;
   --warn: #ffb547;
   --danger: #ff6b6b;
+  --success: #5fd68a;
   /* Bubbles: the person's own, and everyone else's. */
   --bubble-own: #1f2a12;
   --bubble: #1b1f26;
@@ -64,6 +65,7 @@
     --agent: #0a64ad;
     --warn: #8f5400;
     --danger: #c42b2b;
+    --success: #1f7a3d;
     --bubble-own: #e4f3bd;
     --author-1: #4b6e00;
     --author-2: #0a64ad;
@@ -137,6 +139,7 @@
   --color-agent: var(--agent);
   --color-warn: var(--warn);
   --color-danger: var(--danger);
+  --color-success: var(--success);
   --color-bubble-own: var(--bubble-own);
   --color-bubble: var(--bubble);
   --color-scrim: var(--scrim);
@@ -156,9 +159,13 @@
 
 @layer base {
   html,
-  body,
-  #root {
+  body {
     height: 100%;
+  }
+  /* The part of the window the person sees, which a phone's keyboard shortens (useVisualViewport). */
+  #root {
+    height: var(--app-height, 100%);
+    translate: 0 var(--app-top, 0);
   }
   body {
     @apply bg-canvas text-fg font-sans antialiased;
@@ -184,6 +191,23 @@
   scrollbar-color: var(--line) transparent;
 }
 
+/* Optical offsets, in em so they follow the icon's size: a glyph whose weight leans on one side moves towards the
+   other until it looks centred. The send arrow mirrors in right to left layouts, and so does its offset; the play
+   triangle points the same way in every language. */
+:root {
+  --optical-play: 0.07em;
+  --optical-send: 0.05em;
+}
+@utility optical-play {
+  translate: var(--optical-play) 0;
+}
+@utility optical-send {
+  translate: var(--optical-send) 0;
+  &:where([dir='rtl'], [dir='rtl'] *) {
+    translate: calc(-1 * var(--optical-send)) 0;
+  }
+}
+
 /* What floats in over the page: it fades and grows in from the state it starts in, and a closing that
    interrupts it leaves from where it stands. */
 @utility enter-overlay {
@@ -193,6 +217,11 @@
   @starting-style {
     opacity: 0;
     transform: scale(0.97);
+  }
+  &[data-leaving] {
+    opacity: 0;
+    transform: scale(0.97);
+    pointer-events: none;
   }
 }
 
@@ -224,6 +253,14 @@
   60% { opacity: 1; transform: scale(1.08); }
   100% { transform: scale(1); }
 }
+/* A failed action shakes its control once, sideways. */
+@keyframes shake {
+  20%, 60% { transform: translateX(-3px); }
+  40%, 80% { transform: translateX(3px); }
+}
+@utility shake {
+  animation: shake 320ms var(--ease-standard);
+}
 @keyframes pop-out {
   to { opacity: 0; transform: scale(0.85); }
 }
@@ -247,6 +284,37 @@
 }
 @utility glow {
   animation: glow 1600ms var(--ease-standard);
+}
+
+/* Forced colors, such as Windows contrast themes: the system paints every surface in its few colors, so what told
+   things apart by fill alone gets an edge, and chosen or current things take the system's highlight. */
+@media (forced-colors: active) {
+  .rounded-bubble,
+  .bg-accent,
+  [role='switch'],
+  [data-state='success'],
+  [data-state='error'] {
+    border: 1px solid CanvasText;
+  }
+  [aria-pressed='true'],
+  [aria-selected='true'],
+  [aria-current='page'],
+  [aria-checked='true'][role='switch'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  [aria-checked='true'][role='switch'] > span {
+    background: HighlightText;
+  }
+  :focus-visible {
+    outline: 2px solid Highlight;
+  }
+  :disabled {
+    color: GrayText;
+    border-color: GrayText;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

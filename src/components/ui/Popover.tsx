@@ -3,6 +3,8 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useLeave } from './useLeave';
+
 interface PopoverProps {
   /** Where the thing it belongs to stands on screen, such as a message bubble. */
   anchor: DOMRect;
@@ -56,12 +58,13 @@ const useDismiss = (surface: RefObject<HTMLDivElement | null>, onClose: () => vo
 
 /**
  * A surface that floats beside what it belongs to, drawn by the app over the page: placed where it fits, closed by
- * Escape or a press outside, which never reaches what lies behind it.
+ * Escape or a press outside, which never reaches what lies behind it. Closing fades it out from where it stands.
  */
 export const Popover = ({ anchor, label, onClose, children, role = 'dialog' }: PopoverProps) => {
   const surface = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<CSSProperties>({ top: anchor.bottom + GAP, left: anchor.left, opacity: 0 });
-  useDismiss(surface, onClose);
+  const { leaving, leave } = useLeave(surface, onClose);
+  useDismiss(surface, leave);
   useLayoutEffect(() => {
     const element = surface.current;
     if (element) {
@@ -75,13 +78,13 @@ export const Popover = ({ anchor, label, onClose, children, role = 'dialog' }: P
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) {
           event.preventDefault();
-          onClose();
+          leave();
         }
       }}
       onContextMenu={(event) => event.preventDefault()}
     >
       <div
-        ref={surface} role={role} aria-label={label} style={place}
+        ref={surface} role={role} aria-label={label} style={place} data-leaving={leaving || undefined}
         className={SURFACE}
       >
         {children}

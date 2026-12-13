@@ -7,7 +7,7 @@ interface EmojiPickerProps {
   anchor: DOMRect;
   /** The emoji the person reacted with, ringed so a tap takes it back. */
   mine: string | undefined;
-  onPick: (emoji: string) => void;
+  onPick: (emoji: string, from: DOMRect) => void;
   onClose: () => void;
 }
 

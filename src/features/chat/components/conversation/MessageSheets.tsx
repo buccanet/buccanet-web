@@ -11,6 +11,7 @@ import { messageStrings } from '../../constants/messageStrings';
 import { useDeletableForEveryone, type BulkActions } from '../../hooks/useBulkActions';
 import type { MessageInteractions } from '../../hooks/useMessageInteractions';
 import type { MessageSheet } from '../../hooks/useMessageSheets';
+import { launchReaction } from '../../utils/reactionFlight';
 import { DeleteDialog } from './DeleteDialog';
 import { EmojiPicker } from './EmojiPicker';
 import { ForwardSheet } from './ForwardSheet';
@@ -60,10 +61,18 @@ interface EmojiSheetProps {
   state: MessageInteractions;
 }
 
+/** Reacts with an emoji picked on screen, which flies to its pill unless it takes the person's reaction back. */
+const reactFrom = (state: MessageInteractions, message: ChatMessage, emoji: string, from: DOMRect) => {
+  if (emoji !== mineOf(message)) {
+    launchReaction(message.id, emoji, from);
+  }
+  state.interactions.react(message, emoji);
+};
+
 const EmojiSheet = ({ message, anchor, state }: EmojiSheetProps) => {
-  const pick = (emoji: string) => {
+  const pick = (emoji: string, from: DOMRect) => {
     state.setSheet(null);
-    state.interactions.react(message, emoji);
+    reactFrom(state, message, emoji, from);
   };
   return <EmojiPicker anchor={anchor} mine={mineOf(message)} onPick={pick} onClose={() => state.setSheet(null)} />;
 };
@@ -114,7 +123,7 @@ const OpenSheet = ({ sheet, props }: { sheet: MessageSheet; props: MessageSheets
         <MessageMenu
           message={current(sheet.message)} actions={sheet.actions} anchor={sheet.anchor} onClose={close}
           reportable={messageTarget(sheet.message, members, ownPerson) !== null}
-          onReact={(emoji) => state.interactions.react(current(sheet.message), emoji)}
+          onReact={(emoji, from) => reactFrom(state, current(sheet.message), emoji, from)}
           onAction={(action) => state.run(action, sheet.message, sheet.anchor)}
         />
       );
