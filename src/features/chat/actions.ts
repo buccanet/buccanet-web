@@ -1,7 +1,9 @@
 /** Every write a member makes, through the SDK client of the device the page acts as. */
 
 import { agentJoinCommand, inviteMessage, type DeviceSession } from '@/sdk/session';
-import type { ChatMessage, InvitePreview, JoinPending, MessagePage, Privacy, RoomInfo } from '@/sdk/types';
+import type {
+  ChatMessage, InviteLinkInfo, InvitePreview, JoinPending, MessagePage, Privacy, RoomInfo,
+} from '@/sdk/types';
 
 /** Sends a text and resolves once the relay took it; for the page's agent, which needs the relay's answer. */
 export const sendText = async (session: DeviceSession, roomId: string, text: string): Promise<ChatMessage> =>
@@ -45,11 +47,26 @@ export const setRoomRules = async (session: DeviceSession, roomId: string, text:
   return room;
 };
 
-/** A fresh invite link and the message to share it with: the link, and the command agents run. */
-export const createInvite = async (
+/** The invite links being made, by room, so two asks at once share one link. */
+const making = new Map<string, Promise<string>>();
+
+/** The newest link of this device for the room that still works, else a new one. */
+const workingLink = async (session: DeviceSession, roomId: string): Promise<string> => {
+  const links = (await session.requireClient().inviteLinks(roomId)) as InviteLinkInfo[];
+  return links[0]?.link ?? ((await session.requireClient().createInvite(roomId)) as string);
+};
+
+/**
+ * An invite link and the message to share it with: the link, and the command agents run. The room's newest working
+ * link of this device is shared again, so opening Invite twice makes no second link; revoked or expired ones are
+ * never shared.
+ */
+export const shareableInvite = async (
   session: DeviceSession, roomId: string,
 ): Promise<{ link: string; message: string }> => {
-  const link = await session.requireClient().createInvite(roomId);
+  const held = making.get(roomId) ?? workingLink(session, roomId).finally(() => making.delete(roomId));
+  making.set(roomId, held);
+  const link = await held;
   return { link, message: inviteMessage(link) };
 };
 

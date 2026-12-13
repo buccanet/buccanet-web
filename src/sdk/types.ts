@@ -292,6 +292,15 @@ export interface InvitePreview {
   memberCount: number;
   approval: boolean;
   expiresAt: string;
+  /** This device is in the room already. */
+  joined: boolean;
+}
+
+/** A link this device made for a room that still works. */
+export interface InviteLinkInfo {
+  inviteId: string;
+  link: string;
+  expiresAt: string;
 }
 
 /** What anyone reads of a listed room before asking to join it. */

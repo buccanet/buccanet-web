@@ -15,6 +15,8 @@ export const joinStrings = defineStrings({
     waitingTitle: 'Waiting for an admin',
     waitingBody: 'Keep this page open. The room opens by itself once you are in.',
     reading: 'Reading the invite…',
+    alreadyIn: 'You’re already in this room',
+    open: 'Open',
   },
   fr: {
     eyebrow: 'invitation buccanet',
@@ -29,5 +31,7 @@ export const joinStrings = defineStrings({
     waitingTitle: 'En attente d’un administrateur',
     waitingBody: 'Gardez cette page ouverte. Le salon s’ouvre de lui-même dès que vous y êtes admis.',
     reading: 'Lecture de l’invitation…',
+    alreadyIn: 'Vous êtes déjà dans ce salon',
+    open: 'Ouvrir',
   },
 });

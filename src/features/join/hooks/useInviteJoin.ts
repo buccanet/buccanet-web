@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import type { InvitePreview } from '@/sdk/types';
@@ -15,40 +15,50 @@ const messageOf = (cause: unknown): string => (cause instanceof Error ? cause.me
 
 const codeOf = (cause: unknown): string | undefined => (cause as { code?: string } | null)?.code;
 
-/** Reads an invite, asks to join on request, and opens the room once the device is in it. */
+/** The room an invite leads to, read once; null until it is, and the failure's words when it cannot be. */
+const usePreview = (invite: string, onFailure: (cause: unknown) => void) => {
+  const session = useSession();
+  const [preview, setPreview] = useState<InvitePreview | null>(null);
+  const failed = useRef(onFailure);
+  useEffect(() => {
+    failed.current = onFailure;
+  });
+  useEffect(() => {
+    previewInvite(session, invite).then(setPreview, (cause: unknown) => failed.current(cause));
+  }, [session, invite]);
+  return preview;
+};
+
+/**
+ * Reads an invite, asks to join on request, and opens the room once the device is let in; a device already in the
+ * room is offered to open it.
+ */
 export const useInviteJoin = (invite: string) => {
   const navigate = useNavigate();
   const state = useBuccanet();
   const session = useSession();
-  const [preview, setPreview] = useState<InvitePreview | null>(null);
   const [stage, setStage] = useState<JoinStage>('preview');
   const [error, setError] = useState<string | null>(null);
   const fail = (cause: unknown) => {
     setStage('failed');
     setError(messageOf(cause));
   };
-
+  const preview = usePreview(invite, fail);
+  const open = () => preview && navigate(`/chat/${preview.roomId}`, { replace: true });
+  const letIn = preview !== null && stage === 'waiting' && state.rooms.some((room) => room.roomId === preview.roomId);
   useEffect(() => {
-    previewInvite(session, invite).then(setPreview, (cause: unknown) => {
-      setStage('failed');
-      setError(messageOf(cause));
-    });
-  }, [session, invite]);
-
-  const joined = preview ? state.rooms.some((room) => room.roomId === preview.roomId) : false;
-  useEffect(() => {
-    if (joined && preview) {
+    if (letIn && preview) {
       navigate(`/chat/${preview.roomId}`, { replace: true });
     }
-  }, [joined, preview, navigate]);
+  }, [letIn, preview, navigate]);
 
   // A device already in the room asks nothing: the room opens.
   const ask = () => requestJoin(session, invite).then(() => setStage('waiting'), (cause: unknown) => {
     if (codeOf(cause) === ALREADY_MEMBER && preview) {
-      navigate(`/chat/${preview.roomId}`, { replace: true });
+      open();
       return;
     }
     fail(cause);
   });
-  return { preview, stage, error, ask, name: state.me?.name ?? '' };
+  return { preview, stage, error, ask, open, name: state.me?.name ?? '' };
 };
