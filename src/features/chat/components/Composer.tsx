@@ -242,7 +242,7 @@ export const Composer = (props: ComposerProps) => {
     send();
   };
   const shownError = error ?? media.recorder.error;
-  const extras = useComposerExtras(roomId, onQueued);
+  const extras = useComposerExtras(roomId, onQueued, media.addFiles);
   return (
     <form onSubmit={submit} className={FORM}>
       {picker.candidates.length > 0 ? (
