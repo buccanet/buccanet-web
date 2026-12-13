@@ -1,9 +1,13 @@
 import { useDeferredValue, useEffect, useState } from 'react';
 
 import type { SearchHit } from '@/sdk/messageTypes';
+import { abandoned, latestOnly } from '@/sdk/scheduling';
 import { useSession } from '@/sdk/useBuccanet';
 
 import { searchRoom } from '../api/search';
+
+/** One room search runs at a time; a query typed over before its turn never runs. */
+const searches = latestOnly();
 
 /**
  * Searching one room: its matches oldest first, and the one shown, from the newest back. Each step jumps to its
@@ -16,21 +20,21 @@ export const useRoomSearch = (roomId: string, jumpTo: (messageId: string) => voi
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [index, setIndex] = useState(-1);
   useEffect(() => {
-    let current = true;
-    const found = wanted ? searchRoom(session, roomId, wanted) : Promise.resolve([]);
-    void found.then((next) => {
-      if (current) {
-        setHits(next);
-        setIndex(next.length - 1);
-        const newest = next.at(-1);
-        if (newest) {
-          jumpTo(newest.message.id);
-        }
+    const left = new AbortController();
+    const find = () => (wanted ? searchRoom(session, roomId, wanted) : Promise.resolve([]));
+    searches(find, left.signal).then((next) => {
+      setHits(next);
+      setIndex(next.length - 1);
+      const newest = next.at(-1);
+      if (newest) {
+        jumpTo(newest.message.id);
+      }
+    }, (cause: unknown) => {
+      if (!abandoned(cause)) {
+        throw cause;
       }
     });
-    return () => {
-      current = false;
-    };
+    return () => left.abort();
   }, [session, roomId, wanted, jumpTo]);
   const step = (by: number) => {
     const next = index + by;

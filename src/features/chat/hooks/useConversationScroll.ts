@@ -80,6 +80,22 @@ const useStayAtFoot = (scroller: RefObject<HTMLDivElement | null>, atBottom: Ref
     }
   }, [scroller, atBottom]);
 
+/**
+ * The conversation's own height changes when a phone's keyboard opens or closes, or the window resizes: a reader at
+ * the foot stays at the latest message, and one reading older messages keeps the top row where it stands.
+ */
+const useFootOnResize = (scroller: RefObject<HTMLDivElement | null>, stayAtFoot: () => void): void => {
+  useLayoutEffect(() => {
+    const element = scroller.current;
+    if (!element) {
+      return undefined;
+    }
+    const observer = new ResizeObserver(stayAtFoot);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [scroller, stayAtFoot]);
+};
+
 interface PlaceOptions {
   rows: TimelineRow[];
   ready: boolean;
@@ -136,6 +152,8 @@ export const useConversationScroll = (options: ScrollOptions) => {
   const countUnseen = useCallback((count: number) => setUnseen((held) => held + count), []);
   usePlacement({ rows, ready, target, list, placed, atBottom, toLatest, countUnseen });
   useFillView({ scroller, rows, placed, moreBefore, loadOlder });
+  const stayAtFoot = useStayAtFoot(scroller, atBottom);
+  useFootOnResize(scroller, stayAtFoot);
 
   const onScroll = useCallback((offset: number) => {
     const element = scroller.current;
@@ -155,5 +173,5 @@ export const useConversationScroll = (options: ScrollOptions) => {
     }
   }, [scroller, moreBefore, loadOlder, moreAfter, loadNewer]);
 
-  return { list, onScroll, onResize: useStayAtFoot(scroller, atBottom), following, unseen, toLatest };
+  return { list, onScroll, onResize: stayAtFoot, following, unseen, toLatest };
 };

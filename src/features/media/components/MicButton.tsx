@@ -13,8 +13,8 @@ const LOCK_PX = 70;
 const BUTTON = 'grid size-11 shrink-0 touch-none place-items-center rounded-full bg-accent text-on-accent transition '
   + 'active:scale-110';
 
-const LOCK_HINT = 'absolute bottom-full start-1/2 mb-2 grid h-16 w-9 -translate-x-1/2 place-items-center rounded-full '
-  + 'bg-raised text-muted';
+const LOCK_HINT = 'absolute bottom-full start-1/2 mb-2 grid h-16 w-9 -translate-x-1/2 rtl:translate-x-1/2 '
+  + 'place-items-center rounded-full bg-raised text-muted';
 
 interface MicButtonProps {
   recorder: VoiceRecorder;

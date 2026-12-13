@@ -55,7 +55,7 @@ const TextWithMeta = ({ message, interactions }: ContentProps) => {
     ? (deviceId: string) => (deviceId === EVERYONE.deviceId ? undefined : openMember(deviceId))
     : undefined;
   return (
-    <p className={`relative whitespace-pre-wrap break-words select-text ${textSize(message.largeEmoji)}`}>
+    <p dir="auto" className={`relative whitespace-pre-wrap break-words select-text ${textSize(message.largeEmoji)}`}>
       {message.deleted ? (
         <span className="italic text-muted">{messageStrings.deleted}</span>
       ) : (

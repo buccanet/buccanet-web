@@ -13,6 +13,7 @@ import { personSession } from '@/sdk/session';
 import { useBuccanet } from '@/sdk/useBuccanet';
 
 import { appStrings as t } from './strings';
+import { useVisualViewport } from './useVisualViewport';
 
 const Gate = () => {
   const state = useBuccanet();
@@ -42,7 +43,6 @@ const Gate = () => {
   );
 };
 
-
 /** The stored device did not open. It stays in this browser, and the person can try again. */
 const OpenFailed = ({ failure }: { failure: string | null }) => (
   <main className="grid min-h-full place-items-center p-6">
@@ -64,11 +64,14 @@ const Chats = () => (
 );
 
 /** The Try it room runs the visitor's agent device; every other page runs the person's own device. */
-export const App = () => (
-  <BrowserRouter>
-    <Routes>
-      <Route path="/try" element={<TryPage />} />
-      <Route path="*" element={<Gate />} />
-    </Routes>
-  </BrowserRouter>
-);
+export const App = () => {
+  useVisualViewport();
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/try" element={<TryPage />} />
+        <Route path="*" element={<Gate />} />
+      </Routes>
+    </BrowserRouter>
+  );
+};

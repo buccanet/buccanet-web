@@ -22,3 +22,15 @@ const preferred = (): readonly string[] =>
 
 /** The language of this page, read once when it loads. */
 export const locale: Locale = pickLocale(preferred());
+
+/**
+ * The pseudo locales Chrome and Android use to try right to left layouts: the strings stay in English and the page
+ * lays out from the right, so a layout bound to left and right shows before a right to left language ships.
+ */
+const PSEUDO_BIDI = new Set(['ar-xb', 'en-xb']);
+
+/** Which way the page reads: left to right in English and French, right to left under a pseudo bidi locale. */
+export const pickDirection = (languages: readonly string[]): 'ltr' | 'rtl' =>
+  PSEUDO_BIDI.has(languages[0]?.toLowerCase() ?? '') ? 'rtl' : 'ltr';
+
+export const direction = pickDirection(preferred());

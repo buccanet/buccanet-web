@@ -121,7 +121,8 @@ export const RoomSidebar = ({ hidden, onCreate }: { hidden: boolean; onCreate: (
       </header>
       <div onFocus={search.onFocus} onBlur={search.onBlur}>
         <SearchField
-          label={searchStrings.field} value={search.query} onChange={search.setQuery} className="px-4 pt-3"
+          label={searchStrings.field} placeholder={searchStrings.fieldShort} value={search.query}
+          onChange={search.setQuery} className="px-4 pt-3"
         />
         {search.open ? <SearchKindChips kind={search.kind} onKind={search.setKind} /> : null}
       </div>

@@ -2,6 +2,7 @@ import { Pin, Star, Timer } from 'lucide-react';
 
 import { Icon } from '@/components/ui/Icon';
 import { formatClock } from '@/i18n/dates';
+import { direction } from '@/i18n/locale';
 import type { ChatMessage } from '@/sdk/types';
 
 import { conversationStrings } from '../../constants/conversationStrings';
@@ -15,7 +16,7 @@ import { DeliveryTick } from './DeliveryTick';
 export const MessageMeta = ({ message }: { message: ChatMessage }) => {
   const time = formatClock(new Date(message.at));
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap text-caption text-muted">
+    <span dir={direction} className="inline-flex items-center gap-1 whitespace-nowrap text-caption text-muted">
       {message.shared ? <span>{conversationStrings.shared} ·</span> : null}
       {message.starred ? (
         <span role="img" aria-label={messageStrings.starred}><Icon icon={Star} size="0.875rem" /></span>

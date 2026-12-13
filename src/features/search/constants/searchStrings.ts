@@ -4,6 +4,7 @@ import { defineStrings, formatCount } from '@/i18n/catalog';
 export const searchStrings = defineStrings({
   en: {
     field: 'Search rooms, people and messages',
+    fieldShort: 'Search',
     rooms: 'Rooms',
     contacts: 'People',
     messages: 'Messages',
@@ -32,6 +33,7 @@ export const searchStrings = defineStrings({
   },
   fr: {
     field: 'Rechercher salons, personnes et messages',
+    fieldShort: 'Rechercher',
     rooms: 'Salons',
     contacts: 'Personnes',
     messages: 'Messages',
