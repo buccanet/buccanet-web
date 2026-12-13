@@ -159,10 +159,18 @@ export interface Activity {
 }
 
 /** What this device shares; each is shared both ways, as in Signal. */
+/**
+ * Who receives the person's photo or online status: everyone, the rooms where every member is a contact or a device
+ * of the person, or only the person's own devices.
+ */
+export type Audience = 'everyone' | 'contacts' | 'nobody';
+
+/** What this device shares; typing and read positions both ways, presence and photo each with its audience. */
 export interface Privacy {
   shareTyping: boolean;
   shareRead: boolean;
-  sharePresence: boolean;
+  presence: Audience;
+  photo: Audience;
 }
 
 /** How far a message of this person got: kept here, refused, taken by the relay, received by all, read by all. */

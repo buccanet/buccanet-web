@@ -26,8 +26,19 @@ export const roomDialogStrings = defineStrings({
     typingHint: 'Show when you type, and see others type.',
     readPositions: 'Read positions',
     readPositionsHint: 'Show how far you read, and see how far others read.',
-    presenceLabel: 'Presence',
-    presenceHint: 'Show when you are online, and see who else is.',
+    presenceLabel: 'Online status',
+    photoLabel: 'Profile photo',
+    audiences: { everyone: 'Everyone', contacts: 'My contacts', nobody: 'Nobody' },
+    presenceHints: {
+      everyone: 'Members of your rooms see when you are online.',
+      contacts: 'Only rooms where every member is your contact see when you are online.',
+      nobody: 'Nobody sees when you are online. You won’t see others’ online status either.',
+    },
+    photoHints: {
+      everyone: 'Members of your rooms see your photo.',
+      contacts: 'Only rooms where every member is your contact see your photo; the others see your initial.',
+      nobody: 'Only your own devices keep your photo; your rooms see your initial.',
+    },
     signalsNote: 'These travel sealed to the members online and the relay keeps none of them.',
     linkPreviews: 'Link previews: this browser does not load the pages linked in messages. It shows the previews '
       + 'made by the sender’s app, and sends texts without a preview.',
@@ -78,8 +89,20 @@ export const roomDialogStrings = defineStrings({
     typingHint: 'Montrer quand vous écrivez, et voir quand les autres écrivent.',
     readPositions: 'Positions de lecture',
     readPositionsHint: 'Montrer jusqu’où vous avez lu, et voir jusqu’où les autres ont lu.',
-    presenceLabel: 'Présence',
-    presenceHint: 'Montrer quand vous êtes en ligne, et voir qui l’est aussi.',
+    presenceLabel: 'Statut en ligne',
+    photoLabel: 'Photo de profil',
+    audiences: { everyone: 'Tout le monde', contacts: 'Mes contacts', nobody: 'Personne' },
+    presenceHints: {
+      everyone: 'Les membres de vos salons voient quand vous êtes en ligne.',
+      contacts: 'Seuls les salons dont tous les membres sont vos contacts voient quand vous êtes en ligne.',
+      nobody: 'Personne ne voit quand vous êtes en ligne. Vous ne verrez pas non plus le statut des autres.',
+    },
+    photoHints: {
+      everyone: 'Les membres de vos salons voient votre photo.',
+      contacts: 'Seuls les salons dont tous les membres sont vos contacts voient votre photo ; les autres voient '
+        + 'votre initiale.',
+      nobody: 'Seuls vos propres appareils gardent votre photo ; vos salons voient votre initiale.',
+    },
     signalsNote: 'Ces signaux voyagent scellés jusqu’aux membres en ligne, et le relais n’en garde aucun.',
     linkPreviews: 'Aperçus de liens : ce navigateur ne charge pas les pages citées dans les messages. Il montre les '
       + 'aperçus préparés par l’application de l’expéditeur, et envoie les textes sans aperçu.',
