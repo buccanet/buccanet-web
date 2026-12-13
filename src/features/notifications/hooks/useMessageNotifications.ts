@@ -19,12 +19,12 @@ const readingNow = (roomId: string): boolean =>
   document.visibilityState === 'visible' && window.location.pathname.startsWith(`/chat/${roomId}`);
 
 /** What a notification says: the sender and the text, or only that a message came for a locked room. */
-const contentOf = (message: ChatMessage, room: RoomInfo | undefined): Content => {
+const contentOf = (message: ChatMessage, room: RoomInfo | undefined, me: string): Content => {
   const title = room ? roomName(room) : message.authorName;
   if (room?.locked) {
     return { title, body: t.newMessage };
   }
-  const gist = messageGist(message);
+  const gist = messageGist(message, me);
   return { title, body: room?.peer ? gist : `${message.authorName}: ${gist}` };
 };
 
@@ -38,7 +38,7 @@ const notifyMessage = async (session: DeviceSession, message: ChatMessage, open:
     return;
   }
   const room = roomOf(session, message.roomId);
-  const content = contentOf(message, room);
+  const content = contentOf(message, room, session.getSnapshot().me?.deviceId ?? '');
   void showNotification({ ...content, tag: message.roomId, roomId: message.roomId, replyable: !room?.locked }, open);
 };
 

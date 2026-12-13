@@ -77,6 +77,6 @@ export const TimelineRowView = ({ row, context }: { row: TimelineRow; context: R
     case 'message':
       return <MessageRow row={row} context={context} />;
     case 'system':
-      return <SystemLine message={row.message} />;
+      return <SystemLine message={row.message} me={context.me} />;
   }
 };

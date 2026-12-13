@@ -18,7 +18,7 @@ const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
  * the person's own or the author's first name in a group, else how many members the room has. What happened to
  * the room shows without an author. A locked room shows only that it is locked.
  */
-export const roomPreview = (room: RoomInfo): RoomPreview => {
+export const roomPreview = (room: RoomInfo, me: string): RoomPreview => {
   if (room.locked) {
     return { draft: false, text: roomListStrings.lockedPreview };
   }
@@ -30,8 +30,8 @@ export const roomPreview = (room: RoomInfo): RoomPreview => {
     return { draft: false, text: roomStrings.members(room.members.length) };
   }
   if (last.system) {
-    return { draft: false, text: messageGist(last) };
+    return { draft: false, text: messageGist(last, me) };
   }
   const author = room.peer ? '' : roomStrings.authorPrefix(firstName(last.authorName));
-  return { draft: false, text: `${last.own ? roomStrings.ownPrefix : author}${messageGist(last)}` };
+  return { draft: false, text: `${last.own ? roomStrings.ownPrefix : author}${messageGist(last, me)}` };
 };

@@ -4,6 +4,7 @@ import { defineStrings } from '@/i18n/catalog';
 export const systemStrings = defineStrings({
   en: {
     joined: (name: string) => `${name} joined`,
+    youJoined: 'You joined',
     left: (name: string) => `${name} left`,
     adminAdded: (name: string) => `${name} is now an admin`,
     adminRemoved: (name: string) => `${name} is no longer an admin`,
@@ -19,6 +20,7 @@ export const systemStrings = defineStrings({
   },
   fr: {
     joined: (name: string) => `${name} a rejoint le salon`,
+    youJoined: 'Vous avez rejoint le salon',
     left: (name: string) => `${name} a quitté le salon`,
     adminAdded: (name: string) => `${name} est maintenant administrateur`,
     adminRemoved: (name: string) => `${name} n’est plus administrateur`,

@@ -22,12 +22,13 @@ const attachmentsGist = (message: ChatMessage): string | null => {
   return `${KIND_ICONS[first.kind]} ${message.text ? oneLine(message.text) : label}`;
 };
 
-export const messageGist = (message: ChatMessage): string => {
+/** A message in a few words; `me` is this device's id, whose own arrival reads as "You joined". */
+export const messageGist = (message: ChatMessage, me: string): string => {
   if (message.deleted) {
     return messageStrings.deleted;
   }
   if (message.system) {
-    return systemText(message.system);
+    return systemText(message.system, me);
   }
   if (message.poll) {
     return `📊 ${oneLine(message.poll.question)}`;

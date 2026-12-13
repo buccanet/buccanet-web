@@ -14,7 +14,7 @@ import { PhotoAvatar } from '@/features/profile/components/PhotoAvatar';
 import { VerifiedMark } from '@/features/safety/components/VerifiedMark';
 import { common } from '@/i18n/common';
 import type { ChatMessage, RoomInfo } from '@/sdk/types';
-import { useSession } from '@/sdk/useBuccanet';
+import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
 import { roomInfoStrings as t } from '../constants/roomInfoStrings';
 import { roomListStrings } from '../constants/roomListStrings';
@@ -70,6 +70,7 @@ interface StarredHereProps {
 const StarredHere = ({ roomId, onJump }: StarredHereProps) => {
   const session = useSession();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const me = useBuccanet().me?.deviceId ?? '';
   useEffect(() => {
     void starredMessages(session).then((all) => setMessages(all.filter((message) => message.roomId === roomId)));
   }, [session, roomId]);
@@ -78,7 +79,7 @@ const StarredHere = ({ roomId, onJump }: StarredHereProps) => {
       <h3 className="text-label font-semibold">{t.starred}</h3>
       {messages.length === 0 ? <p className="text-label text-muted">{t.noStarred}</p> : messages.map((message) => (
         <button key={message.id} type="button" className={ROW} onClick={() => onJump(message.id)}>
-          <span className="line-clamp-2">{messageGist(message)}</span>
+          <span className="line-clamp-2">{messageGist(message, me)}</span>
         </button>
       ))}
     </section>

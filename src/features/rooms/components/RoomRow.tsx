@@ -11,6 +11,7 @@ import { PasscodeDialog } from '@/features/lock/components/PasscodeDialog';
 import { WallpaperDialog } from '@/features/media/components/WallpaperDialog';
 import { formatListTime } from '@/i18n/dates';
 import type { RoomInfo } from '@/sdk/types';
+import { useBuccanet } from '@/sdk/useBuccanet';
 
 import { roomListStrings as t } from '../constants/roomListStrings';
 import { useRoomActions } from '../hooks/useRoomActions';
@@ -57,7 +58,7 @@ const RoomMarks = ({ room }: { room: RoomInfo }) => (
 
 /** The preview line: the draft first, then the newest message with who wrote it, else the member count. */
 const Preview = ({ room }: { room: RoomInfo }) => {
-  const preview = roomPreview(room);
+  const preview = roomPreview(room, useBuccanet().me?.deviceId ?? '');
   return (
     <span className="flex min-w-0 items-center gap-2 text-label text-muted">
       <span className="min-w-0 flex-1 truncate">

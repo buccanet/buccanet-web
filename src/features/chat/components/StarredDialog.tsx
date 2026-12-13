@@ -18,7 +18,7 @@ const ROW = 'flex w-full flex-col gap-1 rounded-small px-2 py-2 text-start trans
 /** Every message the person starred, newest first; a tap opens its room at that message. */
 export const StarredDialog = ({ onClose }: { onClose: () => void }) => {
   const session = useSession();
-  const { rooms } = useBuccanet();
+  const { rooms, me } = useBuccanet();
   const today = useToday();
   const navigate = useNavigate();
   const [messages, setMessages] = useState<ChatMessage[] | null>(null);
@@ -46,7 +46,7 @@ export const StarredDialog = ({ onClose }: { onClose: () => void }) => {
                 </span>
                 <time dateTime={message.at}>{formatListTime(new Date(message.at), today)}</time>
               </span>
-              <span className="line-clamp-2 text-body">{messageGist(message)}</span>
+              <span className="line-clamp-2 text-body">{messageGist(message, me?.deviceId ?? '')}</span>
             </button>
           </li>
         ))}

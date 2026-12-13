@@ -5,10 +5,11 @@ import type { SystemEvent } from '@/sdk/roomTypes';
 
 import { systemStrings as t } from '../constants/systemStrings';
 
-export const systemText = (event: SystemEvent): string => {
+/** The sentence of an event; `me` is this device's id, whose own arrival reads as "You joined". */
+export const systemText = (event: SystemEvent, me: string): string => {
   switch (event.type) {
     case 'memberJoined':
-      return t.joined(event.name);
+      return event.deviceId === me ? t.youJoined : t.joined(event.name);
     case 'memberLeft':
       return t.left(event.name);
     case 'adminAdded':
