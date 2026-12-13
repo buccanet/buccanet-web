@@ -12,6 +12,8 @@ import { sessionStrings } from './strings';
 const WORDS: Record<string, () => string> = {
   /** A device made admin a moment ago is still setting up its admin key. */
   admin_pending: () => sessionStrings.adminPending,
+  /** An invite link past its seven days, or revoked by an admin. */
+  invite_expired: () => sessionStrings.inviteExpired,
   /** A file over the largest attachment a message carries. */
   attachment_too_large: () => sessionStrings.attachmentTooLarge(formatSize(attachmentMaxBytes())),
 };

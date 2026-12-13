@@ -284,8 +284,11 @@ export interface DeviceInfo {
   thisDevice: boolean;
 }
 
+/** A room as a person sees it from an invite link, before joining. */
 export interface InvitePreview {
   roomId: string;
+  /** The room's name, carried in the link's fragment; null for an older link or a room without a name. */
+  title: string | null;
   memberCount: number;
   approval: boolean;
   expiresAt: string;

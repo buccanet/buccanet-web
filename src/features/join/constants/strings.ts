@@ -4,7 +4,10 @@ import { defineStrings, formatCount, plural } from '@/i18n/catalog';
 export const joinStrings = defineStrings({
   en: {
     eyebrow: 'buccanet invite',
-    title: (count: number) => `Join a room of ${formatCount(count)} ${plural(count, { one: 'member', other: 'members' })}`,
+    title: (count: number) =>
+      `Join a room of ${formatCount(count)} ${plural(count, { one: 'member', other: 'members' })}`,
+    named: (name: string) => `Join ${name}`,
+    members: (count: number) => `${formatCount(count)} ${plural(count, { one: 'member', other: 'members' })}`,
     approvalByAdmin: 'An admin lets you in. You will see the room as soon as they do.',
     approvalByDevice: 'An admin’s device lets you in as soon as it is online.',
     ask: (name: string) => `Ask to join as ${name}`,
@@ -17,6 +20,8 @@ export const joinStrings = defineStrings({
     eyebrow: 'invitation buccanet',
     title: (count: number) =>
       `Rejoindre un salon de ${formatCount(count)} ${plural(count, { one: 'membre', other: 'membres' })}`,
+    named: (name: string) => `Rejoindre ${name}`,
+    members: (count: number) => `${formatCount(count)} ${plural(count, { one: 'membre', other: 'membres' })}`,
     approvalByAdmin: 'Un administrateur vous fait entrer. Vous verrez le salon dès qu’il l’aura fait.',
     approvalByDevice: 'L’appareil d’un administrateur vous fait entrer dès qu’il est en ligne.',
     ask: (name: string) => `Demander à rejoindre en tant que ${name}`,
