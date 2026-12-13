@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
 
 import { setRecording } from '@/features/chat/actions';
 import type { AttachmentDraft } from '@/sdk/messageTypes';
@@ -45,9 +45,32 @@ const levelOf = (analyser: AnalyserNode, buffer: Uint8Array<ArrayBuffer>): numbe
   return Math.min(1, (peak / 128) * 1.6);
 };
 
-const start = async (onLevel: (level: number) => void): Promise<Recording> => {
+/**
+ * How the microphone can be taken away mid recording: `muted` while the system or another app holds it, such as a
+ * phone call, or while the audio session is interrupted; `ended` when it is gone for good, unplugged or refused.
+ */
+export type Interruption = 'muted' | 'ended';
+
+/** Calls `onInterrupted` when the system takes the microphone or the audio session away. */
+const watchInterruptions = (stream: MediaStream, audio: AudioContext, onInterrupted: (kind: Interruption) => void) => {
+  stream.getAudioTracks().forEach((track) => {
+    track.addEventListener('mute', () => onInterrupted('muted'));
+    track.addEventListener('ended', () => onInterrupted('ended'));
+  });
+  // Safari moves the context to `interrupted` during a call; the type knows only the standard states.
+  audio.addEventListener('statechange', () => {
+    if ((audio.state as string) === 'interrupted') {
+      onInterrupted('muted');
+    }
+  });
+};
+
+const start = async (
+  onLevel: (level: number) => void, onInterrupted: (kind: Interruption) => void,
+): Promise<Recording> => {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   const audio = new AudioContext();
+  watchInterruptions(stream, audio, onInterrupted);
   const analyser = audio.createAnalyser();
   analyser.fftSize = 512;
   audio.createMediaStreamSource(stream).connect(analyser);
@@ -93,18 +116,37 @@ const voiceDraft = async (taken: Taken | null): Promise<AttachmentDraft | null> 
   return { kind: 'voice', mime: blob.type, bytes, durationMs: levels.length * SAMPLE_MS, waveform: squeeze(levels) };
 };
 
-/** The live recording: its phase, its levels as they come, and the controls that start, hold and end it. */
+/** What took the microphone, if anything: the recording pauses at once, and a microphone gone stays gone. */
+const useInterruptions = (
+  recording: RefObject<Promise<Recording | null> | null>, setPhase: Dispatch<SetStateAction<RecorderPhase>>,
+) => {
+  const [interrupted, setInterrupted] = useState<Interruption | null>(null);
+  const onInterrupted = (kind: Interruption) => {
+    void recording.current?.then((held) => held?.recorder.state === 'recording' && held.recorder.pause());
+    setPhase((current) => (current === 'recording' || current === 'locked' ? 'paused' : current));
+    setInterrupted((held) => (held === 'ended' ? held : kind));
+  };
+  return { interrupted, setInterrupted, onInterrupted };
+};
+
+/**
+ * The live recording: its phase, its levels as they come, and the controls that start, hold and end it. When the
+ * system takes the microphone, the recording pauses and says so, so no silent time counts as recorded; once the
+ * microphone is gone for good it cannot resume, and what was recorded before stays to review or send.
+ */
 const useLiveRecording = () => {
   const [phase, setPhase] = useState<RecorderPhase>('idle');
   const [levels, setLevels] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
   /** The recording, or its start while the browser opens the microphone, which a stop then waits for. */
   const recording = useRef<Promise<Recording | null> | null>(null);
+  const { interrupted, setInterrupted, onInterrupted } = useInterruptions(recording, setPhase);
   const begin = async () => {
     setError(null);
+    setInterrupted(null);
     setLevels([]);
     setPhase('recording');
-    recording.current = start((level) => setLevels((held) => [...held, level])).catch(() => {
+    recording.current = start((level) => setLevels((held) => [...held, level]), onInterrupted).catch(() => {
       setPhase('idle');
       setError(t.micDenied);
       return null;
@@ -122,9 +164,15 @@ const useLiveRecording = () => {
   };
   const resume = () => {
     void recording.current?.then((held) => held?.recorder.resume());
+    setInterrupted(null);
     setPhase('locked');
   };
-  return { phase, setPhase, levels, setLevels, error, begin, stop, pause, resume };
+  /** Back at rest, with no interruption to tell. */
+  const rest = () => {
+    setInterrupted(null);
+    setPhase('idle');
+  };
+  return { phase, setPhase, levels, setLevels, error, interrupted, rest, begin, stop, pause, resume };
 };
 
 type LiveRecording = ReturnType<typeof useLiveRecording>;
@@ -175,7 +223,7 @@ const useKeptDraft = (roomId: string, live: LiveRecording, showReview: (blob: Bl
  */
 export const useVoiceRecorder = (roomId: string) => {
   const live = useLiveRecording();
-  const { phase, setPhase, levels, error, begin, stop, pause, resume } = live;
+  const { phase, setPhase, levels, error, interrupted, rest, begin, stop, pause, resume } = live;
   const [review, setReview] = useState<{ blob: Blob; url: string } | null>(null);
   const showReview = (blob: Blob) => {
     setReview({ blob, url: URL.createObjectURL(blob) });
@@ -190,7 +238,7 @@ export const useVoiceRecorder = (roomId: string) => {
       URL.revokeObjectURL(review.url);
     }
     setReview(null);
-    setPhase('idle');
+    rest();
   };
   const toReview = async () => {
     const taken = await stop();
@@ -202,13 +250,13 @@ export const useVoiceRecorder = (roomId: string) => {
   /** The draft of what was recorded, from the review or by stopping now. */
   const draft = async (): Promise<AttachmentDraft | null> => {
     const taken = review ? { blob: review.blob, levels } : await stop();
-    setPhase('idle');
+    rest();
     setReview(null);
     void dropVoiceDraft(roomId);
     return voiceDraft(taken);
   };
   return {
-    phase, levels, error, review, elapsedMs: levels.length * SAMPLE_MS,
+    phase, levels, error, interrupted, review, elapsedMs: levels.length * SAMPLE_MS,
     begin, cancel, lock: () => setPhase('locked'), pause, resume, toReview, draft,
   };
 };

@@ -3,10 +3,12 @@ import { ChevronLeft, Pause, Play, SendHorizontal, Square, Trash2 } from 'lucide
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 
-import { mediaStrings as t } from '../constants/mediaStrings';
-import type { VoiceRecorder } from '../hooks/useVoiceRecorder';
 import { formatDuration } from '@/i18n/units';
 
+import { mediaStrings as t } from '../constants/mediaStrings';
+import type { VoiceRecorder } from '../hooks/useVoiceRecorder';
+
+const LIVE_DOT = 'animate-pulse bg-danger';
 const BAR = 'flex min-h-11 flex-1 items-center gap-2 rounded-control border border-line bg-surface px-2';
 
 interface RecordingBarProps {
@@ -50,10 +52,19 @@ const LockedControls = ({ recorder }: { recorder: VoiceRecorder }) => {
   return (
     <>
       {phase === 'locked' ? <IconButton icon={Pause} label={t.pause} onClick={recorder.pause} /> : null}
-      {phase === 'paused' ? <IconButton icon={Play} label={t.resume} onClick={recorder.resume} /> : null}
+      {phase === 'paused' && recorder.interrupted !== 'ended' ? (
+        <IconButton icon={Play} label={t.resume} onClick={recorder.resume} />
+      ) : null}
       <IconButton icon={Square} label={t.stop} onClick={() => void recorder.toReview()} />
     </>
   );
+};
+
+const labelOf = ({ phase }: VoiceRecorder): string => {
+  if (phase === 'paused') {
+    return t.paused;
+  }
+  return phase === 'recording' ? t.recording : t.locked;
 };
 
 /**
@@ -64,9 +75,12 @@ const LockedControls = ({ recorder }: { recorder: VoiceRecorder }) => {
 export const RecordingBar = ({ recorder, onSend }: RecordingBarProps) => {
   const holding = recorder.phase === 'recording';
   return (
-    <div role="status" aria-label={holding ? t.recording : t.locked} className={BAR}>
+    <div role="status" aria-label={labelOf(recorder)} className={BAR}>
       {holding ? null : <IconButton icon={Trash2} label={t.discard} onClick={recorder.cancel} />}
-      <span className="size-2 shrink-0 animate-pulse rounded-full bg-danger" aria-hidden />
+      <span
+        aria-hidden
+        className={`size-2 shrink-0 rounded-full ${recorder.phase === 'paused' ? 'bg-muted' : LIVE_DOT}`}
+      />
       <span className="w-10 shrink-0 text-label tabular-nums">{formatDuration(recorder.elapsedMs)}</span>
       <Sound recorder={recorder} />
       {holding ? <SlideHint /> : null}

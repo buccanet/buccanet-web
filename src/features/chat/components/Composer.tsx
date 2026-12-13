@@ -10,7 +10,9 @@ import { AttachMenu } from '@/features/media/components/AttachMenu';
 import { MediaPreview } from '@/features/media/components/MediaPreview';
 import { MicButton } from '@/features/media/components/MicButton';
 import { RecordingBar } from '@/features/media/components/RecordingBar';
+import { mediaStrings } from '@/features/media/constants/mediaStrings';
 import type { ComposerMedia } from '@/features/media/hooks/useComposerMedia';
+import type { Interruption } from '@/features/media/hooks/useVoiceRecorder';
 import { pickFiles } from '@/features/media/utils/filePicker';
 import type { ChatMessage, MemberInfo } from '@/sdk/types';
 import { useSession } from '@/sdk/useBuccanet';
@@ -175,6 +177,13 @@ const Field = ({ picker, props, onKeyDown }: FieldProps) => {
   );
 };
 
+/** Why the recording paused by itself, when the system took the microphone. */
+const MicNotice = ({ interrupted }: { interrupted: Interruption | null }) => (interrupted ? (
+  <p role="status" className="px-1 pb-2 text-label text-warn">
+    {interrupted === 'ended' ? mediaStrings.micGone : mediaStrings.micTaken}
+  </p>
+) : null);
+
 interface ComposerRowProps {
   props: ComposerProps;
   picker: Picker;
@@ -241,6 +250,7 @@ export const Composer = (props: ComposerProps) => {
       ) : null}
       {mode ? <ComposerBanner mode={mode} onCancel={end} /> : null}
       {shownError ? <p role="alert" className="px-1 pb-2 text-label text-danger">{shownError}</p> : null}
+      <MicNotice interrupted={media.recorder.interrupted} />
       <ComposerRow
         props={props} picker={picker} send={send} extras={extras.extras}
         emoji={{ open: emojiOpen, toggle: () => setEmojiOpen(!emojiOpen) }}
