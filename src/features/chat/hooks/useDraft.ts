@@ -7,32 +7,44 @@ import { saveDraft } from '../actions';
 /** The pause in typing after which the draft is kept. */
 const DRAFT_PAUSE_MS = 400;
 
+interface Draft {
+  text: string;
+  replyTo: string | undefined;
+}
+
 /**
- * Keeps the room's draft as the person writes it, once typing pauses, and at once when the room closes, so a reload
- * or another room never loses it. Sending clears the draft in the SDK.
+ * Keeps the room's draft and the message it answers: the text once typing pauses, the reply at once when the person
+ * picks or drops it, and whatever waits when the room closes, so a reload or another room never loses either.
+ * Sending clears the draft in the SDK.
  */
-export const useDraft = (roomId: string, text: string): void => {
+export const useDraft = (roomId: string, text: string, replyTo: string | undefined): void => {
   const session = useSession();
-  const saved = useRef(text);
-  const pending = useRef<string | null>(null);
+  const saved = useRef<Draft>({ text, replyTo });
+  const pending = useRef<Draft | null>(null);
+  const save = useRef((draft: Draft) => {
+    saved.current = draft;
+    pending.current = null;
+    void saveDraft(session, roomId, draft.text, draft.replyTo);
+  });
 
   useEffect(() => {
-    if (text === saved.current) {
+    const draft = { text, replyTo };
+    if (replyTo !== saved.current.replyTo) {
+      save.current(draft);
+      return undefined;
+    }
+    if (text === saved.current.text) {
       pending.current = null;
       return undefined;
     }
-    pending.current = text;
-    const timer = window.setTimeout(() => {
-      saved.current = text;
-      pending.current = null;
-      void saveDraft(session, roomId, text);
-    }, DRAFT_PAUSE_MS);
+    pending.current = draft;
+    const timer = window.setTimeout(() => save.current(draft), DRAFT_PAUSE_MS);
     return () => window.clearTimeout(timer);
-  }, [session, roomId, text]);
+  }, [text, replyTo]);
 
   useEffect(() => () => {
     if (pending.current !== null) {
-      void saveDraft(session, roomId, pending.current);
+      save.current(pending.current);
     }
-  }, [session, roomId]);
+  }, []);
 };

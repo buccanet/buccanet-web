@@ -80,7 +80,7 @@ const useRoomMessages = (room: RoomInfo, me: string, onOpenMember: (deviceId: st
     latest.current = timeline.messages;
   }, [timeline.messages]);
   const find = useCallback((id: string) => latest.current.find((message) => message.id === id), []);
-  const composer = useComposerMode(room.roomId, find);
+  const composer = useComposerMode(room.roomId, find, room.draftReply ?? null);
   const state = useMessageInteractions({
     roomId: room.roomId, timeline, members: room.members, me, composer, onOpenMember,
   });

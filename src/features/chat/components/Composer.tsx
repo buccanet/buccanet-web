@@ -18,7 +18,7 @@ import { useSession } from '@/sdk/useBuccanet';
 import { setTyping } from '../actions';
 import { conversationStrings } from '../constants/conversationStrings';
 import { messageStrings } from '../constants/messageStrings';
-import type { ComposerModeState } from '../hooks/useComposerMode';
+import type { ComposerMode, ComposerModeState } from '../hooks/useComposerMode';
 import { useComposerExtras } from '../hooks/useComposerExtras';
 import { useDraft } from '../hooks/useDraft';
 import { useMentionPicker } from '../hooks/useMentionPicker';
@@ -65,6 +65,10 @@ const useAutoHeight = (field: RefObject<HTMLTextAreaElement | null>, text: strin
 
 type Picker = ReturnType<typeof useMentionPicker>;
 
+/** The id of the message the composer answers, if it answers one. */
+const replyIdOf = (mode: ComposerMode | null): string | undefined =>
+  (mode?.kind === 'reply' ? mode.quote.id : undefined);
+
 /**
  * An edit borrows the field: the draft steps aside while the person edits, and comes back once the edit is sent or
  * cancelled. A reply or an edit puts the caret in the field. Returns the draft to keep, which stays still while
@@ -84,7 +88,7 @@ const useBorrowedField = (picker: Picker, composerMode: ComposerModeState): stri
       setStash(null);
     }
     // Only a change of mode moves the field; the text typed meanwhile is the person's.
-  }, [editText, mode?.message.id]);
+  }, [editText, mode?.kind === 'edit' ? mode.message.id : null]);
   useEffect(() => {
     if (mode) {
       field.current?.focus({ preventScroll: true });
@@ -138,7 +142,7 @@ const Preview = ({ roomId, media, composerMode, onQueued }: PreviewProps) => {
   return (
     <MediaPreview
       roomId={roomId} items={media.items} onItems={media.setItems} onAddMore={addMore} onClose={media.clear}
-      replyTo={mode?.kind === 'reply' ? mode.message.id : undefined}
+      replyTo={replyIdOf(mode)}
       onQueued={(message) => {
         onQueued(message);
         end();
@@ -184,7 +188,7 @@ const ComposerRow = ({ props, picker, send, emoji, extras }: ComposerRowProps) =
   const { media, composerMode } = props;
   const { mode, end } = composerMode;
   const { phase } = media.recorder;
-  const sendVoice = () => void media.sendVoice(mode?.kind === 'reply' ? mode.message.id : undefined).then(end);
+  const sendVoice = () => void media.sendVoice(replyIdOf(mode)).then(end);
   const typed = Boolean(picker.text.trim()) || mode?.kind === 'edit';
   return (
     <div className="flex items-end gap-2">
@@ -221,7 +225,7 @@ export const Composer = (props: ComposerProps) => {
   const { send, error } = useQueuedSend({
     roomId, text: picker.text, setText: picker.setText, onQueued, mode, setMode,
   });
-  useDraft(roomId, useBorrowedField(picker, composerMode));
+  useDraft(roomId, useBorrowedField(picker, composerMode), replyIdOf(mode));
   useAutoHeight(picker.field, picker.text);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const submit = (event: FormEvent) => {

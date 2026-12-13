@@ -35,9 +35,11 @@ export const readPage = async (
   session: DeviceSession, roomId: string, beforeSeq: number | undefined, limit: number,
 ): Promise<MessagePage> => (await session.requireClient().messagesPage(roomId, beforeSeq, limit)) as MessagePage;
 
-/** Keeps what the person wrote and has not sent; a blank draft clears it. */
-export const saveDraft = async (session: DeviceSession, roomId: string, text: string): Promise<void> => {
-  await session.requireClient().setDraft(roomId, text);
+/** Keeps what the person wrote and has not sent, and the message it answers; a blank text and no reply clear it. */
+export const saveDraft = async (
+  session: DeviceSession, roomId: string, text: string, replyTo: string | undefined,
+): Promise<void> => {
+  await session.requireClient().setDraft(roomId, text, replyTo ?? null);
   await session.refreshRooms();
 };
 

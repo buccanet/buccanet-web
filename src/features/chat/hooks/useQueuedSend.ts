@@ -24,7 +24,7 @@ interface QueuedSendOptions {
 /** The SDK call that sends the field's text in the composer's mode. */
 const sendIn = (session: DeviceSession, roomId: string, text: string, mode: ComposerMode | null) => {
   if (mode?.kind === 'reply') {
-    return queueReply(session, roomId, text, mode.message.id);
+    return queueReply(session, roomId, text, mode.quote.id);
   }
   if (mode?.kind === 'edit') {
     return editMessage(session, roomId, mode.message.id, text);

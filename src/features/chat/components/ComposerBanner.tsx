@@ -2,7 +2,6 @@ import { Pencil, X } from 'lucide-react';
 
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
-import { common } from '@/i18n/common';
 
 import { messageStrings } from '../constants/messageStrings';
 import type { ComposerMode } from '../hooks/useComposerMode';
@@ -13,23 +12,17 @@ interface ComposerBannerProps {
   onCancel: () => void;
 }
 
-const quoteOf = (mode: Extract<ComposerMode, { kind: 'reply' }>) => ({
-  id: mode.message.id,
-  authorName: mode.message.own ? common.you : mode.message.authorName,
-  excerpt: mode.message.text.replace(/\s+/g, ' ').trim(),
-  available: true,
-  deleted: false,
-});
-
 /** Over the field: the message a reply quotes, or the banner of an edit, each with the way out of it. */
 export const ComposerBanner = ({ mode, onCancel }: ComposerBannerProps) => {
   if (mode.kind === 'reply') {
+    const gone = mode.quote.deleted || !mode.quote.available;
     return (
-      <div className="pb-2" aria-label={messageStrings.replyingTo(mode.message.authorName)}>
+      <div className="pb-2" aria-label={messageStrings.replyingTo(mode.quote.authorName)}>
         <QuoteCard
-          quote={quoteOf(mode)}
+          quote={mode.quote}
           trailing={<IconButton icon={X} label={messageStrings.cancelReply} className="-my-2" onClick={onCancel} />}
         />
+        {gone ? <p role="status" className="px-1 text-caption text-warn">{messageStrings.replyGone}</p> : null}
       </div>
     );
   }

@@ -62,6 +62,8 @@ export interface RoomInfo {
   lastMessage?: ChatMessage | null;
   /** What the person started writing here and has not sent. */
   draft?: string | null;
+  /** The message the draft answers, as this device knows it now. */
+  draftReply?: Quote | null;
   /** The level the room notifies at: its own, or its category's default. */
   notifications: NotificationLevel;
   /** The person chose a level for this room; false, it follows the default of direct chats or groups. */
