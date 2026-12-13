@@ -232,6 +232,8 @@ export interface Quote {
   /** This device holds the message, so a tap can jump to it. */
   available: boolean;
   deleted: boolean;
+  /** The message is this person's own, so the quote says "You" in place of their name. */
+  own: boolean;
 }
 
 /** How many members reacted to a message with one emoji, and whether this person is one. */

@@ -28,6 +28,7 @@ const quoteOf = (message: ChatMessage): Quote => ({
   excerpt: message.text.replace(/\s+/g, ' ').trim(),
   available: true,
   deleted: Boolean(message.deleted),
+  own: message.own,
 });
 
 /**

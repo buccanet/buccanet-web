@@ -5,6 +5,7 @@ import { Icon } from '@/components/ui/Icon';
 import type { Quote } from '@/sdk/types';
 
 import { messageStrings } from '../constants/messageStrings';
+import { authorOf } from './conversation/QuoteCard';
 
 interface PinnedBarProps {
   pinned: Quote[];
@@ -50,7 +51,7 @@ export const PinnedBar = ({ pinned, onJump }: PinnedBarProps) => {
           {count > 1 ? messageStrings.pinnedOf(at + 1, count) : messageStrings.pinnedBar}
         </span>
         <span className="block truncate text-label text-muted">
-          {shown.deleted ? messageStrings.deletedQuote : `${shown.authorName}: ${shown.excerpt}`}
+          {shown.deleted ? messageStrings.deletedQuote : `${authorOf(shown)}: ${shown.excerpt}`}
         </span>
       </span>
     </button>

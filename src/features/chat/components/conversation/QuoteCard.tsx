@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { common } from '@/i18n/common';
 import type { Quote } from '@/sdk/types';
 
 import { messageStrings } from '../../constants/messageStrings';
@@ -14,6 +15,9 @@ interface QuoteCardProps {
 
 const CARD = 'flex min-w-0 items-stretch gap-2 rounded-small border-s-4 border-accent-fg bg-canvas/60 py-1 pe-2 ps-2 '
   + 'text-start';
+
+/** Who wrote the quoted message: "You" for the person's own. */
+export const authorOf = (quote: Quote): string => (quote.own ? common.you : quote.authorName);
 
 /** What a quote says of its message: its excerpt, or why it shows none. */
 const excerptOf = (quote: Quote): string => {
@@ -30,7 +34,7 @@ const excerptOf = (quote: Quote): string => {
 export const QuoteCard = ({ quote, onOpen, trailing }: QuoteCardProps) => {
   const body = (
     <span className="min-w-0 flex-1">
-      <span className="block truncate text-caption font-semibold text-accent-fg">{quote.authorName}</span>
+      <span className="block truncate text-caption font-semibold text-accent-fg">{authorOf(quote)}</span>
       <span className={`block truncate text-label text-muted ${quote.deleted ? 'italic' : ''}`}>
         {excerptOf(quote)}
       </span>
