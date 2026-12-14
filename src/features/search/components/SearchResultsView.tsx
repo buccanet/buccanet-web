@@ -20,7 +20,7 @@ const ROW = 'flex w-full items-center gap-3 px-4 py-2 text-start transition hove
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section aria-label={title} className="pb-2">
-    <h3 className="px-4 pt-3 pb-1 text-caption font-semibold uppercase tracking-wider text-muted">{title}</h3>
+    <h2 className="px-4 pt-3 pb-1 text-caption font-semibold uppercase tracking-wider text-muted">{title}</h2>
     <ul>{children}</ul>
   </section>
 );

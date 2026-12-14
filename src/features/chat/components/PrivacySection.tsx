@@ -82,7 +82,7 @@ export const PrivacySection = () => {
       <p className="text-caption leading-relaxed text-muted">
         {t.policyNote}
       </p>
-      <LegalLinks />
+      <LegalLinks landmark={false} />
     </section>
   );
 };

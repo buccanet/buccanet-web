@@ -152,9 +152,9 @@ export const MembersList = ({ room, pending, me }: MembersPanelProps) => (
       </ul>
     ) : null}
     <section className="space-y-2">
-      <h3 className="text-caption font-semibold uppercase tracking-wider text-muted">
+      <h2 className="text-caption font-semibold uppercase tracking-wider text-muted">
         {roomStrings.members(room.members.length)}
-      </h3>
+      </h2>
       <ul className="space-y-1">
         {room.members.map((member) => <MemberRow key={member.deviceId} room={room} member={member} me={me} />)}
       </ul>
