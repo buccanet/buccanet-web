@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { DropZone } from '@/features/media/components/DropZone';
-import { useComposerMedia } from '@/features/media/hooks/useComposerMedia';
+import { useComposerMedia, type ComposerMedia } from '@/features/media/hooks/useComposerMedia';
 import { useFileDrop } from '@/features/media/hooks/useFileDrop';
 import { StrangerBanner, type Person } from '@/features/contacts/components/StrangerBanner';
 import { RoomSearchBar } from '@/features/search/components/RoomSearchBar';
-import type { RoomInfo } from '@/sdk/types';
+import type { ChatMessage, RoomInfo } from '@/sdk/types';
 import { useBuccanet } from '@/sdk/useBuccanet';
 
 import { conversationStrings } from '../constants/conversationStrings';
 import { roomStrings } from '../constants/roomStrings';
 import { useBulkActions, type BulkActions } from '../hooks/useBulkActions';
-import { useComposerMode } from '../hooks/useComposerMode';
+import { useComposerMode, type ComposerModeState } from '../hooks/useComposerMode';
 import { InteractionsContext } from '../hooks/useInteractions';
 import { useMarkRead } from '../hooks/useMarkRead';
 import { useMentionJumps } from '../hooks/useMentionJumps';
@@ -22,6 +22,7 @@ import { hasRoles } from '../utils/roomRoles';
 import { Composer } from './Composer';
 import { Conversation } from './Conversation';
 import { MessageSheets } from './conversation/MessageSheets';
+import { PeerLeft } from './PeerLeft';
 import { PinnedBar } from './PinnedBar';
 import { PublicRoomNotice } from './PublicRoomNotice';
 import { RoomHeader, type RoomDialog } from './RoomHeader';
@@ -120,6 +121,32 @@ const RoomTop = ({ room, waiting, onOpen, state, bulk, searching, onSearch }: Ro
   return <RoomHeader room={room} waiting={waiting} onOpen={onOpen} onSearch={() => onSearch(true)} />;
 };
 
+interface RoomFootProps {
+  room: RoomInfo;
+  me: string;
+  draft: string;
+  onQueued: (message: ChatMessage) => void;
+  composer: ComposerModeState;
+  media: ComposerMedia;
+}
+
+/** Under the conversation: the composer, or why the person cannot write here. */
+const RoomFoot = ({ room, me, draft, onQueued, composer, media }: RoomFootProps) => {
+  if (room.peer && room.peerLeft) {
+    return <PeerLeft room={room} />;
+  }
+  if (room.mayWrite === false) {
+    return <AdminsOnly />;
+  }
+  return (
+    <Composer
+      roomId={room.roomId} members={hasRoles(room) ? room.members : []} me={me}
+      admin={room.admin && hasRoles(room)} draft={draft}
+      placeholder={placeholderOf(room)} onQueued={onQueued} composerMode={composer} media={media}
+    />
+  );
+};
+
 /**
  * One room: its header, or the selection bar while the person picks messages, its pinned messages, the public room
  * notice, the conversation and the message field. The page keys it by room, so the history, the scroll and the
@@ -137,7 +164,7 @@ export const RoomView = ({ room, waiting, onOpen, onOpenMember, messageId }: Roo
   useJumpAtOpen(timeline, state.interactions.jumpTo, messageId);
   const mentions = useMentionJumps(room, timeline.messages, state.interactions.jumpTo);
   return (
-    <section className="relative flex min-w-0 flex-1 flex-col" {...drop.handlers}>
+    <main className="relative flex min-w-0 flex-1 flex-col" {...drop.handlers}>
       {drop.over ? <DropZone /> : null}
       <RoomTop
         room={room} waiting={waiting} onOpen={onOpen} state={state} bulk={bulk} searching={searching}
@@ -153,14 +180,10 @@ export const RoomView = ({ room, waiting, onOpen, onOpenMember, messageId }: Roo
           direct={!hasRoles(room)}
         />
       </InteractionsContext>
-      {room.mayWrite === false ? <AdminsOnly /> : (
-        <Composer
-          roomId={room.roomId} members={hasRoles(room) ? room.members : []} me={me}
-          admin={room.admin && hasRoles(room)} draft={opened.draft}
-          placeholder={placeholderOf(room)} onQueued={timeline.put} composerMode={composer} media={media}
-        />
-      )}
+      <RoomFoot
+        room={room} me={me} draft={opened.draft} onQueued={timeline.put} composer={composer} media={media}
+      />
       <MessageSheets state={state} bulk={bulk} messages={timeline.messages} members={room.members} me={me} />
-    </section>
+    </main>
   );
 };

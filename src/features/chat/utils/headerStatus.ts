@@ -25,9 +25,10 @@ export const headerStatus = (room: RoomInfo, activity: Record<string, Activity>,
   if (typing.length > 0) {
     return { text: conversationStrings.typing(typing), live: true };
   }
-  const peer = roomPeer(room);
-  const presence = peer ? activity[peer.deviceId]?.presence : undefined;
-  if (peer) {
+  // A direct chat never lists its members: its line says only that the other person is online, if it shares it.
+  if (room.peer) {
+    const peer = roomPeer(room);
+    const presence = peer ? activity[peer.deviceId]?.presence : undefined;
     return { text: presence === 'online' ? roomDialogStrings.presence.online : '', live: false };
   }
   return { text: room.members.map((member) => member.name).join(', '), live: false };

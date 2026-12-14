@@ -56,6 +56,8 @@ export interface RoomInfo {
   peer?: string | null;
   /** The other person's name in a direct chat, known from its card before it joins. */
   peerName?: string | null;
+  /** The other person deleted this direct chat: messages here no longer reach them, and a new chat starts afresh. */
+  peerLeft?: boolean;
   /** The person's own devices room, kept out of the room list. */
   devices?: boolean;
   /** When the room last had a message, or was created or joined, in ms since the epoch; `rooms()` sorts by it. */

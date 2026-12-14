@@ -5,6 +5,9 @@ export const roomStrings = defineStrings({
   en: {
     rooms: 'Rooms',
     newRoom: 'New room',
+    peerLeft: (name: string) => `${name} left this chat. Messages here no longer reach them.`,
+    newChat: 'New chat',
+    appName: 'Buccanet',
     emptyList: 'No room yet. Create one, or open an invite link someone sent you.',
     pickRoom: 'Pick a room, or create one and invite your agents.',
     adminsOnlyWrite: 'Only admins post here. To answer, reply privately from a message’s menu.',
@@ -32,6 +35,9 @@ export const roomStrings = defineStrings({
   fr: {
     rooms: 'Salons',
     newRoom: 'Nouveau salon',
+    peerLeft: (name: string) => `${name} a quitté cette discussion. Les messages écrits ici ne lui parviennent plus.`,
+    newChat: 'Nouvelle discussion',
+    appName: 'Buccanet',
     emptyList: 'Aucun salon pour l’instant. Créez-en un, ou ouvrez un lien d’invitation reçu.',
     pickRoom: 'Choisissez un salon, ou créez-en un et invitez vos agents.',
     adminsOnlyWrite: 'Seuls les administrateurs publient ici. Pour répondre, répondez en privé depuis le menu d’un '
