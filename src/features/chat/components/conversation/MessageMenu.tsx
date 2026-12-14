@@ -1,5 +1,6 @@
 import {
-  Copy, Flag, Forward, Info, ListChecks, Pencil, Pin, PinOff, Plus, Reply, Star, StarOff, Trash2, type LucideIcon,
+  Copy, Flag, Forward, Info, ListChecks, MessageSquareReply, Pencil, Pin, PinOff, Plus, Reply, Star, StarOff, Trash2,
+  type LucideIcon,
 } from 'lucide-react';
 
 import { Icon } from '@/components/ui/Icon';
@@ -36,6 +37,9 @@ interface Entry {
 const entriesOf = (message: ChatMessage, actions: MessageActions, reportable: boolean): Entry[] => {
   const entries: (Entry | false)[] = [
     actions.reply && { action: 'reply', label: messageStrings.reply, icon: Reply },
+    actions.replyPrivately && {
+      action: 'replyPrivately', label: messageStrings.replyPrivately, icon: MessageSquareReply,
+    },
     actions.copy && Boolean(message.text) && { action: 'copy', label: messageStrings.copy, icon: Copy },
     (actions.forward || actions.forwardNeedsDownload) && {
       action: 'forward', label: messageStrings.forward, icon: Forward,

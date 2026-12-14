@@ -242,6 +242,15 @@ export interface Quote {
   deleted: boolean;
   /** The message is this person's own, so the quote says "You" in place of their name. */
   own: boolean;
+  /** The room a private reply's message was posted in; absent for a reply in the message's own room. */
+  origin?: QuoteOrigin | null;
+}
+
+/** The room of the message a private reply answers. */
+export interface QuoteOrigin {
+  roomId: string;
+  /** Its title as this device knows it, else as the replier knew it. */
+  roomTitle?: string | null;
 }
 
 /** How many members reacted to a message with one emoji, and whether this person is one. */

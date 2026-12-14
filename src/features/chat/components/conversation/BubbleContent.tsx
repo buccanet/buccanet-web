@@ -1,8 +1,9 @@
 import { Forward } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
+import { useNavigate } from 'react-router';
 
 import { Icon } from '@/components/ui/Icon';
-import type { ChatMessage, MemberInfo } from '@/sdk/types';
+import type { ChatMessage, MemberInfo, Quote } from '@/sdk/types';
 
 import { messageStrings } from '../../constants/messageStrings';
 import type { Interactions } from '../../hooks/useInteractions';
@@ -72,6 +73,19 @@ const showsText = (message: ChatMessage, carries: boolean): boolean =>
   message.deleted || (!message.poll && !message.event && !message.contact && (Boolean(message.text) || !carries));
 
 /**
+ * The message a bubble answers: a tap jumps to it in this conversation, or for a private reply opens the room it was
+ * posted in at the message.
+ */
+const ReplyQuote = ({ quote, interactions }: { quote: Quote; interactions: Interactions | null }) => {
+  const navigate = useNavigate();
+  const origin = quote.origin;
+  if (origin) {
+    return <QuoteCard quote={quote} onOpen={() => void navigate(`/chat/${origin.roomId}/m/${quote.id}`)} />;
+  }
+  return <QuoteCard quote={quote} onOpen={interactions ? () => interactions.jumpTo(quote.id) : undefined} />;
+};
+
+/**
  * What a bubble holds, top to bottom: the Forwarded label, the message it answers, what it carries, and its text
  * with its time. A deleted message keeps only the words that say so.
  */
@@ -85,9 +99,7 @@ export const BubbleContent = ({ message, interactions, children }: ContentProps)
           {messageStrings.forwarded}
         </p>
       ) : null}
-      {reply && !message.deleted ? (
-        <QuoteCard quote={reply} onOpen={interactions ? () => interactions.jumpTo(reply.id) : undefined} />
-      ) : null}
+      {reply && !message.deleted ? <ReplyQuote quote={reply} interactions={interactions} /> : null}
       {message.linkPreview && !message.deleted ? <LinkPreviewCard preview={message.linkPreview} /> : null}
       {message.deleted ? null : children}
       {showsText(message, Boolean(children)) ? <TextWithMeta message={message} interactions={interactions} /> : (

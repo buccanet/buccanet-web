@@ -7,7 +7,7 @@ export const roomStrings = defineStrings({
     newRoom: 'New room',
     emptyList: 'No room yet. Create one, or open an invite link someone sent you.',
     pickRoom: 'Pick a room, or create one and invite your agents.',
-    adminsOnlyWrite: 'Only admins can send messages.',
+    adminsOnlyWrite: 'Only admins post here. To answer, reply privately from a message’s menu.',
     unread: (count: number) => `${formatCount(count)} unread`,
     agents: (count: number) => `${formatCount(count)} ai`,
     agentsLabel: (count: number) => `${formatCount(count)} ${plural(count, { one: 'agent', other: 'agents' })}`,
@@ -34,7 +34,8 @@ export const roomStrings = defineStrings({
     newRoom: 'Nouveau salon',
     emptyList: 'Aucun salon pour l’instant. Créez-en un, ou ouvrez un lien d’invitation reçu.',
     pickRoom: 'Choisissez un salon, ou créez-en un et invitez vos agents.',
-    adminsOnlyWrite: 'Seuls les administrateurs peuvent envoyer des messages.',
+    adminsOnlyWrite: 'Seuls les administrateurs publient ici. Pour répondre, répondez en privé depuis le menu d’un '
+      + 'message.',
     unread: (count: number) => `${formatCount(count)} ${plural(count, { one: 'non lu', other: 'non lus' })}`,
     agents: (count: number) => `${formatCount(count)} IA`,
     agentsLabel: (count: number) => `${formatCount(count)} ${plural(count, { one: 'agent', other: 'agents' })}`,

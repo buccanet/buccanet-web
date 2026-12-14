@@ -24,7 +24,8 @@ const abilitiesOf = (room: RoomInfo, member: MemberInfo, me: string, state: Snap
     canAdd: someoneElse && !blocked && !state.contacts.some((contact) => contact.personId === personId),
     canBlock: someoneElse && !blocked,
     canUnblock: someoneElse && blocked,
-    canManage: room.admin && member.deviceId !== me,
+    // A direct chat has no roles to change and no one to take out: both persons hold it.
+    canManage: room.admin && !room.peer && member.deviceId !== me,
     /** Who a report names: any member of another person, its card received or not. */
     reportTarget: member.deviceId === me ? null : memberTarget(room.roomId, member, ownPerson),
   };

@@ -5,7 +5,7 @@ import { IconButton } from '@/components/ui/IconButton';
 
 import { messageStrings } from '../constants/messageStrings';
 import type { ComposerMode } from '../hooks/useComposerMode';
-import { authorOf, QuoteCard } from './conversation/QuoteCard';
+import { QuoteCard, sourceOf } from './conversation/QuoteCard';
 
 interface ComposerBannerProps {
   mode: ComposerMode;
@@ -17,7 +17,7 @@ export const ComposerBanner = ({ mode, onCancel }: ComposerBannerProps) => {
   if (mode.kind === 'reply') {
     const gone = mode.quote.deleted || !mode.quote.available;
     return (
-      <div className="pb-2" aria-label={messageStrings.replyingTo(authorOf(mode.quote))}>
+      <div className="pb-2" aria-label={messageStrings.replyingTo(sourceOf(mode.quote))}>
         <QuoteCard
           quote={mode.quote}
           trailing={<IconButton icon={X} label={messageStrings.cancelReply} className="-my-2" onClick={onCancel} />}

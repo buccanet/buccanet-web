@@ -2,7 +2,7 @@
 
 import type { DeviceSession } from '@/sdk/session';
 import type { MessageActions, ReactionDetail, Receipt } from '@/sdk/messageTypes';
-import type { ChatMessage, MessagePage } from '@/sdk/types';
+import type { ChatMessage, MessagePage, RoomInfo } from '@/sdk/types';
 
 /** Reads the room list again after a change that moves its preview, its order or its pinned messages. */
 const andRooms = async <T>(session: DeviceSession, change: Promise<T>): Promise<T> => {
@@ -45,6 +45,16 @@ export const starredMessages = async (session: DeviceSession): Promise<ChatMessa
 /** Sends a copy of a message to other rooms, marked forwarded. */
 export const forwardMessage = (session: DeviceSession, roomId: string, messageId: string, toRooms: string[]) =>
   andRooms(session, session.requireClient().forwardMessage(roomId, messageId, toRooms) as Promise<ChatMessage[]>);
+
+/**
+ * Opens, or finds, the direct chat with a message's author, with the message quoted in that chat's draft, for a
+ * private reply; the rooms are read again so the chat opens with its reply bar.
+ */
+export const openPrivateReply = async (session: DeviceSession, roomId: string, messageId: string) => {
+  const room = (await session.requireClient().openPrivateReply(roomId, messageId)) as RoomInfo;
+  await session.refreshRooms();
+  return room;
+};
 
 export const messageActions = async (session: DeviceSession, roomId: string, messageId: string) =>
   (await session.requireClient().messageActions(roomId, messageId)) as MessageActions;

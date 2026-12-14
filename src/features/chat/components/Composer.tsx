@@ -220,6 +220,21 @@ const ComposerRow = ({ props, picker, send, emoji, extras }: ComposerRowProps) =
   );
 };
 
+/** Sends through the outbox and keeps the draft: a new text or a reply clears the draft as it leaves, an edit not. */
+const useSendAndDraft = (props: ComposerProps, picker: Picker) => {
+  const { roomId, onQueued, composerMode } = props;
+  const { mode, setMode } = composerMode;
+  const queued = useQueuedSend({ roomId, text: picker.text, setText: picker.setText, onQueued, mode, setMode });
+  const kept = useDraft(roomId, useBorrowedField(picker, composerMode), replyIdOf(mode));
+  const send = () => {
+    if (mode?.kind !== 'edit') {
+      kept.sending();
+    }
+    queued.send();
+  };
+  return { send, error: queued.error };
+};
+
 /**
  * The message field of one room, with the paperclip, the emoji panel and the microphone. Enter sends and Shift Enter
  * adds a line; a key that confirms an input method candidate never sends. Sending saves the text in the outbox and
@@ -228,13 +243,10 @@ const ComposerRow = ({ props, picker, send, emoji, extras }: ComposerRowProps) =
  * the keyboard's place under the field, which keeps its focus and caret.
  */
 export const Composer = (props: ComposerProps) => {
-  const { roomId, members, me, admin, draft, onQueued, composerMode, media } = props;
-  const picker = useMentionPicker(members, me, draft, admin);
-  const { mode, setMode, end } = composerMode;
-  const { send, error } = useQueuedSend({
-    roomId, text: picker.text, setText: picker.setText, onQueued, mode, setMode,
-  });
-  useDraft(roomId, useBorrowedField(picker, composerMode), replyIdOf(mode));
+  const { roomId, members, me, admin, onQueued, composerMode, media } = props;
+  const picker = useMentionPicker(members, me, props.draft, admin);
+  const { mode, end } = composerMode;
+  const { send, error } = useSendAndDraft(props, picker);
   useAutoHeight(picker.field, picker.text);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const submit = (event: FormEvent) => {

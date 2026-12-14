@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
 
 import { common } from '@/i18n/common';
 import { messageTarget, type ReportTarget } from '@/features/report/utils/reportTarget';
@@ -14,7 +15,8 @@ import type { Timeline } from './useTimeline';
 
 /** What the message menu offers besides reactions. */
 export type MenuAction =
-  | 'reply' | 'copy' | 'forward' | 'star' | 'pin' | 'edit' | 'info' | 'delete' | 'select' | 'report' | 'moreEmoji';
+  | 'reply' | 'replyPrivately' | 'copy' | 'forward' | 'star' | 'pin' | 'edit' | 'info' | 'delete' | 'select'
+  | 'report' | 'moreEmoji';
 
 interface InteractionOptions {
   roomId: string;
@@ -96,10 +98,13 @@ const useMenuActions = (
   const attempt = useAttempt();
   const [report, setReport] = useState<ReportTarget | null>(null);
   const ownPerson = members.find((member) => member.deviceId === me)?.personId ?? null;
+  const navigate = useNavigate();
   const run = useCallback((action: MenuAction, message: ChatMessage, anchor?: DOMRect) => {
     open(null);
     const calls: Record<MenuAction, () => void> = {
       reply: () => composer.reply(message),
+      replyPrivately: () => void attempt(() => changes.openPrivateReply(session, roomId, message.id))
+        .then((direct) => direct && navigate(`/chat/${direct.roomId}`)),
       edit: () => (message.poll ? open({ kind: 'pollQuestion', message }) : composer.edit(message)),
       copy: () => void navigator.clipboard.writeText(copiedText([message], common.you))
         .then(() => session.showNotice(messageStrings.copied)),
@@ -115,7 +120,7 @@ const useMenuActions = (
       moreEmoji: () => anchor && open({ kind: 'emoji', message, anchor }),
     };
     calls[action]();
-  }, [open, composer, session, attempt, roomId, put, startSelecting, members, ownPerson]);
+  }, [open, composer, session, attempt, roomId, put, startSelecting, members, ownPerson, navigate]);
   return { run, report, closeReport: useCallback(() => setReport(null), []) };
 };
 

@@ -13,6 +13,8 @@ export interface MessageActions {
   edit: boolean;
   deleteForEveryone: boolean;
   pin: boolean;
+  /** The message can be answered in a direct chat with its author, as in an announcement room. */
+  replyPrivately: boolean;
 }
 
 /** One member's reaction to a message, for the details sheet. */
