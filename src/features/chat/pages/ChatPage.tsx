@@ -39,9 +39,10 @@ const RoomPane = ({ room, waiting, onOpen, onOpenMember, messageId }: RoomPanePr
   const unlocked = useUnlocked(room?.roomId ?? '');
   if (!room) {
     return (
-      <section className="grid flex-1 place-items-center p-6 text-center text-muted max-md:hidden">
+      <main className="grid flex-1 place-items-center p-6 text-center text-muted max-md:sr-only">
+        <h1 className="sr-only">{roomStrings.appName}</h1>
         <p>{roomStrings.pickRoom}</p>
-      </section>
+      </main>
     );
   }
   if (room.locked && !unlocked) {
@@ -98,14 +99,28 @@ const RoomDialogs = ({ room, dialog, pending, me, memberId, onDialog, onMember }
   );
 };
 
+/**
+ * The dialog and member sheet open over a room. They belong to that room, so moving to another one, as Message
+ * from a member does, closes them.
+ */
+const useRoomDialog = (roomId: string | undefined) => {
+  const [open, setOpen] = useState<{ roomId?: string; dialog: RoomDialog } | null>(null);
+  const [member, setMember] = useState<{ roomId?: string; deviceId: string } | null>(null);
+  return {
+    dialog: open && open.roomId === roomId ? open.dialog : null,
+    setDialog: (dialog: RoomDialog | null) => setOpen(dialog ? { roomId, dialog } : null),
+    memberId: member && member.roomId === roomId ? member.deviceId : null,
+    setMemberId: (deviceId: string | null) => setMember(deviceId ? { roomId, deviceId } : null),
+  };
+};
+
 /** The chat screen: the room list, the open room with its members, and the dialogs it opens. */
 export const ChatPage = () => {
   useMessageNotifications();
   const { roomId, messageId } = useParams();
   const state = useBuccanet();
   const [creating, setCreating] = useState(false);
-  const [dialog, setDialog] = useState<RoomDialog | null>(null);
-  const [memberId, setMemberId] = useState<string | null>(null);
+  const { dialog, setDialog, memberId, setMemberId } = useRoomDialog(roomId);
   const room = state.rooms.find((candidate) => candidate.roomId === roomId);
   const pendingHere = state.pending.filter((request) => request.roomId === roomId);
   const me = state.me?.deviceId ?? '';

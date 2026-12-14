@@ -3,6 +3,7 @@ import { ChevronLeft, Link2, Search, Timer, UserPlus, Users } from 'lucide-react
 
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
+import { Menu } from '@/components/ui/Menu';
 import { RoomAvatar } from '@/features/rooms/components/RoomAvatar';
 import { roomInfoStrings } from '@/features/rooms/constants/roomInfoStrings';
 import { searchStrings } from '@/features/search/constants/searchStrings';
@@ -51,11 +52,23 @@ const LIVE = 'italic text-accent-fg';
 const TITLE = 'flex min-w-0 flex-1 items-center gap-3 rounded-control px-1 py-1 text-start transition '
   + 'hover:bg-raised active:bg-line';
 
-/** What only a group offers: adding people, and the invite link. */
+/**
+ * What only a group offers: adding people, and the invite link. On a phone they fold into one menu, so the room's
+ * name keeps the width it needs.
+ */
 const GroupButtons = ({ onOpen }: Pick<RoomHeaderProps, 'onOpen'>) => (
   <>
-    <IconButton icon={UserPlus} label={roomStrings.addPeople} onClick={() => onOpen('add')} />
-    <IconButton icon={Link2} label={roomStrings.invite} onClick={() => onOpen('invite')} />
+    <IconButton
+      icon={UserPlus} label={roomStrings.addPeople} className="max-md:hidden" onClick={() => onOpen('add')}
+    />
+    <IconButton icon={Link2} label={roomStrings.invite} className="max-md:hidden" onClick={() => onOpen('invite')} />
+    <Menu
+      label={roomStrings.moreActions} className="md:hidden"
+      items={[
+        { label: roomStrings.addPeople, icon: UserPlus, onSelect: () => onOpen('add') },
+        { label: roomStrings.invite, icon: Link2, onSelect: () => onOpen('invite') },
+      ]}
+    />
   </>
 );
 
@@ -100,7 +113,7 @@ export const RoomHeader = ({ room, waiting, onOpen, onSearch }: RoomHeaderProps)
         icon={Search} label={hasRoles(room) ? searchStrings.inRoom : searchStrings.inChat} onClick={onSearch}
       />
     ) : null}
-    <PeopleButton waiting={waiting} onOpen={onOpen} />
+    {hasRoles(room) ? <PeopleButton waiting={waiting} onOpen={onOpen} /> : null}
     {hasRoles(room) ? <GroupButtons onOpen={onOpen} /> : null}
   </header>
 );
