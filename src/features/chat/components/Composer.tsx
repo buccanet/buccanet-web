@@ -31,6 +31,7 @@ import { MentionList } from './MentionList';
 
 interface ComposerProps {
   roomId: string;
+  /** The members the `@` picker names; none in a direct chat, which has only the other person. */
   members: MemberInfo[];
   me: string;
   /** The person may name everyone with `@all`, as a room admin. */

@@ -27,7 +27,8 @@ export const roomPreview = (room: RoomInfo, me: string): RoomPreview => {
   }
   const last = room.lastMessage;
   if (!last) {
-    return { draft: false, text: roomStrings.members(room.members.length) };
+    // A direct chat says nothing before its first message; a group says how many it gathers.
+    return { draft: false, text: room.peer ? '' : roomStrings.members(room.members.length) };
   }
   if (last.system) {
     return { draft: false, text: messageGist(last, me) };

@@ -28,6 +28,13 @@ interface RoomSettingsFieldsProps {
   onChange: (edit: SettingsEdit) => void;
 }
 
+/** How long new messages stay: off, a day, a week or 90 days, for a group or a direct chat. */
+export const DisappearingChoice = ({ secs, onChange }: { secs: number; onChange: (secs: number) => void }) => (
+  <ChoiceList
+    label={t.disappearing} choices={DISAPPEARING} value={spanOf(secs)} onChange={(value) => onChange(SPANS[value])}
+  />
+);
+
 /** Who writes, how long messages stay and history for new members, for a room or a group being made. */
 export const RoomSettingsFields = ({ values, onChange }: RoomSettingsFieldsProps) => (
   <>
@@ -35,9 +42,8 @@ export const RoomSettingsFields = ({ values, onChange }: RoomSettingsFieldsProps
       label={t.whoWrites} choices={WRITERS} value={values.adminsOnly ? 'admins' : 'everyone'}
       onChange={(value) => onChange({ adminsOnly: value === 'admins' })}
     />
-    <ChoiceList
-      label={t.disappearing} choices={DISAPPEARING} value={spanOf(values.disappearingSecs)}
-      onChange={(value) => onChange({ disappearingSecs: SPANS[value] })}
+    <DisappearingChoice
+      secs={values.disappearingSecs} onChange={(disappearingSecs) => onChange({ disappearingSecs })}
     />
     <Toggle
       label={t.history} hint={t.historyHint} checked={values.shareHistory}

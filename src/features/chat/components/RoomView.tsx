@@ -154,8 +154,8 @@ export const RoomView = ({ room, waiting, onOpen, onOpenMember, messageId }: Roo
       </InteractionsContext>
       {room.mayWrite === false ? <AdminsOnly /> : (
         <Composer
-          roomId={room.roomId} members={room.members} me={me} admin={room.admin && hasRoles(room)}
-          draft={opened.draft}
+          roomId={room.roomId} members={hasRoles(room) ? room.members : []} me={me}
+          admin={room.admin && hasRoles(room)} draft={opened.draft}
           placeholder={placeholderOf(room)} onQueued={timeline.put} composerMode={composer} media={media}
         />
       )}

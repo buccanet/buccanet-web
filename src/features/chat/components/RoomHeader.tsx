@@ -43,6 +43,10 @@ const PeopleButton = ({ waiting, onOpen }: Pick<RoomHeaderProps, 'waiting' | 'on
  * The room's name and members, and the icons that open its dialogs. A direct chat stays between its two persons,
  * so it offers no Add people.
  */
+/** What the title button opens: a group's info, or the other person's in a direct chat. */
+const infoLabelOf = (room: RoomInfo): string =>
+  (hasRoles(room) ? roomInfoStrings.openOf : roomInfoStrings.contactOpenOf)(roomName(room));
+
 const LIVE = 'italic text-accent-fg';
 const TITLE = 'flex min-w-0 flex-1 items-center gap-3 rounded-control px-1 py-1 text-start transition '
   + 'hover:bg-raised active:bg-line';
@@ -63,7 +67,7 @@ const TitleButton = ({ room, onOpen }: { room: RoomInfo; onOpen: () => void }) =
   const { activity, me } = useBuccanet();
   const status = headerStatus(room, activity[room.roomId] ?? {}, me?.deviceId ?? '');
   return (
-    <button type="button" className={TITLE} onClick={onOpen} aria-label={roomInfoStrings.openOf(roomName(room))}>
+    <button type="button" className={TITLE} onClick={onOpen} aria-label={infoLabelOf(room)}>
       <RoomAvatar room={room} size={40} />
       <span className="min-w-0 flex-1">
         <span className="flex h-6 items-center gap-1 text-body font-semibold">
@@ -91,7 +95,11 @@ export const RoomHeader = ({ room, waiting, onOpen, onSearch }: RoomHeaderProps)
       <Icon icon={ChevronLeft} className="rtl:-scale-x-100" />
     </Link>
     <TitleButton room={room} onOpen={() => onOpen('info')} />
-    {onSearch ? <IconButton icon={Search} label={searchStrings.inRoom} onClick={onSearch} /> : null}
+    {onSearch ? (
+      <IconButton
+        icon={Search} label={hasRoles(room) ? searchStrings.inRoom : searchStrings.inChat} onClick={onSearch}
+      />
+    ) : null}
     <PeopleButton waiting={waiting} onOpen={onOpen} />
     {hasRoles(room) ? <GroupButtons onOpen={onOpen} /> : null}
   </header>

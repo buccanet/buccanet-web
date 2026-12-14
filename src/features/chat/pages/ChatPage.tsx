@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router';
 import { Modal } from '@/components/ui/Modal';
 import { useUnlocked } from '@/features/lock/hooks/useUnlocked';
 import { MiniPlayer } from '@/features/media/components/MiniPlayer';
+import { ContactInfoDialog } from '@/features/rooms/components/ContactInfoDialog';
 import { RoomInfoDialog } from '@/features/rooms/components/RoomInfoDialog';
 import { useMessageNotifications } from '@/features/notifications/hooks/useMessageNotifications';
 import type { PendingJoin, RoomInfo } from '@/sdk/types';
@@ -22,6 +23,7 @@ import { RoomSidebar } from '../components/RoomSidebar';
 import { RoomView, type RoomDialog } from '../components/RoomView';
 import { RulesDialog } from '../components/RulesDialog';
 import { roomStrings } from '../constants/roomStrings';
+import { hasRoles } from '../utils/roomRoles';
 
 interface RoomPaneProps {
   room: RoomInfo | undefined;
@@ -75,7 +77,12 @@ const RoomDialogs = ({ room, dialog, pending, me, memberId, onDialog, onMember }
       ) : null}
       {dialog === 'invite' ? <InviteDialog roomId={room.roomId} onClose={close} /> : null}
       {dialog === 'rules' ? <RulesDialog room={room} onClose={close} /> : null}
-      {dialog === 'info' ? (
+      {dialog === 'info' && !hasRoles(room) ? (
+        <ContactInfoDialog
+          room={room} onClose={close} onJump={(id) => void navigate(`/chat/${room.roomId}/m/${id}`)}
+        />
+      ) : null}
+      {dialog === 'info' && hasRoles(room) ? (
         <RoomInfoDialog
           room={room}
           onClose={close}
