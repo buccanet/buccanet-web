@@ -16,12 +16,17 @@ const invitationText = ({ name, direct, title }: Invitation): string => {
   return title ? s.invitesRoom(name, title) : s.invitesUntitled(name);
 };
 
+/** One invitation with Accept and Decline; an answer the device could not give says why under them. */
 const InvitationRow = ({ invitation }: { invitation: Invitation }) => {
   const session = useSession();
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const answer = async (accept: boolean) => {
     setBusy(true);
-    await answerInvitation(session, invitation.letterId, accept).finally(() => setBusy(false));
+    setError(null);
+    await answerInvitation(session, invitation.letterId, accept)
+      .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : String(cause)))
+      .finally(() => setBusy(false));
   };
   return (
     <li className="space-y-2 rounded-control border border-accent-fg/40 bg-accent/5 p-3">
@@ -37,6 +42,7 @@ const InvitationRow = ({ invitation }: { invitation: Invitation }) => {
           {s.decline}
         </Button>
       </div>
+      {error ? <p role="alert" className="text-caption text-danger">{error}</p> : null}
     </li>
   );
 };
