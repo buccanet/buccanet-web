@@ -9,7 +9,8 @@ export const openNewRoom = async (page: Page, name: string, room: string): Promi
 };
 
 export const createRoom = async (page: Page, room: string): Promise<void> => {
-  await page.getByRole('button', { name: 'New room' }).click();
+  // The header's button comes first; an empty list offers the same action under its words.
+  await page.getByRole('button', { name: 'New room' }).first().click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByLabel('Name', { exact: true }).fill(room);
   await page.getByRole('button', { name: 'Next' }).click();

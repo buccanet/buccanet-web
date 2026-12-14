@@ -129,7 +129,7 @@ export const RoomSidebar = ({ hidden, onCreate }: { hidden: boolean; onCreate: (
       <NotificationOffer />
       <InvitationList />
       {search.results ? <SearchResultsView results={search.results} kind={search.kind} onDone={search.clear} /> : (
-        <RoomList rooms={state.rooms} hidden={hidden} />
+        <RoomList rooms={state.rooms} hidden={hidden} onCreate={onCreate} />
       )}
       <SidebarFooter />
     </aside>

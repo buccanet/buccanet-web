@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
 
+import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { Toggle } from '@/components/ui/Toggle';
 import { roomStrings } from '@/features/chat/constants/roomStrings';
@@ -21,6 +22,8 @@ interface RoomListProps {
   rooms: RoomInfo[];
   /** The list is out of sight, as on a phone while a room is open; it finds its place again when it comes back. */
   hidden: boolean;
+  /** Starts a new room, offered under the words of an empty list. */
+  onCreate: () => void;
 }
 
 /** The archive's header: the way back, and whether a new message leaves an archived room in the archive. */
@@ -60,7 +63,7 @@ const emptyText = (noRoom: boolean, archive: boolean): string => {
  * The person's rooms in the SDK's order, pinned first: the main list narrowed by a filter chip, with the archive's
  * entry at its top, or the archive itself. Switching reads nothing from the network.
  */
-export const RoomList = ({ rooms, hidden }: RoomListProps) => {
+export const RoomList = ({ rooms, hidden, onCreate }: RoomListProps) => {
   const today = useToday();
   const anchor = useListAnchor<HTMLElement>(hidden, 'data-room-id');
   const [filter, setFilter] = useState<RoomFilter>(ALL);
@@ -83,7 +86,10 @@ export const RoomList = ({ rooms, hidden }: RoomListProps) => {
         ) : null}
         {shown.map((room) => <RoomRow key={room.roomId} room={room} today={today} />)}
         {shown.length === 0 ? (
-          <p className="p-4 text-label text-muted">{emptyText(empty, archive)}</p>
+          <div className="space-y-3 p-4">
+            <p className="text-label text-muted">{emptyText(empty, archive)}</p>
+            {empty && !archive ? <Button size="compact" onClick={onCreate}>{roomStrings.newRoom}</Button> : null}
+          </div>
         ) : null}
       </nav>
       {managing ? <ListsDialog onClose={() => setManaging(false)} /> : null}
