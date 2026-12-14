@@ -1,3 +1,4 @@
+import { useRovingRadio } from '@/components/ui/useRovingRadio';
 import type { SharedKind } from '@/sdk/roomTypes';
 
 import { searchStrings as t } from '../constants/searchStrings';
@@ -22,18 +23,22 @@ interface SearchKindChipsProps {
 
 /**
  * The kinds of content a search narrows to, keeping its words: with an empty query, a kind lists every message that
- * holds it.
+ * holds it. The row is one tab stop; the arrow keys move between the kinds.
  */
-export const SearchKindChips = ({ kind, onKind }: SearchKindChipsProps) => (
-  <div role="radiogroup" aria-label={t.kinds} className={ROW}>
-    {KINDS.map((entry) => (
-      <button
-        key={entry.label} type="button" role="radio" aria-checked={kind === entry.kind}
-        className={chipClass(kind === entry.kind)} onClick={() => onKind(entry.kind)}
-      >
-        {entry.label}
-      </button>
-    ))}
-  </div>
-);
+export const SearchKindChips = ({ kind, onKind }: SearchKindChipsProps) => {
+  const current = KINDS.findIndex((entry) => entry.kind === kind);
+  const { group, itemProps } = useRovingRadio(KINDS.length, current, (index) => onKind(KINDS[index]?.kind ?? null));
+  return (
+    <div ref={group} role="radiogroup" aria-label={t.kinds} className={ROW}>
+      {KINDS.map((entry, index) => (
+        <button
+          key={entry.label} type="button" role="radio" aria-checked={kind === entry.kind} {...itemProps(index)}
+          className={chipClass(kind === entry.kind)} onClick={() => onKind(entry.kind)}
+        >
+          {entry.label}
+        </button>
+      ))}
+    </div>
+  );
+};
 
