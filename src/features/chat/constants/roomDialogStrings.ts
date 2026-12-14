@@ -11,6 +11,11 @@ export const roomDialogStrings = defineStrings({
     addContact: 'Add contact',
     removeAdmin: 'Remove admin',
     makeAdmin: 'Make admin',
+    remove: 'Remove…',
+    removeConfirm: 'Remove',
+    removeTitle: (name: string) => `Remove ${name} from the room?`,
+    removeBody: 'This device leaves the room and stops receiving its messages. What it never sent here goes back to '
+      + 'it.',
     report: 'Report…',
     block: 'Block',
     unblock: 'Unblock',
@@ -74,6 +79,11 @@ export const roomDialogStrings = defineStrings({
     addContact: 'Ajouter aux contacts',
     removeAdmin: 'Retirer le rôle d’admin',
     makeAdmin: 'Nommer admin',
+    remove: 'Retirer…',
+    removeConfirm: 'Retirer',
+    removeTitle: (name: string) => `Retirer ${name} du salon ?`,
+    removeBody: 'Cet appareil quitte le salon et ne reçoit plus ses messages. Ce qu’il n’a jamais envoyé ici lui est '
+      + 'rendu.',
     report: 'Signaler…',
     block: 'Bloquer',
     unblock: 'Débloquer',

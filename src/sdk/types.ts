@@ -338,7 +338,7 @@ export type ClientEvent =
   | { type: 'joinRejected'; roomId: string; requestId: string }
   /** A request of a room this device administers no longer waits: an admin here or elsewhere decided it. */
   | { type: 'joinClosed'; roomId: string; requestId: string }
-  | { type: 'leftRoom'; roomId: string }
+  | { type: 'leftRoom'; roomId: string; title: string | null; unsent: string[] }
   | { type: 'historyImported'; roomId: string; count: number; sharedBy: string }
   | { type: 'connection'; live: boolean }
   | { type: 'activity'; roomId: string; activity: Activity }

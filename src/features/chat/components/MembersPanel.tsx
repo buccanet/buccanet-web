@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { BlockDialog } from '@/features/contacts/components/BlockDialog';
 import { PhotoAvatar } from '@/features/profile/components/PhotoAvatar';
 import { ReportDialog } from '@/features/report/components/ReportDialog';
@@ -46,8 +47,28 @@ const PendingRow = ({ request }: { request: PendingJoin }) => {
 
 type MemberActions = ReturnType<typeof useMemberActions>;
 
-/** The dialogs a member's actions open: the block confirmation and the report. */
-type MemberDialog = 'block' | 'report' | null;
+/** The dialogs a member's actions open: the block and removal confirmations and the report. */
+type MemberDialog = 'block' | 'remove' | 'report' | null;
+
+/** The dialog a member's action opened, if any. */
+const MemberDialogs = ({ dialog, member, actions, onClose }: {
+  dialog: MemberDialog; member: MemberInfo; actions: MemberActions; onClose: () => void;
+}) => {
+  if (dialog === 'block' && member.personId) {
+    return <BlockDialog personId={member.personId} name={member.name} onClose={onClose} />;
+  }
+  if (dialog === 'report' && actions.reportTarget) {
+    return <ReportDialog target={actions.reportTarget} onClose={onClose} />;
+  }
+  return dialog === 'remove' ? (
+    <ConfirmDialog
+      title={t.removeTitle(member.name)} confirmLabel={t.removeConfirm} variant="danger" onConfirm={actions.remove}
+      onClose={onClose}
+    >
+      <p className="text-label text-muted">{t.removeBody}</p>
+    </ConfirmDialog>
+  ) : null;
+};
 
 /** What the person can do with a member, under its name. */
 export const MemberButtons = ({ member, actions }: { member: MemberInfo; actions: MemberActions }) => {
@@ -67,15 +88,15 @@ export const MemberButtons = ({ member, actions }: { member: MemberInfo; actions
           {member.admin ? t.removeAdmin : t.makeAdmin}
         </Button>
       ) : null}
+      {canManage ? (
+        <Button {...props} className="hover:text-danger" onClick={() => setDialog('remove')}>{t.remove}</Button>
+      ) : null}
       {reportTarget ? <Button {...props} onClick={() => setDialog('report')}>{t.report}</Button> : null}
       {canBlock ? (
         <Button {...props} className="hover:text-danger" onClick={() => setDialog('block')}>{t.block}</Button>
       ) : null}
       {canUnblock ? <Button {...props} onClick={() => void actions.unblock()}>{t.unblock}</Button> : null}
-      {dialog === 'block' && member.personId ? (
-        <BlockDialog personId={member.personId} name={member.name} onClose={close} />
-      ) : null}
-      {dialog === 'report' && reportTarget ? <ReportDialog target={reportTarget} onClose={close} /> : null}
+      <MemberDialogs dialog={dialog} member={member} actions={actions} onClose={close} />
     </div>
   );
 };

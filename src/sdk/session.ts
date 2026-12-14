@@ -10,7 +10,9 @@ import { withWordedErrors } from './errors';
 import { PhotoUrls, photoIdsOf } from './photos';
 import { deleteMediaStore, openMediaStore } from './mediaStore';
 import { archiveState, deleteState, loadState, saveState } from './storage';
-import { EMPTY, mergeActivity, type SessionOptions, type Snapshot } from './snapshot';
+import {
+  activityWith, EMPTY, pendingWith, unsentWith, type SessionOptions, type Snapshot,
+} from './snapshot';
 import { sessionStrings } from './strings';
 import type { ChatList, ClientEvent, Contact, DeviceInfo, Invitation, PendingJoin, RoomInfo } from './types';
 
@@ -140,6 +142,10 @@ export class DeviceSession {
 
   dismissNotice = (): void => this.publish({ notice: null });
 
+  /** Lets go of the unsent texts of a room the person copied or chose to drop. */
+  dismissUnsent = (roomId: string): void =>
+    this.publish({ unsent: this.snapshot.unsent.filter((held) => held.roomId !== roomId) });
+
   removePending = (requestId: string): void =>
     this.publish({ pending: this.snapshot.pending.filter((pending) => pending.requestId !== requestId) });
 
@@ -211,36 +217,38 @@ export class DeviceSession {
     }
   }
 
+  /** A room joined, changed or left: the rooms and the requests to decide, read again. */
+  private roomsChanged(): void {
+    // A request decided here or by another admin, or approved on its own, leaves the list with the room's change.
+    void this.refreshRooms().then(() => this.loadPending());
+    // A photo another device of the person chose or removed arrives the same way, and becomes this device's.
+    void this.refreshOwnPhoto();
+  }
+
   /** The events that change a room's members, requests and what its members do. */
   private onRoomEvent(event: ClientEvent): boolean {
     switch (event.type) {
-      case 'joinRequested': {
-        const others = this.snapshot.pending.filter((pending) => pending.requestId !== event.request.requestId);
-        this.publish({ pending: [...others, event.request] });
+      case 'joinRequested':
+        this.publish({ pending: pendingWith(this.snapshot.pending, event.request) });
         return true;
-      }
       case 'joinClosed':
         this.removePending(event.requestId);
         return true;
+      case 'leftRoom':
+        this.publish({ unsent: unsentWith(this.snapshot.unsent, event) });
+        this.roomsChanged();
+        return true;
       case 'joinedRoom':
       case 'roomUpdated':
-      case 'leftRoom':
-        // A request decided here or by another admin, or approved on its own, leaves the list with the room's change.
-        void this.refreshRooms().then(() => this.loadPending());
-        // A photo another device of the person chose or removed arrives the same way, and becomes this device's.
-        void this.refreshOwnPhoto();
+        this.roomsChanged();
         return true;
       case 'historyImported':
         void this.refreshRooms();
         this.publish({ notice: sessionStrings.historyShared(event.sharedBy, event.count) });
         return true;
-      case 'activity': {
-        const held = this.snapshot.activity[event.roomId] ?? {};
-        const activity = mergeActivity(held[event.activity.deviceId], event.activity);
-        const room = { ...held, [activity.deviceId]: activity };
-        this.publish({ activity: { ...this.snapshot.activity, [event.roomId]: room } });
+      case 'activity':
+        this.publish({ activity: activityWith(this.snapshot.activity, event.roomId, event.activity) });
         return true;
-      }
       default:
         return false;
     }

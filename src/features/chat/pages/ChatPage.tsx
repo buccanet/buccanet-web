@@ -17,6 +17,7 @@ import { LockedRoom } from '../components/LockedRoom';
 import { MembersList, MembersPanel } from '../components/MembersPanel';
 import { NewGroupDialog } from '@/features/groups/components/NewGroupDialog';
 import { Notice } from '../components/Notice';
+import { UnsentNotice } from '../components/UnsentNotice';
 import { RoomSidebar } from '../components/RoomSidebar';
 import { RoomView, type RoomDialog } from '../components/RoomView';
 import { RulesDialog } from '../components/RulesDialog';
@@ -122,6 +123,7 @@ export const ChatPage = () => {
       ) : null}
       <MiniPlayer />
       <Notice />
+      <UnsentNotice />
     </div>
   );
 };

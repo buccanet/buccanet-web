@@ -4,6 +4,12 @@ import { defineStrings, formatCount, formatList, plural } from '@/i18n/catalog';
 export const conversationStrings = defineStrings({
   en: {
     label: 'Messages',
+    unsentLeft: (title: string | null, count: number) =>
+      `You’re no longer in ${title ?? 'this room'}. ${formatCount(count)} `
+      + `${plural(count, { one: 'message wasn’t sent', other: 'messages weren’t sent' })}.`,
+    unsentCopy: 'Copy',
+    unsentCopied: 'Copied',
+    unsentDismiss: 'Dismiss',
     empty: 'No message yet. Say hello, or invite an agent.',
     loadingOlder: 'Loading earlier messages…',
     unread: 'Unread messages',
@@ -43,6 +49,12 @@ export const conversationStrings = defineStrings({
   },
   fr: {
     label: 'Messages',
+    unsentLeft: (title: string | null, count: number) =>
+      `Vous n’êtes plus dans ${title ? `« ${title} »` : 'ce salon'}. ${formatCount(count)} `
+      + `${plural(count, { one: 'message n’a pas été envoyé', other: 'messages n’ont pas été envoyés' })}.`,
+    unsentCopy: 'Copier',
+    unsentCopied: 'Copié',
+    unsentDismiss: 'Ignorer',
     empty: 'Aucun message pour l’instant. Dites bonjour, ou invitez un agent.',
     loadingOlder: 'Chargement des messages précédents…',
     unread: 'Messages non lus',

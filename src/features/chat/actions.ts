@@ -82,6 +82,12 @@ export const setAdmin = async (
   return room;
 };
 
+/** Takes a member's device out of the room, as its admin; the texts it never sent there go back to its person. */
+export const removeMember = async (session: DeviceSession, roomId: string, deviceId: string): Promise<void> => {
+  await session.requireClient().removeMember(roomId, deviceId);
+  await session.refreshRooms();
+};
+
 export const previewInvite = async (session: DeviceSession, link: string): Promise<InvitePreview> =>
   (await session.requireClient().previewInvite(link)) as InvitePreview;
 
