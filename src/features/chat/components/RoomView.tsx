@@ -18,6 +18,7 @@ import { useMentionJumps } from '../hooks/useMentionJumps';
 import { useMessageInteractions, type MessageInteractions } from '../hooks/useMessageInteractions';
 import { useTimeline, type Timeline } from '../hooks/useTimeline';
 import { roomPeer } from '../utils/roomName';
+import { hasRoles } from '../utils/roomRoles';
 import { Composer } from './Composer';
 import { Conversation } from './Conversation';
 import { MessageSheets } from './conversation/MessageSheets';
@@ -38,8 +39,8 @@ interface RoomViewProps {
 }
 
 const placeholderOf = (room: RoomInfo): string => {
-  const peer = roomPeer(room);
-  return peer ? conversationStrings.placeholderDirect(peer.name) : conversationStrings.placeholderRoom;
+  const peerName = roomPeer(room)?.name ?? room.peerName;
+  return peerName ? conversationStrings.placeholderDirect(peerName) : conversationStrings.placeholderRoom;
 };
 
 /**
@@ -153,7 +154,8 @@ export const RoomView = ({ room, waiting, onOpen, onOpenMember, messageId }: Roo
       </InteractionsContext>
       {room.mayWrite === false ? <AdminsOnly /> : (
         <Composer
-          roomId={room.roomId} members={room.members} me={me} admin={room.admin} draft={opened.draft}
+          roomId={room.roomId} members={room.members} me={me} admin={room.admin && hasRoles(room)}
+          draft={opened.draft}
           placeholder={placeholderOf(room)} onQueued={timeline.put} composerMode={composer} media={media}
         />
       )}

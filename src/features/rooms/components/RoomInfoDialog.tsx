@@ -8,6 +8,7 @@ import { Toggle } from '@/components/ui/Toggle';
 import { starredMessages } from '@/features/chat/api/changes';
 import { roomDialogStrings } from '@/features/chat/constants/roomDialogStrings';
 import { messageGist } from '@/features/chat/utils/messageGist';
+import { hasRoles, showsAdmin } from '@/features/chat/utils/roomRoles';
 import { WallpaperDialog } from '@/features/media/components/WallpaperDialog';
 import { PasscodeDialog } from '@/features/lock/components/PasscodeDialog';
 import { PhotoAvatar } from '@/features/profile/components/PhotoAvatar';
@@ -53,7 +54,9 @@ const Members = ({ room, onOpenMember }: Pick<RoomInfoDialogProps, 'room' | 'onO
             <PhotoAvatar name={member.name} kind={member.kind} photo={member.photo} size={32} />
             <span className="min-w-0 flex-1 truncate">{member.name}</span>
             {member.verified ? <VerifiedMark /> : null}
-            {member.admin ? <span className="text-caption text-muted">{roomDialogStrings.admin}</span> : null}
+            {showsAdmin(room, member) ? (
+              <span className="text-caption text-muted">{roomDialogStrings.admin}</span>
+            ) : null}
           </button>
         </li>
       ))}
@@ -128,8 +131,8 @@ export const RoomInfoDialog = ({ room, onOpenMember, onOpenRules, onJump, onClos
       <SharedItemsView roomId={room.roomId} />
       <StarredHere roomId={room.roomId} onJump={jump} />
       <PersonalSettings room={room} actions={actions} onOpenRules={onOpenRules} />
-      {room.admin && !room.peer ? <RoomSettings room={room} /> : null}
-      {room.admin && !room.peer ? <InviteLinks roomId={room.roomId} /> : null}
+      {room.admin && hasRoles(room) ? <RoomSettings room={room} /> : null}
+      {room.admin && hasRoles(room) ? <InviteLinks roomId={room.roomId} /> : null}
       <div className="flex justify-between gap-2">
         <LeaveRoom room={room} />
         <Button variant="ghost" onClick={onClose}>{common.close}</Button>

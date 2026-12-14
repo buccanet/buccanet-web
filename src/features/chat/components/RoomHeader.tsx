@@ -13,6 +13,7 @@ import { useBuccanet } from '@/sdk/useBuccanet';
 import { roomStrings } from '../constants/roomStrings';
 import { headerStatus } from '../utils/headerStatus';
 import { roomName } from '../utils/roomName';
+import { hasRoles } from '../utils/roomRoles';
 
 export type RoomDialog = 'people' | 'rules' | 'invite' | 'add' | 'info';
 
@@ -45,6 +46,14 @@ const PeopleButton = ({ waiting, onOpen }: Pick<RoomHeaderProps, 'waiting' | 'on
 const LIVE = 'italic text-accent-fg';
 const TITLE = 'flex min-w-0 flex-1 items-center gap-3 rounded-control px-1 py-1 text-start transition '
   + 'hover:bg-raised active:bg-line';
+
+/** What only a group offers: adding people, and the invite link. */
+const GroupButtons = ({ onOpen }: Pick<RoomHeaderProps, 'onOpen'>) => (
+  <>
+    <IconButton icon={UserPlus} label={roomStrings.addPeople} onClick={() => onOpen('add')} />
+    <IconButton icon={Link2} label={roomStrings.invite} onClick={() => onOpen('invite')} />
+  </>
+);
 
 /**
  * The room's face, name and status as one target that opens its details. The status line keeps its height, so a
@@ -84,7 +93,6 @@ export const RoomHeader = ({ room, waiting, onOpen, onSearch }: RoomHeaderProps)
     <TitleButton room={room} onOpen={() => onOpen('info')} />
     {onSearch ? <IconButton icon={Search} label={searchStrings.inRoom} onClick={onSearch} /> : null}
     <PeopleButton waiting={waiting} onOpen={onOpen} />
-    {room.peer ? null : <IconButton icon={UserPlus} label={roomStrings.addPeople} onClick={() => onOpen('add')} />}
-    <IconButton icon={Link2} label={roomStrings.invite} onClick={() => onOpen('invite')} />
+    {hasRoles(room) ? <GroupButtons onOpen={onOpen} /> : null}
   </header>
 );

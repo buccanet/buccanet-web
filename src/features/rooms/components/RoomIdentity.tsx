@@ -5,6 +5,7 @@ import { TextArea } from '@/components/ui/TextArea';
 import { TextField } from '@/components/ui/TextField';
 import { common } from '@/i18n/common';
 import { roomName } from '@/features/chat/utils/roomName';
+import { hasRoles } from '@/features/chat/utils/roomRoles';
 import { pickFiles } from '@/features/media/utils/filePicker';
 import type { RoomInfo } from '@/sdk/types';
 import { useSession } from '@/sdk/useBuccanet';
@@ -90,7 +91,9 @@ interface IdentityTextProps {
 const IdentityText = ({ room, canEdit, onEdit }: IdentityTextProps) => (
   <>
     <p className="text-title font-semibold">{roomName(room)}</p>
-    <p className="whitespace-pre-wrap text-label text-muted">{room.description || t.noDescription}</p>
+    {hasRoles(room) ? (
+      <p className="whitespace-pre-wrap text-label text-muted">{room.description || t.noDescription}</p>
+    ) : null}
     {canEdit ? <Button size="tiny" variant="ghost" onClick={onEdit}>{t.editDescription}</Button> : null}
   </>
 );
@@ -99,7 +102,7 @@ const IdentityText = ({ room, canEdit, onEdit }: IdentityTextProps) => (
 export const RoomIdentity = ({ room }: RoomIdentityProps) => {
   const [editing, setEditing] = useState(false);
   const photo = usePhotoChange(room);
-  const canEdit = room.admin && !room.peer;
+  const canEdit = room.admin && hasRoles(room);
   return (
     <section className="flex flex-col items-center gap-3 text-center">
       <RoomAvatar room={room} size={96} />

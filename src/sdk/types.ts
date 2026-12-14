@@ -54,6 +54,8 @@ export interface RoomInfo {
   unread: number;
   /** The other person, when the room is a direct chat. */
   peer?: string | null;
+  /** The other person's name in a direct chat, known from its card before it joins. */
+  peerName?: string | null;
   /** The person's own devices room, kept out of the room list. */
   devices?: boolean;
   /** When the room last had a message, or was created or joined, in ms since the epoch; `rooms()` sorts by it. */

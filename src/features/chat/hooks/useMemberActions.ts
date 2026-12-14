@@ -8,6 +8,7 @@ import type { Snapshot } from '@/sdk/session';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
 import { removeMember, setAdmin } from '../actions';
+import { hasRoles } from '../utils/roomRoles';
 
 const messageOf = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
 
@@ -25,7 +26,7 @@ const abilitiesOf = (room: RoomInfo, member: MemberInfo, me: string, state: Snap
     canBlock: someoneElse && !blocked,
     canUnblock: someoneElse && blocked,
     // A direct chat has no roles to change and no one to take out: both persons hold it.
-    canManage: room.admin && !room.peer && member.deviceId !== me,
+    canManage: room.admin && hasRoles(room) && member.deviceId !== me,
     /** Who a report names: any member of another person, its card received or not. */
     reportTarget: member.deviceId === me ? null : memberTarget(room.roomId, member, ownPerson),
   };

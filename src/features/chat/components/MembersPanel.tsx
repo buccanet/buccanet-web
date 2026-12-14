@@ -12,6 +12,7 @@ import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
 import { decide } from '../actions';
 import { useMemberActions } from '../hooks/useMemberActions';
+import { showsAdmin } from '../utils/roomRoles';
 import { roomDialogStrings as t } from '../constants/roomDialogStrings';
 import { roomStrings } from '../constants/roomStrings';
 import { PresenceDot } from './PresenceDot';
@@ -130,7 +131,7 @@ const MemberRow = ({ room, member, me }: { room: RoomInfo; member: MemberInfo; m
           {presence === 'working' ? <span className="font-mono text-caption text-agent">{t.working}</span> : null}
           {actions.blocked ? <span className="text-caption text-danger">{t.blocked}</span> : null}
           {member.verified ? <VerifiedMark /> : null}
-          {member.admin ? <span className="text-caption text-muted">{t.admin}</span> : null}
+          {showsAdmin(room, member) ? <span className="text-caption text-muted">{t.admin}</span> : null}
         </div>
         {presence === 'working' && activity?.step ? (
           <p className="font-mono text-caption leading-snug text-agent">{activity.step}</p>

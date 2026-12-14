@@ -6,6 +6,7 @@ import type { MemberInfo, RoomInfo } from '@/sdk/types';
 
 import { roomDialogStrings as t } from '../constants/roomDialogStrings';
 import { useMemberActions } from '../hooks/useMemberActions';
+import { showsAdmin } from '../utils/roomRoles';
 import { MemberButtons } from './MembersPanel';
 
 interface MemberSheetProps {
@@ -28,7 +29,7 @@ export const MemberSheet = ({ room, member, me, onClose }: MemberSheetProps) => 
             {member.deviceId === me ? <span className="font-normal text-muted">{t.youSuffix}</span> : null}
           </p>
           <p className="flex gap-2 text-caption text-muted">
-            {member.admin ? <span>{t.admin}</span> : null}
+            {showsAdmin(room, member) ? <span>{t.admin}</span> : null}
             {member.verified ? <VerifiedMark /> : null}
           </p>
         </div>
