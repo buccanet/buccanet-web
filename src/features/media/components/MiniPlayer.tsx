@@ -1,23 +1,24 @@
 import { Pause, Play, X } from 'lucide-react';
 
 import { IconButton } from '@/components/ui/IconButton';
+import { Toast } from '@/components/ui/toastHost';
+import { formatDuration } from '@/i18n/units';
 
 import { mediaStrings as t } from '../constants/mediaStrings';
 import { cycleRate, pauseVoice, resumeVoice, stopVoice, usePlayback } from '../hooks/useVoicePlayback';
-import { formatDuration } from '@/i18n/units';
 
-const BAR = 'enter-overlay fixed inset-x-4 bottom-24 z-40 mx-auto flex max-w-md items-center gap-2 rounded-menu border '
-  + 'border-line bg-surface px-2 shadow-overlay';
+const BAR = 'enter-overlay flex max-w-md items-center gap-2 rounded-menu border border-line bg-surface px-2 '
+  + 'shadow-overlay';
 const RATE = 'h-7 rounded-full bg-raised px-2 text-caption font-semibold';
 
-/** The voice message playing, over the foot of the page, so it goes on while the person reads elsewhere. */
+/** The voice message playing, above the message field, so it goes on while the person reads elsewhere. */
 export const MiniPlayer = () => {
   const playback = usePlayback();
   if (!playback) {
     return null;
   }
   return (
-    <div role="region" aria-label={t.nowPlaying} className={BAR}>
+    <Toast role="region" aria-label={t.nowPlaying} className={BAR}>
       <IconButton
         icon={playback.playing ? Pause : Play} label={playback.playing ? t.pause : t.play}
         onClick={playback.playing ? pauseVoice : resumeVoice}
@@ -30,6 +31,6 @@ export const MiniPlayer = () => {
         {playback.rate}x
       </button>
       <IconButton icon={X} label={t.close} onClick={stopVoice} />
-    </div>
+    </Toast>
   );
 };

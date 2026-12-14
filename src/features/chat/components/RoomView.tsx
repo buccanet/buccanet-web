@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 
 import { useShortcut } from '@/components/ui/shortcuts';
+import { ToastSlot } from '@/components/ui/toastHost';
 import { useMediaQuery } from '@/components/ui/useMediaQuery';
 import { DropZone } from '@/features/media/components/DropZone';
 import { useComposerMedia, type ComposerMedia } from '@/features/media/hooks/useComposerMedia';
@@ -195,6 +196,7 @@ export const RoomView = ({ room, waiting, onOpen, onOpenMember, messageId }: Roo
           direct={!hasRoles(room)}
         />
       </InteractionsContext>
+      <ToastSlot />
       <RoomFoot
         room={room} me={me} draft={opened.draft} onQueued={timeline.put} composer={composer} media={media}
       />

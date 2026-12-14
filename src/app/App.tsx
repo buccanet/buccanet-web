@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 
 import { Button } from '@/components/ui/Button';
+import { ToastHostProvider } from '@/components/ui/toastHost';
 import { common } from '@/i18n/common';
 import { ChatPage } from '@/features/chat/pages/ChatPage';
 import { ContactPage } from '@/features/contacts/pages/ContactPage';
@@ -68,10 +69,12 @@ export const App = () => {
   useVisualViewport();
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/try" element={<TryPage />} />
-        <Route path="*" element={<Gate />} />
-      </Routes>
+      <ToastHostProvider>
+        <Routes>
+          <Route path="/try" element={<TryPage />} />
+          <Route path="*" element={<Gate />} />
+        </Routes>
+      </ToastHostProvider>
     </BrowserRouter>
   );
 };

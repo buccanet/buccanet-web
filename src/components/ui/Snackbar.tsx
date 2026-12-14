@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
+
+import { Toast } from './toastHost';
 
 interface SnackbarProps {
   text: string;
@@ -11,12 +12,12 @@ interface SnackbarProps {
   durationMs: number;
 }
 
-const BAR = 'enter-overlay fixed inset-x-4 bottom-24 z-[60] mx-auto flex max-w-lg items-center gap-3 rounded-menu '
-  + 'bg-fg py-2 ps-4 pe-2 text-label text-canvas shadow-overlay';
+const BAR = 'enter-overlay flex max-w-lg items-center gap-3 rounded-menu bg-fg py-2 ps-4 pe-2 text-label text-canvas '
+  + 'shadow-overlay';
 const ACTION = 'h-9 shrink-0 rounded-small px-3 font-semibold text-canvas underline underline-offset-2 transition '
   + 'hover:bg-canvas/10 active:bg-canvas/20';
 
-/** A short message at the foot of the screen with one action, gone after `durationMs`. */
+/** A short message above the message field, or at the foot of the screen, with one action, gone after `durationMs`. */
 export const Snackbar = ({ text, actionLabel, onAction, onClose, durationMs }: SnackbarProps) => {
   const close = useRef(onClose);
   useEffect(() => {
@@ -26,8 +27,8 @@ export const Snackbar = ({ text, actionLabel, onAction, onClose, durationMs }: S
     const timer = window.setTimeout(() => close.current(), durationMs);
     return () => window.clearTimeout(timer);
   }, [text, durationMs]);
-  return createPortal(
-    <div role="status" aria-live="polite" className={BAR}>
+  return (
+    <Toast role="status" className={BAR}>
       <span className="min-w-0 flex-1">{text}</span>
       <button
         type="button" className={ACTION}
@@ -38,7 +39,6 @@ export const Snackbar = ({ text, actionLabel, onAction, onClose, durationMs }: S
       >
         {actionLabel}
       </button>
-    </div>,
-    document.body,
+    </Toast>
   );
 };
