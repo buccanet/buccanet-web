@@ -11,7 +11,7 @@ import { PhotoUrls, photoIdsOf } from './photos';
 import { deleteMediaStore, openMediaStore } from './mediaStore';
 import { archiveState, deleteState, loadState, saveState } from './storage';
 import {
-  activityWith, EMPTY, pendingWith, unsentWith, type SessionOptions, type Snapshot,
+  activityWith, afterLeaving, EMPTY, pendingWith, type SessionOptions, type Snapshot,
 } from './snapshot';
 import { sessionStrings } from './strings';
 import type { ChatList, ClientEvent, Contact, DeviceInfo, Invitation, PendingJoin, RoomInfo } from './types';
@@ -235,7 +235,7 @@ export class DeviceSession {
         this.removePending(event.requestId);
         return true;
       case 'leftRoom':
-        this.publish({ unsent: unsentWith(this.snapshot.unsent, event) });
+        this.publish(afterLeaving(this.snapshot, event));
         this.roomsChanged();
         return true;
       case 'joinedRoom':

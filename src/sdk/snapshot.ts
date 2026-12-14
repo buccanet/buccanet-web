@@ -83,8 +83,19 @@ export const activityWith = (
 export const pendingWith = (pending: PendingJoin[], request: PendingJoin): PendingJoin[] =>
   [...pending.filter((held) => held.requestId !== request.requestId), request];
 
-/** The rooms with unsent texts, kept until the person copies or drops them, with a room just left that held some. */
-export const unsentWith = (
-  unsent: UnsentTexts[], left: { roomId: string; title: string | null; unsent: string[] },
-): UnsentTexts[] =>
-  (left.unsent.length > 0 ? [...unsent, { roomId: left.roomId, title: left.title, texts: left.unsent }] : unsent);
+interface LeftRoom {
+  roomId: string;
+  title: string | null;
+  unsent: string[];
+}
+
+/**
+ * What a room this device left or lost changes at once: its join requests go with it, without waiting to read them
+ * again from the relay, and the texts it held unsent stay until the person copies or drops them.
+ */
+export const afterLeaving = (snapshot: Snapshot, left: LeftRoom): Pick<Snapshot, 'pending' | 'unsent'> => ({
+  pending: snapshot.pending.filter((request) => request.roomId !== left.roomId),
+  unsent: left.unsent.length > 0
+    ? [...snapshot.unsent, { roomId: left.roomId, title: left.title, texts: left.unsent }]
+    : snapshot.unsent,
+});
