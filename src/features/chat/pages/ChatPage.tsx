@@ -5,6 +5,7 @@ import { Modal } from '@/components/ui/Modal';
 import { useUnlocked } from '@/features/lock/hooks/useUnlocked';
 import { MiniPlayer } from '@/features/media/components/MiniPlayer';
 import { ContactInfoDialog } from '@/features/rooms/components/ContactInfoDialog';
+import { ContactPanel } from '@/features/rooms/components/ContactPanel';
 import { RoomInfoDialog } from '@/features/rooms/components/RoomInfoDialog';
 import { useMessageNotifications } from '@/features/notifications/hooks/useMessageNotifications';
 import type { PendingJoin, RoomInfo } from '@/sdk/types';
@@ -115,7 +116,8 @@ export const ChatPage = () => {
       <RoomPane
         room={room} waiting={pendingHere.length} onOpen={setDialog} onOpenMember={setMemberId} messageId={messageId}
       />
-      {room ? <MembersPanel room={room} pending={pendingHere} me={me} /> : null}
+      {room && hasRoles(room) ? <MembersPanel room={room} pending={pendingHere} me={me} /> : null}
+      {room && !hasRoles(room) ? <ContactPanel room={room} /> : null}
       {creating ? <NewGroupDialog onClose={() => setCreating(false)} /> : null}
       {room ? (
         <RoomDialogs

@@ -150,6 +150,7 @@ export const RoomView = ({ room, waiting, onOpen, onOpenMember, messageId }: Roo
         <Conversation
           roomId={room.roomId} timeline={timeline} me={me} members={room.members}
           activity={snapshot.activity[room.roomId] ?? {}} readSeqAtOpen={opened.readSeq} mentions={mentions}
+          direct={!hasRoles(room)}
         />
       </InteractionsContext>
       {room.mayWrite === false ? <AdminsOnly /> : (

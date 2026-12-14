@@ -22,7 +22,7 @@ const TABS: TabEntry[] = [
   { tab: 'voice', label: t.voice },
 ];
 
-const TAB = 'h-8 rounded-full px-3 text-label';
+const TAB = 'h-8 shrink-0 whitespace-nowrap rounded-full px-3 text-label';
 const LINK = 'block truncate text-label text-accent-fg underline';
 
 /** The classes of one tab, ringed when it is the open one. */
@@ -123,7 +123,7 @@ export const SharedItemsView = ({ roomId }: SharedItemsViewProps) => {
   return (
     <section className="space-y-2">
       <h3 className="text-label font-semibold">{t.shared}</h3>
-      <div role="tablist" className="scroll-thin flex gap-2 overflow-x-auto">
+      <div role="tablist" className="flex flex-wrap gap-2">
         {TABS.map((entry) => (
           <button
             key={entry.tab}

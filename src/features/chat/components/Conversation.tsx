@@ -29,6 +29,8 @@ interface ConversationProps {
   readSeqAtOpen: number | null;
   /** The unread mentions left to visit, and the way to the next. */
   mentions?: { left: number; jump: () => void };
+  /** A direct chat, whose empty state invites no agent. */
+  direct?: boolean;
 }
 
 /** The button back to the latest messages, with how many arrived while the person read older ones. */
@@ -80,7 +82,11 @@ export const Conversation = (props: ConversationProps) => {
   const toLatest = () => (timeline.moreAfter ? void timeline.toNewest() : scroll.toLatest(true));
   const mentions = props.mentions?.left ? props.mentions : null;
   if (timeline.ready && rows.length === 0) {
-    return <div className="grid flex-1 place-items-center p-6 text-label text-muted">{conversationStrings.empty}</div>;
+    return (
+      <div className="grid flex-1 place-items-center p-6 text-label text-muted">
+        {props.direct ? conversationStrings.emptyDirect : conversationStrings.empty}
+      </div>
+    );
   }
   return (
     <div className={`relative flex min-h-0 flex-1 flex-col ${wallpaperClass(wallpaper)}`}>
