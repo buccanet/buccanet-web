@@ -15,9 +15,10 @@ const AlreadyIn = ({ title, onOpen }: { title: string | null; onOpen: () => void
   </>
 );
 
-const Waiting = () => (
+/** The request waits: for an admin of the room the link names, or of a room without a name. */
+const Waiting = ({ title }: { title: string | null }) => (
   <>
-    <h1 className="text-display font-semibold">{t.waitingTitle}</h1>
+    <h1 className="text-display font-semibold">{title ? t.waitingFor(title) : t.waitingTitle}</h1>
     <p className="text-muted">{t.waitingBody}</p>
   </>
 );
@@ -33,12 +34,12 @@ export const JoinPage = () => {
     <main className="grid min-h-full place-items-center p-6">
       <div className="w-full max-w-md space-y-5 rounded-sheet border border-line bg-surface p-6">
         <p className="font-mono text-label text-accent-fg">{t.eyebrow}</p>
-        {stage === 'failed' ? <p role="alert" className="text-danger">{error}</p> : null}
+        {stage === 'failed' || stage === 'declined' ? <p role="alert" className="text-danger">{error}</p> : null}
         {showing?.joined ? <AlreadyIn title={showing.title} onOpen={open} /> : null}
         {showing && !showing.joined ? (
           <InviteCard preview={showing} invite={invite} name={name} onAsk={() => void ask()} />
         ) : null}
-        {stage === 'waiting' ? <Waiting /> : null}
+        {stage === 'waiting' ? <Waiting title={preview?.title ?? null} /> : null}
         {!preview && stage === 'preview' ? <p className="text-muted">{t.reading}</p> : null}
       </div>
     </main>

@@ -8,7 +8,6 @@ export const sessionStrings = defineStrings({
     openFailed: (detail: string) => `The relay could not open this device: ${detail}`,
     notReady: 'The device is not ready yet.',
     saveFailed: 'This browser could not save the device. Recent changes may be lost after a reload.',
-    joinDeclined: 'Your request to join was declined.',
     changeRefused: (reason: string) => `The relay refused the change, which was undone: ${reason}`,
     adminPending: 'Your admin role is being set up. Try again in a moment.',
     inviteExpired: 'This invite link has expired or was revoked. Ask a member of the room for a new one.',
@@ -23,7 +22,6 @@ export const sessionStrings = defineStrings({
     notReady: 'L’appareil n’est pas encore prêt.',
     saveFailed: 'Ce navigateur n’a pas pu enregistrer l’appareil. Les derniers changements risquent d’être perdus '
       + 'au prochain rechargement.',
-    joinDeclined: 'Votre demande pour rejoindre le salon a été refusée.',
     changeRefused: (reason: string) => `Le relais a refusé la modification, qui a été annulée : ${reason}`,
     adminPending: 'Votre rôle d’administrateur se met en place. Réessayez dans un instant.',
     inviteExpired: 'Ce lien d’invitation a expiré ou a été révoqué. Demandez-en un nouveau à un membre du salon.',

@@ -7,14 +7,17 @@
 
 import init, { BuccanetClient } from './pkg/buccanet.js';
 import { withWordedErrors } from './errors';
+import { followPage } from './page';
 import { PhotoUrls, photoIdsOf } from './photos';
 import { deleteMediaStore, openMediaStore } from './mediaStore';
 import { archiveState, deleteState, loadState, saveState } from './storage';
 import {
-  activityWith, afterLeaving, EMPTY, pendingWith, type SessionOptions, type Snapshot,
+  activityWith, afterLeaving, afterTurnedDown, EMPTY, pendingWith, type SessionOptions, type Snapshot,
 } from './snapshot';
 import { sessionStrings } from './strings';
-import type { ChatList, ClientEvent, Contact, DeviceInfo, Invitation, PendingJoin, RoomInfo } from './types';
+import type {
+  ChatList, ClientEvent, Contact, DeviceInfo, Invitation, JoinPending, PendingJoin, RoomInfo,
+} from './types';
 
 export {
   agentJoinCommand, agentPrompt, agentSilent, agentWakes, attachmentMaxBytes, checkSecret, inviteMessage,
@@ -96,6 +99,14 @@ export class DeviceSession {
   refreshBlocked = async (): Promise<void> => {
     this.publish({ blocked: (await this.requireClient().blocked()) as Contact[] });
   };
+
+  /** This device's join requests still waiting, as the core keeps them across reloads. */
+  refreshWaiting = async (): Promise<void> => {
+    this.publish({ waiting: (await this.requireClient().waitingJoins()) as JoinPending[] });
+  };
+
+  dismissDeclined = (roomId: string): void =>
+    this.publish({ declined: this.snapshot.declined.filter((held) => held.roomId !== roomId) });
 
   /** Holds the tab lock for the page's lifetime, then opens the stored device if there is one. Idempotent. */
   boot = (): Promise<void> => {
@@ -221,6 +232,7 @@ export class DeviceSession {
   private roomsChanged(): void {
     // A request decided here or by another admin, or approved on its own, leaves the list with the room's change.
     void this.refreshRooms().then(() => this.loadPending());
+    void this.refreshWaiting();
     // A photo another device of the person chose or removed arrives the same way, and becomes this device's.
     void this.refreshOwnPhoto();
   }
@@ -258,7 +270,7 @@ export class DeviceSession {
   private onDeviceEvent(event: ClientEvent): void {
     switch (event.type) {
       case 'joinRejected':
-        this.publish({ notice: sessionStrings.joinDeclined });
+        this.publish(afterTurnedDown(this.snapshot, event.roomId));
         return;
       case 'connection':
         this.publish({ live: event.live });
@@ -317,30 +329,18 @@ export class DeviceSession {
       invitations: (await instance.invitations()) as Invitation[],
       devices: (await instance.devices()) as DeviceInfo[],
       lists: (await instance.lists()) as ChatList[],
+      waiting: (await instance.waitingJoins()) as JoinPending[],
     });
     this.followPage(instance);
     void instance.run();
     this.loadPending().catch((error: unknown) => console.warn('buccanet', error));
   }
 
-  /**
-   * Away while the page is hidden, which the rooms hear with their next heartbeat, and the browser's network state,
-   * which tells Offline from Connecting.
-   */
+  /** Follows the page's visibility and the browser's network, until the session ends. */
   private followPage(instance: BuccanetClient): void {
-    const visibility = () => instance.setAway(document.hidden);
-    const network = () => this.publish({ online: navigator.onLine });
-    visibility();
-    network();
-    document.addEventListener('visibilitychange', visibility);
-    window.addEventListener('online', network);
-    window.addEventListener('offline', network);
-    this.stopFollowing = () => {
-      document.removeEventListener('visibilitychange', visibility);
-      window.removeEventListener('online', network);
-      window.removeEventListener('offline', network);
-    };
+    this.stopFollowing = followPage(instance, (online) => this.publish({ online }));
   }
+
 
   /**
    * Only the relay's `device_unknown` means the device is gone: its blob moves to an archive key

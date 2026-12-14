@@ -338,9 +338,12 @@ export interface ListingView {
   maxMembers: number;
 }
 
+/** A join request this device sent, still waiting for an admin. */
 export interface JoinPending {
   roomId: string;
   requestId: string;
+  /** The room's name as the invitation gave it, when it named one. */
+  title?: string | null;
 }
 
 export type ClientEvent =

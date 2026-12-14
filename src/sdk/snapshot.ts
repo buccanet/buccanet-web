@@ -1,6 +1,8 @@
 /** What a device session shows: the snapshot React reads, and how it starts empty. */
 
-import type { Activity, ChatList, Contact, DeviceInfo, DeviceKind, Invitation, PendingJoin, RoomInfo } from './types';
+import type {
+  Activity, ChatList, Contact, DeviceInfo, DeviceKind, Invitation, JoinPending, PendingJoin, RoomInfo,
+} from './types';
 
 export type SessionStatus = 'loading' | 'needs-device' | 'ready' | 'elsewhere' | 'failed';
 
@@ -41,6 +43,10 @@ export interface Snapshot {
   /** The browser says it has a network; without one the app shows Offline in place of Connecting. */
   online: boolean;
   notice: string | null;
+  /** This device's join requests still waiting for an admin, kept across reloads by the core. */
+  waiting: JoinPending[];
+  /** Requests of this device an admin turned down, shown until the person dismisses them. */
+  declined: JoinPending[];
   /** Rooms this device left or lost with texts it never sent there, kept until the person dismisses them. */
   unsent: UnsentTexts[];
   /** Why the stored device did not open, or why the relay forgot it. */
@@ -61,7 +67,7 @@ export interface SessionOptions {
 /** What a device shows before it opens, and after the relay forgot it. */
 export const EMPTY = {
   me: null, rooms: [], pending: [], activity: {}, contacts: [], blocked: [], invitations: [], devices: [], lists: [],
-  unsent: [],
+  unsent: [], waiting: [], declined: [],
 } satisfies Partial<Snapshot>;
 
 /** A member's activity as it arrives, with a read position that never moves back on a late signal. */
@@ -99,3 +105,12 @@ export const afterLeaving = (snapshot: Snapshot, left: LeftRoom): Pick<Snapshot,
     ? [...snapshot.unsent, { roomId: left.roomId, title: left.title, texts: left.unsent }]
     : snapshot.unsent,
 });
+
+/** A request of this device turned down: it stops waiting, and stays to tell the person until dismissed. */
+export const afterTurnedDown = (snapshot: Snapshot, roomId: string): Pick<Snapshot, 'waiting' | 'declined'> => {
+  const request = snapshot.waiting.find((held) => held.roomId === roomId) ?? { roomId, requestId: '', title: null };
+  return {
+    waiting: snapshot.waiting.filter((held) => held.roomId !== roomId),
+    declined: [...snapshot.declined.filter((held) => held.roomId !== roomId), request],
+  };
+};

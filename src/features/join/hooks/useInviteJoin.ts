@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import type { Snapshot } from '@/sdk/session';
 import type { InvitePreview } from '@/sdk/types';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
 import { previewInvite, requestJoin } from '../../chat/actions';
 import { joinStrings as t } from '../constants/strings';
 
-export type JoinStage = 'preview' | 'waiting' | 'failed';
+export type JoinStage = 'preview' | 'waiting' | 'failed' | 'declined';
 
 /** The code of a join asked by a device already in the room. */
 const ALREADY_MEMBER = 'already_member';
@@ -30,23 +31,15 @@ const usePreview = (invite: string, onFailure: (cause: unknown) => void) => {
   return preview;
 };
 
-/** While the request waits, a refusal of it for this room ends the wait and says so. */
-const useDeclined = (roomId: string | undefined, waiting: boolean, onDeclined: () => void) => {
-  const session = useSession();
-  const declined = useRef(onDeclined);
-  useEffect(() => {
-    declined.current = onDeclined;
-  });
-  useEffect(() => {
-    if (!roomId || !waiting) {
-      return undefined;
-    }
-    return session.listen((event) => {
-      if (event.type === 'joinRejected' && event.roomId === roomId) {
-        declined.current();
-      }
-    });
-  }, [session, roomId, waiting]);
+/**
+ * Where the page stands, from what the device keeps across reloads: a request of this device still waiting for the
+ * room, or turned down, outranks the page's own stage.
+ */
+const shownStage = (stage: JoinStage, roomId: string | undefined, state: Snapshot): JoinStage => {
+  if (roomId && state.declined.some((held) => held.roomId === roomId)) {
+    return 'declined';
+  }
+  return roomId && state.waiting.some((held) => held.roomId === roomId) ? 'waiting' : stage;
 };
 
 /**
@@ -64,12 +57,9 @@ export const useInviteJoin = (invite: string) => {
     setError(messageOf(cause));
   };
   const preview = usePreview(invite, fail);
-  useDeclined(preview?.roomId, stage === 'waiting', () => {
-    setStage('failed');
-    setError(t.declined);
-  });
+  const shown = shownStage(stage, preview?.roomId, state);
   const open = () => preview && navigate(`/chat/${preview.roomId}`, { replace: true });
-  const letIn = preview !== null && stage === 'waiting' && state.rooms.some((room) => room.roomId === preview.roomId);
+  const letIn = preview !== null && shown === 'waiting' && state.rooms.some((room) => room.roomId === preview.roomId);
   useEffect(() => {
     if (letIn && preview) {
       navigate(`/chat/${preview.roomId}`, { replace: true });
@@ -77,12 +67,16 @@ export const useInviteJoin = (invite: string) => {
   }, [letIn, preview, navigate]);
 
   // A device already in the room asks nothing: the room opens.
-  const ask = () => requestJoin(session, invite).then(() => setStage('waiting'), (cause: unknown) => {
+  const ask = () => requestJoin(session, invite).then(() => {
+    setStage('waiting');
+    void session.refreshWaiting();
+  }, (cause: unknown) => {
     if (codeOf(cause) === ALREADY_MEMBER && preview) {
       open();
       return;
     }
     fail(cause);
   });
-  return { preview, stage, error, ask, open, name: state.me?.name ?? '' };
+  const shownError = shown === 'declined' ? t.declined : error;
+  return { preview, stage: shown, error: shownError, ask, open, name: state.me?.name ?? '' };
 };

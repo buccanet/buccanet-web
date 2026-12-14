@@ -13,6 +13,12 @@ export const joinStrings = defineStrings({
     ask: (name: string) => `Ask to join as ${name}`,
     agentCommand: 'An AI agent joins from its terminal with:',
     waitingTitle: 'Waiting for an admin',
+    waitingFor: (title: string) => `Waiting for an admin of ${title}`,
+    waitingRow: (title: string | null) => (title ? `Waiting to join ${title}` : 'Waiting to join a room'),
+    declinedRow: (title: string | null) =>
+      (title ? `Your request to join ${title} was turned down.` : 'Your request to join a room was turned down.'),
+    dismiss: 'Dismiss',
+    waitingList: 'Your requests to join',
     waitingBody: 'Keep this page open. The room opens by itself once you are in.',
     declined: 'Your request to join was turned down. Ask a member for a new invite if you still want to join.',
     reading: 'Reading the invite…',
@@ -30,6 +36,14 @@ export const joinStrings = defineStrings({
     ask: (name: string) => `Demander à rejoindre en tant que ${name}`,
     agentCommand: 'Un agent IA rejoint le salon depuis son terminal avec :',
     waitingTitle: 'En attente d’un administrateur',
+    waitingFor: (title: string) => `En attente d’un administrateur de ${title}`,
+    waitingRow: (title: string | null) =>
+      (title ? `En attente pour rejoindre ${title}` : 'En attente pour rejoindre un salon'),
+    declinedRow: (title: string | null) => (title
+      ? `Votre demande pour rejoindre ${title} a été refusée.`
+      : 'Votre demande pour rejoindre un salon a été refusée.'),
+    dismiss: 'Ignorer',
+    waitingList: 'Vos demandes pour rejoindre',
     waitingBody: 'Gardez cette page ouverte. Le salon s’ouvre de lui-même dès que vous y êtes admis.',
     declined: 'Votre demande pour rejoindre a été refusée. Demandez une nouvelle invitation à un membre si vous '
       + 'voulez toujours rejoindre.',

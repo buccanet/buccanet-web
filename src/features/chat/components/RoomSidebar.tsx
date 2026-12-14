@@ -13,6 +13,7 @@ import { useBuccanet } from '@/sdk/useBuccanet';
 import { ContactsDialog } from '@/features/contacts/components/ContactsDialog';
 import { DevicesDialog } from '@/features/devices/components/DevicesDialog';
 import { InvitationList } from '@/features/contacts/components/InvitationList';
+import { WaitingJoins } from '@/features/join/components/WaitingJoins';
 import { NotificationOffer } from '@/features/notifications/components/NotificationOffer';
 import { ProfileButton } from '@/features/profile/components/ProfileButton';
 import { RoomList } from '@/features/rooms/components/RoomList';
@@ -136,6 +137,7 @@ export const RoomSidebar = ({ hidden, onCreate }: { hidden: boolean; onCreate: (
       </div>
       <NotificationOffer />
       <InvitationList />
+      <WaitingJoins />
       {search.results ? <SearchResultsView results={search.results} kind={search.kind} onDone={search.clear} /> : (
         <RoomList rooms={state.rooms} hidden={hidden} onCreate={onCreate} />
       )}
