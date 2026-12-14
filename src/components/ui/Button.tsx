@@ -30,7 +30,7 @@ const SIZES: Record<ButtonSize, string> = {
  * keeps its colors, shows a spinner and takes no press; a done one rings in the success color with a check, a
  * failed one in the danger color with a warning, and shakes once.
  */
-const BASE = 'inline-flex items-center justify-center gap-2 transition disabled:pointer-events-none '
+const BASE = 'tap-zone inline-flex items-center justify-center gap-2 transition disabled:pointer-events-none '
   + 'disabled:opacity-40 data-[state=busy]:pointer-events-none data-[state=success]:ring-2 '
   + 'data-[state=success]:ring-success data-[state=error]:ring-2 data-[state=error]:ring-danger '
   + 'data-[state=error]:shake';

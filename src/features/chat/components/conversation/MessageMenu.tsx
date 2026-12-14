@@ -63,9 +63,10 @@ const entriesOf = (message: ChatMessage, actions: MessageActions, reportable: bo
 };
 
 const REACT_BAR = 'flex items-center gap-1 border-b border-line pb-1';
-const EMOJI = 'grid size-10 place-items-center rounded-full text-title transition hover:bg-raised active:scale-90';
-const ITEM = 'flex min-h-10 w-full items-center gap-3 rounded-small px-3 py-1 text-start text-label '
-  + 'enabled:hover:bg-raised focus:bg-raised focus:outline-none enabled:active:bg-line disabled:opacity-70';
+const EMOJI = 'tap-zone grid size-10 place-items-center rounded-full text-title transition hover:bg-raised '
+  + 'active:scale-90';
+const ITEM = 'flex min-h-10 pointer-coarse:min-h-11 w-full items-center gap-3 rounded-small px-3 py-1 text-start '
+  + 'text-label enabled:hover:bg-raised focus:bg-raised focus:outline-none enabled:active:bg-line disabled:opacity-70';
 
 /** Six quick emoji and the full picker; the person's current one is ringed, and a tap on it takes it back. */
 interface ReactBarProps {

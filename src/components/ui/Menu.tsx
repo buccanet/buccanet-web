@@ -60,8 +60,8 @@ const useDismiss = (open: boolean, inside: (target: Node) => boolean, close: () 
 };
 
 const LIST = 'enter-overlay fixed z-[60] rounded-menu border border-line bg-surface p-1 shadow-overlay';
-const ITEM = 'flex min-h-10 w-full items-center gap-3 rounded-small px-3 text-start text-label text-fg hover:bg-raised '
-  + 'focus:bg-raised focus:outline-none active:bg-line';
+const ITEM = 'flex min-h-10 pointer-coarse:min-h-11 w-full items-center gap-3 rounded-small px-3 text-start text-label '
+  + 'text-fg hover:bg-raised focus:bg-raised focus:outline-none active:bg-line';
 
 interface MenuListProps {
   label: string;

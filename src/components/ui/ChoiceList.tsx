@@ -21,13 +21,13 @@ const nextIndex = (key: string, index: number, count: number): number | null => 
   return step ? (index + step + count) % count : null;
 };
 
-const markClass = (checked: boolean): string =>
-  `size-4 shrink-0 rounded-full border-muted ${checked ? 'border-4 border-accent-fg' : 'border'}`;
-
-const optionClass = (checked: boolean): string => [
-  'flex h-10 items-center gap-3 rounded-control border px-3 text-start text-label transition',
-  checked ? 'border-accent-fg bg-accent/10 text-fg' : 'border-line text-muted hover:border-muted hover:text-fg',
-].join(' ');
+const MARK = 'size-4 shrink-0 rounded-full border-muted';
+const MARK_ON = 'border-4 border-accent-fg';
+/** At least 40 px high, 44 on a touch screen, and taller when a long label wraps. */
+const OPTION = 'flex min-h-10 pointer-coarse:min-h-11 items-center gap-3 rounded-control border px-3 py-2 '
+  + 'text-start text-label leading-snug transition';
+const OPTION_ON = 'border-accent-fg bg-accent/10 text-fg';
+const OPTION_OFF = 'border-line text-muted hover:border-muted hover:text-fg';
 
 /** One choice among a few, drawn by the app as a radio group: the arrow keys move the choice, as native radios do. */
 export const ChoiceList = <T extends string>({ label, choices, value, onChange }: ChoiceListProps<T>) => {
@@ -53,10 +53,10 @@ export const ChoiceList = <T extends string>({ label, choices, value, onChange }
           return (
             <button
               key={choice.value} type="button" role="radio" aria-checked={checked} tabIndex={index === current ? 0 : -1}
-              className={optionClass(checked)} onClick={() => onChange(choice.value)}
+              className={`${OPTION} ${checked ? OPTION_ON : OPTION_OFF}`} onClick={() => onChange(choice.value)}
               onKeyDown={(event) => move(event, index)}
             >
-              <span aria-hidden className={markClass(checked)} />
+              <span aria-hidden className={`${MARK} ${checked ? MARK_ON : 'border'}`} />
               {choice.label}
             </button>
           );

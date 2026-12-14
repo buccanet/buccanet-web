@@ -8,7 +8,8 @@ import { Popover } from '@/components/ui/Popover';
 import { mediaStrings as t } from '../constants/mediaStrings';
 import { pickFiles } from '../utils/filePicker';
 
-const ITEM = 'flex min-h-10 w-full items-center gap-3 rounded-small px-3 text-start text-label text-fg hover:bg-raised '
+const ITEM = 'flex min-h-10 pointer-coarse:min-h-11 w-full items-center gap-3 rounded-small px-3 text-start text-label '
+  + 'text-fg hover:bg-raised '
   + 'focus:bg-raised focus:outline-none active:bg-line';
 
 const SOURCES = [

@@ -66,7 +66,7 @@ const ADD_TILE = 'grid size-14 shrink-0 place-items-center rounded-small border-
 const DIALOG = 'fixed inset-0 z-[70] flex flex-col bg-viewer text-media-fg';
 const CAPTION = 'h-11 min-w-0 flex-1 rounded-control bg-media-scrim px-4 text-body text-media-fg outline-none '
   + 'placeholder:text-media-fg/60';
-const HD = 'h-8 rounded-small border px-2 text-caption font-bold';
+const HD = 'tap-zone h-8 rounded-small border px-2 text-caption font-bold';
 
 interface StripTileProps {
   item: PickedItem;

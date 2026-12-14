@@ -208,6 +208,23 @@
   }
 }
 
+/* Invisible touch zones: on a touch screen a control drawn smaller than 44 px takes taps over a 44 px area centred
+   on it, while it keeps its drawn size. */
+@utility tap-zone {
+  @media (pointer: coarse) {
+    position: relative;
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      translate: -50% -50%;
+    }
+  }
+}
+
 /* What floats in over the page: it fades and grows in from the state it starts in, and a closing that
    interrupts it leaves from where it stands. */
 @utility enter-overlay {

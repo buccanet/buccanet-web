@@ -12,8 +12,11 @@ interface RoomFiltersProps {
   onManageLists: () => void;
 }
 
+/** The row scrolls sideways; on a touch screen it leaves room above the chips for their touch zones. */
+const ROW = 'scroll-thin flex gap-2 overflow-x-auto px-4 pb-2 pointer-coarse:pt-1.5';
+
 const chipClass = (on: boolean): string => [
-  'inline-flex h-8 shrink-0 items-center gap-1 rounded-full border px-3 text-label transition',
+  'tap-zone inline-flex h-8 shrink-0 items-center gap-1 rounded-full border px-3 text-label transition',
   on ? 'border-accent-fg bg-accent/15 text-fg' : 'border-line text-muted hover:text-fg active:bg-raised',
 ].join(' ');
 
@@ -27,7 +30,7 @@ export const RoomFilters = ({ filter, onFilter, onManageLists }: RoomFiltersProp
     ...lists.map((list) => ({ filter: { kind: 'list', id: list.id } as RoomFilter, label: list.name })),
   ];
   return (
-    <div role="radiogroup" aria-label={t.filters} className="scroll-thin flex gap-2 overflow-x-auto px-4 pb-2">
+    <div role="radiogroup" aria-label={t.filters} className={ROW}>
       {chips.map((chip) => {
         const on = sameFilter(chip.filter, filter);
         return (

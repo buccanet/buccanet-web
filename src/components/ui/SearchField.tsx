@@ -11,8 +11,8 @@ interface SearchFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, '
   ref?: Ref<HTMLInputElement>;
 }
 
-const FIELD = 'h-10 w-full rounded-control border border-line bg-canvas ps-9 pe-3 text-label outline-none '
-  + 'placeholder:text-muted focus:border-accent-fg';
+const FIELD = 'h-10 pointer-coarse:h-11 w-full rounded-control border border-line bg-canvas ps-9 pe-3 text-label '
+  + 'outline-none placeholder:text-muted focus:border-accent-fg';
 
 const GLASS = 'pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted';
 

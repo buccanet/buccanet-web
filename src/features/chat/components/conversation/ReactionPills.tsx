@@ -13,8 +13,8 @@ interface ReactionPillsProps {
   onOpen: () => void;
 }
 
-const PILL = 'pop-in inline-flex h-7 items-center gap-1 rounded-full border px-2 text-label tabular-nums transition '
-  + 'hover:brightness-95 active:scale-95';
+const PILL = 'tap-zone pop-in inline-flex h-7 items-center gap-1 rounded-full border px-2 text-label tabular-nums '
+  + 'transition hover:brightness-95 active:scale-95';
 
 const pillClass = (reaction: ReactionCount): string =>
   `${PILL} ${reaction.mine ? 'border-accent-fg bg-accent/15 text-fg' : 'border-line bg-surface text-muted'}`;

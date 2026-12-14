@@ -5,7 +5,7 @@ const DESIGNER_URL = 'https://laboetie.io?utm_source=buccanet&utm_medium=referra
 /** The studio that designed Buccanet, on the app's legal line: small and muted, underlined on hover. */
 export const DesignerCredit = ({ className = '' }: { className?: string }) => (
   <a
-    className={`text-caption text-muted hover:text-fg hover:underline ${className}`}
+    className={`tap-zone text-caption text-muted hover:text-fg hover:underline ${className}`}
     href={DESIGNER_URL} rel="noopener"
   >
     {common.designedBy}
