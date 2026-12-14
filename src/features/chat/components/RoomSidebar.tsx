@@ -6,6 +6,7 @@ import { LegalLinks } from '@/components/LegalLinks';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { SearchField } from '@/components/ui/SearchField';
+import { ariaShortcut, shortcutLabel } from '@/components/ui/shortcuts';
 import type { SharedKind } from '@/sdk/roomTypes';
 import { useBuccanet } from '@/sdk/useBuccanet';
 
@@ -20,8 +21,10 @@ import { SearchResultsView } from '@/features/search/components/SearchResultsVie
 import { searchStrings } from '@/features/search/constants/searchStrings';
 import { useSearch } from '@/features/search/hooks/useSearch';
 
-import { roomStrings } from '../constants/roomStrings';
 import { messageStrings } from '../constants/messageStrings';
+import { roomStrings } from '../constants/roomStrings';
+import { SHORTCUTS } from '../constants/shortcuts';
+import { useSearchShortcut } from '../hooks/useSearchShortcut';
 import { SettingsDialog } from './SettingsDialog';
 
 import { StarredDialog } from './StarredDialog';
@@ -104,6 +107,9 @@ const useSearchBox = () => {
   };
 };
 
+/** The search field's tooltip, which names its shortcut. */
+const SEARCH_TITLE = `${searchStrings.field} (${shortcutLabel(SHORTCUTS.search)})`;
+
 /**
  * The person's rooms, with who they are, the way to create a room, the search across the device and the app's
  * legal line. Hidden on a phone while a room is open.
@@ -111,6 +117,7 @@ const useSearchBox = () => {
 export const RoomSidebar = ({ hidden, onCreate }: { hidden: boolean; onCreate: () => void }) => {
   const state = useBuccanet();
   const search = useSearchBox();
+  const searchField = useSearchShortcut();
   return (
     <aside className={`flex w-full flex-col border-e border-line bg-surface md:w-80 ${hidden ? 'max-md:hidden' : ''}`}>
       <header className="flex items-center gap-2 border-b border-line px-4 py-3">
@@ -121,8 +128,9 @@ export const RoomSidebar = ({ hidden, onCreate }: { hidden: boolean; onCreate: (
       </header>
       <div onFocus={search.onFocus} onBlur={search.onBlur}>
         <SearchField
-          label={searchStrings.field} placeholder={searchStrings.fieldShort} value={search.query}
-          onChange={search.setQuery} className="px-4 pt-3"
+          ref={searchField} label={searchStrings.field} placeholder={searchStrings.fieldShort} value={search.query}
+          onChange={search.setQuery} className="px-4 pt-3" title={SEARCH_TITLE}
+          aria-keyshortcuts={ariaShortcut(SHORTCUTS.search)}
         />
         {search.open ? <SearchKindChips kind={search.kind} onKind={search.setKind} /> : null}
       </div>

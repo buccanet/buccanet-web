@@ -12,6 +12,7 @@ import type { RoomInfo } from '@/sdk/types';
 import { useBuccanet } from '@/sdk/useBuccanet';
 
 import { roomStrings } from '../constants/roomStrings';
+import { SHORTCUTS } from '../constants/shortcuts';
 import { headerStatus } from '../utils/headerStatus';
 import { roomName } from '../utils/roomName';
 import { hasRoles } from '../utils/roomRoles';
@@ -111,6 +112,7 @@ export const RoomHeader = ({ room, waiting, onOpen, onSearch }: RoomHeaderProps)
     {onSearch ? (
       <IconButton
         icon={Search} label={hasRoles(room) ? searchStrings.inRoom : searchStrings.inChat} onClick={onSearch}
+        shortcut={SHORTCUTS.roomSearch}
       />
     ) : null}
     {hasRoles(room) ? <PeopleButton waiting={waiting} onOpen={onOpen} /> : null}

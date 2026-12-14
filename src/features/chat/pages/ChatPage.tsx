@@ -2,28 +2,30 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
 import { Modal } from '@/components/ui/Modal';
+import { useShortcut } from '@/components/ui/shortcuts';
+import { AddPeopleDialog } from '@/features/contacts/components/AddPeopleDialog';
+import { NewGroupDialog } from '@/features/groups/components/NewGroupDialog';
 import { useUnlocked } from '@/features/lock/hooks/useUnlocked';
 import { MiniPlayer } from '@/features/media/components/MiniPlayer';
+import { useMessageNotifications } from '@/features/notifications/hooks/useMessageNotifications';
 import { ContactInfoDialog } from '@/features/rooms/components/ContactInfoDialog';
 import { ContactPanel } from '@/features/rooms/components/ContactPanel';
 import { RoomInfoDialog } from '@/features/rooms/components/RoomInfoDialog';
-import { useMessageNotifications } from '@/features/notifications/hooks/useMessageNotifications';
 import type { PendingJoin, RoomInfo } from '@/sdk/types';
 import { useBuccanet } from '@/sdk/useBuccanet';
 
-import { AddPeopleDialog } from '@/features/contacts/components/AddPeopleDialog';
-
 import { InviteDialog } from '../components/InviteDialog';
-import { MemberSheet } from '../components/MemberSheet';
 import { LockedRoom } from '../components/LockedRoom';
+import { MemberSheet } from '../components/MemberSheet';
 import { MembersList, MembersPanel } from '../components/MembersPanel';
-import { NewGroupDialog } from '@/features/groups/components/NewGroupDialog';
 import { Notice } from '../components/Notice';
-import { UnsentNotice } from '../components/UnsentNotice';
 import { RoomSidebar } from '../components/RoomSidebar';
 import { RoomView, type RoomDialog } from '../components/RoomView';
 import { RulesDialog } from '../components/RulesDialog';
+import { ShortcutsDialog } from '../components/ShortcutsDialog';
+import { UnsentNotice } from '../components/UnsentNotice';
 import { roomStrings } from '../constants/roomStrings';
+import { SHORTCUTS } from '../constants/shortcuts';
 import { hasRoles } from '../utils/roomRoles';
 
 interface RoomPaneProps {
@@ -120,6 +122,8 @@ export const ChatPage = () => {
   const { roomId, messageId } = useParams();
   const state = useBuccanet();
   const [creating, setCreating] = useState(false);
+  const [shortcuts, setShortcuts] = useState(false);
+  useShortcut(SHORTCUTS.help, () => setShortcuts((open) => !open), 'anywhere');
   const { dialog, setDialog, memberId, setMemberId } = useRoomDialog(roomId);
   const room = state.rooms.find((candidate) => candidate.roomId === roomId);
   const pendingHere = state.pending.filter((request) => request.roomId === roomId);
@@ -148,6 +152,7 @@ export const ChatPage = () => {
       <MiniPlayer />
       <Notice />
       <UnsentNotice />
+      {shortcuts ? <ShortcutsDialog onClose={() => setShortcuts(false)} /> : null}
     </div>
   );
 };

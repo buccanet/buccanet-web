@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router';
 import { ChevronLeft } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
+import { useShortcut } from '@/components/ui/shortcuts';
 import { Toggle } from '@/components/ui/Toggle';
 import { roomStrings } from '@/features/chat/constants/roomStrings';
+import { SHORTCUTS } from '@/features/chat/constants/shortcuts';
 import { useToday } from '@/i18n/useToday';
 import type { RoomInfo } from '@/sdk/types';
 import { useSession } from '@/sdk/useBuccanet';
@@ -52,6 +55,24 @@ const ArchiveHeader = ({ onBack }: { onBack: () => void }) => {
   );
 };
 
+/**
+ * Alt and the up or down arrow open the room above or below the open one in the list as it shows, or its first room.
+ * In a field that holds text the arrows stay the field's.
+ */
+const useRoomSteps = (shown: RoomInfo[]) => {
+  const { roomId } = useParams();
+  const navigate = useNavigate();
+  const step = (by: number) => {
+    const at = shown.findIndex((room) => room.roomId === roomId);
+    const next = at === -1 ? shown[0] : shown[at + by];
+    if (next) {
+      void navigate(`/chat/${next.roomId}`);
+    }
+  };
+  useShortcut(SHORTCUTS.previousRoom, () => step(-1), 'emptyFields');
+  useShortcut(SHORTCUTS.nextRoom, () => step(1), 'emptyFields');
+};
+
 const emptyText = (noRoom: boolean, archive: boolean): string => {
   if (noRoom) {
     return roomStrings.emptyList;
@@ -71,6 +92,7 @@ export const RoomList = ({ rooms, hidden, onCreate }: RoomListProps) => {
   const [managing, setManaging] = useState(false);
   const shown = useMemo(() => listedRooms(rooms, archive, filter), [rooms, archive, filter]);
   const archivedCount = useMemo(() => listedRooms(rooms, true, ALL).length, [rooms]);
+  useRoomSteps(shown);
   const empty = rooms.every((room) => room.devices);
   return (
     <div className="flex min-h-0 flex-1 flex-col pt-3">

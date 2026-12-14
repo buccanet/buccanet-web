@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 
+import { useShortcut } from '@/components/ui/shortcuts';
+import { useMediaQuery } from '@/components/ui/useMediaQuery';
 import { DropZone } from '@/features/media/components/DropZone';
 import { useComposerMedia, type ComposerMedia } from '@/features/media/hooks/useComposerMedia';
 import { useFileDrop } from '@/features/media/hooks/useFileDrop';
@@ -10,6 +12,7 @@ import { useBuccanet } from '@/sdk/useBuccanet';
 
 import { conversationStrings } from '../constants/conversationStrings';
 import { roomStrings } from '../constants/roomStrings';
+import { SHORTCUTS } from '../constants/shortcuts';
 import { useBulkActions, type BulkActions } from '../hooks/useBulkActions';
 import { useComposerMode, type ComposerModeState } from '../hooks/useComposerMode';
 import { InteractionsContext } from '../hooks/useInteractions';
@@ -39,9 +42,13 @@ interface RoomViewProps {
   messageId?: string;
 }
 
-const placeholderOf = (room: RoomInfo): string => {
+/** The field's hint: the other person's name in a direct chat; in a group the `@` tip, which a phone leaves out. */
+const placeholderOf = (room: RoomInfo, narrow: boolean): string => {
   const peerName = roomPeer(room)?.name ?? room.peerName;
-  return peerName ? conversationStrings.placeholderDirect(peerName) : conversationStrings.placeholderRoom;
+  if (peerName) {
+    return conversationStrings.placeholderDirect(peerName);
+  }
+  return narrow ? conversationStrings.placeholderRoomShort : conversationStrings.placeholderRoom;
 };
 
 /**
@@ -99,10 +106,11 @@ interface RoomTopProps {
   bulk: BulkActions;
   searching: boolean;
   onSearch: (searching: boolean) => void;
+  searchField: RefObject<HTMLInputElement | null>;
 }
 
 /** The top of a room: the selection bar while the person picks messages, the search bar, or the header. */
-const RoomTop = ({ room, waiting, onOpen, state, bulk, searching, onSearch }: RoomTopProps) => {
+const RoomTop = ({ room, waiting, onOpen, state, bulk, searching, onSearch, searchField }: RoomTopProps) => {
   const { selection, setSheet } = state;
   if (selection.selecting) {
     return (
@@ -116,7 +124,11 @@ const RoomTop = ({ room, waiting, onOpen, state, bulk, searching, onSearch }: Ro
     );
   }
   if (searching) {
-    return <RoomSearchBar roomId={room.roomId} jumpTo={state.interactions.jumpTo} onClose={() => onSearch(false)} />;
+    return (
+      <RoomSearchBar
+        roomId={room.roomId} jumpTo={state.interactions.jumpTo} onClose={() => onSearch(false)} field={searchField}
+      />
+    );
   }
   return <RoomHeader room={room} waiting={waiting} onOpen={onOpen} onSearch={() => onSearch(true)} />;
 };
@@ -132,6 +144,7 @@ interface RoomFootProps {
 
 /** Under the conversation: the composer, or why the person cannot write here. */
 const RoomFoot = ({ room, me, draft, onQueued, composer, media }: RoomFootProps) => {
+  const narrow = useMediaQuery('(max-width: 767px)');
   if (room.peer && room.peerLeft) {
     return <PeerLeft room={room} />;
   }
@@ -142,7 +155,7 @@ const RoomFoot = ({ room, me, draft, onQueued, composer, media }: RoomFootProps)
     <Composer
       roomId={room.roomId} members={hasRoles(room) ? room.members : []} me={me}
       admin={room.admin && hasRoles(room)} draft={draft}
-      placeholder={placeholderOf(room)} onQueued={onQueued} composerMode={composer} media={media}
+      placeholder={placeholderOf(room, narrow)} onQueued={onQueued} composerMode={composer} media={media}
     />
   );
 };
@@ -159,6 +172,8 @@ export const RoomView = ({ room, waiting, onOpen, onOpenMember, messageId }: Roo
   const { timeline, composer, state, bulk, media } = useRoomMessages(room, me, onOpenMember);
   const drop = useFileDrop(room.mayWrite !== false ? media.addFiles : null);
   const [searching, setSearching] = useState(false);
+  const searchField = useRef<HTMLInputElement>(null);
+  useShortcut(SHORTCUTS.roomSearch, () => (searching ? searchField.current?.focus() : setSearching(true)), 'anywhere');
   const stranger = room.stranger ? strangerOf(room, snapshot.rooms) : null;
   useMarkRead(room.roomId, timeline.messages.findLast((message) => message.seq > 0)?.seq, room.readSeq);
   useJumpAtOpen(timeline, state.interactions.jumpTo, messageId);
@@ -168,7 +183,7 @@ export const RoomView = ({ room, waiting, onOpen, onOpenMember, messageId }: Roo
       {drop.over ? <DropZone /> : null}
       <RoomTop
         room={room} waiting={waiting} onOpen={onOpen} state={state} bulk={bulk} searching={searching}
-        onSearch={setSearching}
+        onSearch={setSearching} searchField={searchField}
       />
       {room.pinned.length > 0 ? <PinnedBar pinned={room.pinned} onJump={state.interactions.jumpTo} /> : null}
       {room.listed ? <PublicRoomNotice /> : null}

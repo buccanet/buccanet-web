@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { CalendarDays, ChevronDown, ChevronUp, X } from 'lucide-react';
 
 import { IconButton } from '@/components/ui/IconButton';
@@ -12,6 +12,8 @@ interface RoomSearchBarProps {
   roomId: string;
   jumpTo: (messageId: string) => void;
   onClose: () => void;
+  /** The field, which the search shortcut focuses again while the bar is open. */
+  field?: Ref<HTMLInputElement>;
 }
 
 const positionText = (query: string, index: number, count: number): string => {
@@ -25,7 +27,7 @@ const positionText = (query: string, index: number, count: number): string => {
  * In place of the room's header while the person searches it: the field, where they are among the matches, the
  * steps to older and newer ones, and the jump to a date.
  */
-export const RoomSearchBar = ({ roomId, jumpTo, onClose }: RoomSearchBarProps) => {
+export const RoomSearchBar = ({ roomId, jumpTo, onClose, field }: RoomSearchBarProps) => {
   const search = useRoomSearch(roomId, jumpTo);
   const [dating, setDating] = useState(false);
   const count = search.hits.length;
@@ -33,7 +35,8 @@ export const RoomSearchBar = ({ roomId, jumpTo, onClose }: RoomSearchBarProps) =
     <header className="flex items-center gap-1 border-b border-line bg-surface px-2 py-1">
       <IconButton icon={X} label={t.close} onClick={onClose} />
       <SearchField
-        label={t.roomField} value={search.query} onChange={search.setQuery} className="min-w-0 flex-1" autoFocus
+        ref={field} label={t.roomField} value={search.query} onChange={search.setQuery} className="min-w-0 flex-1"
+        autoFocus
         onKeyDown={(event) => {
           if (event.key === 'Enter') {
             event.preventDefault();
