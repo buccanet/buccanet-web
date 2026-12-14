@@ -46,7 +46,7 @@ export const StarredHere = ({ room, onJump }: StarredHereProps) => {
   }, [session, roomId]);
   return (
     <section className="space-y-1">
-      <h3 className="text-label font-semibold">{t.starred}</h3>
+      <h3 className="text-label font-semibold">{hasRoles(room) ? t.starred : t.starredChat}</h3>
       {messages.length === 0 ? <p className="text-label text-muted">{noneText}</p> : messages.map((message) => (
         <button key={message.id} type="button" className={ROW} onClick={() => onJump(message.id)}>
           <span className="line-clamp-2">{messageGist(message, me)}</span>

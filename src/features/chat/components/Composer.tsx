@@ -47,8 +47,10 @@ interface ComposerProps {
   media: ComposerMedia;
 }
 
+/** An empty field keeps its hint on one line, cut with an ellipsis, so a narrow screen never doubles its height. */
 const FIELD = 'scroll-thin max-h-40 min-h-11 flex-1 resize-none overflow-y-auto rounded-control border border-line '
-  + 'bg-surface px-4 py-2 text-body outline-none placeholder:text-muted focus:border-accent-fg';
+  + 'bg-surface px-4 py-2 text-body outline-none placeholder:text-muted focus:border-accent-fg '
+  + 'placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap placeholder:text-ellipsis';
 const FORM = 'relative border-t border-line p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]';
 
 /** True while an input method composes a character, such as a Chinese or Japanese candidate the person confirms. */
