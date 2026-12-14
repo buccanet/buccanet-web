@@ -5,6 +5,7 @@ import type { InvitePreview } from '@/sdk/types';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
 import { previewInvite, requestJoin } from '../../chat/actions';
+import { joinStrings as t } from '../constants/strings';
 
 export type JoinStage = 'preview' | 'waiting' | 'failed';
 
@@ -29,6 +30,25 @@ const usePreview = (invite: string, onFailure: (cause: unknown) => void) => {
   return preview;
 };
 
+/** While the request waits, a refusal of it for this room ends the wait and says so. */
+const useDeclined = (roomId: string | undefined, waiting: boolean, onDeclined: () => void) => {
+  const session = useSession();
+  const declined = useRef(onDeclined);
+  useEffect(() => {
+    declined.current = onDeclined;
+  });
+  useEffect(() => {
+    if (!roomId || !waiting) {
+      return undefined;
+    }
+    return session.listen((event) => {
+      if (event.type === 'joinRejected' && event.roomId === roomId) {
+        declined.current();
+      }
+    });
+  }, [session, roomId, waiting]);
+};
+
 /**
  * Reads an invite, asks to join on request, and opens the room once the device is let in; a device already in the
  * room is offered to open it.
@@ -44,6 +64,10 @@ export const useInviteJoin = (invite: string) => {
     setError(messageOf(cause));
   };
   const preview = usePreview(invite, fail);
+  useDeclined(preview?.roomId, stage === 'waiting', () => {
+    setStage('failed');
+    setError(t.declined);
+  });
   const open = () => preview && navigate(`/chat/${preview.roomId}`, { replace: true });
   const letIn = preview !== null && stage === 'waiting' && state.rooms.some((room) => room.roomId === preview.roomId);
   useEffect(() => {

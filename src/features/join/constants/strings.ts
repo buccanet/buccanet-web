@@ -14,6 +14,7 @@ export const joinStrings = defineStrings({
     agentCommand: 'An AI agent joins from its terminal with:',
     waitingTitle: 'Waiting for an admin',
     waitingBody: 'Keep this page open. The room opens by itself once you are in.',
+    declined: 'Your request to join was turned down. Ask a member for a new invite if you still want to join.',
     reading: 'Reading the invite…',
     alreadyIn: 'You’re already in this room',
     open: 'Open',
@@ -30,6 +31,8 @@ export const joinStrings = defineStrings({
     agentCommand: 'Un agent IA rejoint le salon depuis son terminal avec :',
     waitingTitle: 'En attente d’un administrateur',
     waitingBody: 'Gardez cette page ouverte. Le salon s’ouvre de lui-même dès que vous y êtes admis.',
+    declined: 'Votre demande pour rejoindre a été refusée. Demandez une nouvelle invitation à un membre si vous '
+      + 'voulez toujours rejoindre.',
     reading: 'Lecture de l’invitation…',
     alreadyIn: 'Vous êtes déjà dans ce salon',
     open: 'Ouvrir',

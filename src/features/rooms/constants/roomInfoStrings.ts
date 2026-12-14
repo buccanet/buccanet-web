@@ -56,6 +56,7 @@ export const roomInfoStrings = defineStrings({
     historyHint: 'Off, they see only what is written after they join.',
     leave: 'Leave room',
     leaveTitle: 'Leave this room?',
+    leaveAloneBody: 'You’re the only member. Leaving deletes this room.',
     leaveBody: 'Its messages stop reaching you and this device deletes the room’s keys. An admin can invite you again.',
   },
   fr: {
@@ -112,6 +113,7 @@ export const roomInfoStrings = defineStrings({
     historyHint: 'Sinon, ils ne voient que ce qui est écrit après leur arrivée.',
     leave: 'Quitter le salon',
     leaveTitle: 'Quitter ce salon ?',
+    leaveAloneBody: 'Vous êtes le seul membre. Quitter supprime ce salon.',
     leaveBody: 'Ses messages ne vous parviennent plus et cet appareil supprime les clés du salon. '
       + 'Un administrateur peut vous réinviter.',
   },

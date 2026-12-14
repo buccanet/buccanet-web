@@ -10,10 +10,16 @@ import { useSession } from '@/sdk/useBuccanet';
 import { leaveRoom } from '../api/roomDetails';
 import { roomInfoStrings as t } from '../constants/roomInfoStrings';
 
-/** The words of leaving: a group is left, a direct chat deleted from this device, the same leave underneath. */
-const wordsOf = (room: RoomInfo) => (hasRoles(room)
-  ? { action: t.leave, title: t.leaveTitle, body: t.leaveBody }
-  : { action: t.deleteChat, title: t.deleteChatTitle, body: t.deleteChatBody });
+/**
+ * The words of leaving, the same leave underneath: a group is left, or deleted when this device is its only member,
+ * and a direct chat is deleted from this device.
+ */
+const wordsOf = (room: RoomInfo) => {
+  if (!hasRoles(room)) {
+    return { action: t.deleteChat, title: t.deleteChatTitle, body: t.deleteChatBody };
+  }
+  return { action: t.leave, title: t.leaveTitle, body: room.members.length === 1 ? t.leaveAloneBody : t.leaveBody };
+};
 
 /** Leaving a room, or deleting a direct chat, behind a confirmation that says what goes. */
 export const LeaveRoom = ({ room }: { room: RoomInfo }) => {
