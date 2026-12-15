@@ -10,7 +10,9 @@ test('a draft stays with its room, survives a reload, and shows in the room list
   await messageField(page).fill('Half written\non two lines');
   await rooms.getByRole('link', { name: /Second room/ }).click();
   await expect(messageField(page)).toHaveValue('');
-  await expect(rooms.getByRole('link', { name: /First room/ })).toContainText('Draft: Half written on two lines');
+  // The list shows a draft's first line, as it shows any message's.
+  await expect(rooms.getByRole('link', { name: /First room/ })).toContainText('Draft: Half written');
+  await expect(rooms.getByRole('link', { name: /First room/ })).not.toContainText('on two lines');
   await page.reload();
   await page.getByRole('navigation', { name: 'Rooms' }).getByRole('link', { name: /First room/ }).click();
   await expect(messageField(page)).toHaveValue('Half written\non two lines');
