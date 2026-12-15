@@ -38,7 +38,7 @@ const PANEL = 'enter-overlay scroll-thin max-h-[calc(100dvh-2rem)] w-full max-w-
   + 'rounded-sheet border border-line bg-surface p-6 shadow-overlay';
 
 const SCRIM = 'fixed inset-0 z-50 flex items-end justify-center bg-scrim p-4 transition-opacity starting:opacity-0 '
-  + 'data-leaving:opacity-0 sm:items-center';
+  + 'data-leaving:pointer-events-none data-leaving:opacity-0 sm:items-center';
 
 /** A dialog over a scrim. Escape and a press on the scrim close it, fading out from where its entry stands. */
 export const Modal = ({ title, onClose, children }: ModalProps) => {

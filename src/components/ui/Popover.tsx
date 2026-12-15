@@ -74,7 +74,7 @@ export const Popover = ({ anchor, label, onClose, children, role = 'dialog' }: P
   }, [anchor]);
   return createPortal(
     <div
-      className="fixed inset-0 z-[55]"
+      data-leaving={leaving || undefined} className="fixed inset-0 z-[55] data-leaving:pointer-events-none"
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) {
           event.preventDefault();

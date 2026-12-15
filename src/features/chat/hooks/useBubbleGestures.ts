@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from 'react';
 
 /** How long a finger rests on a bubble before its actions open. */
 const LONG_PRESS_MS = 450;
@@ -45,15 +45,40 @@ const selectsTextIn = (element: Element): boolean => {
   return Boolean(selection && !selection.isCollapsed && selection.anchorNode && element.contains(selection.anchorNode));
 };
 
-/** The swipe offset shown, and the one the latest move set, which a release reads before the view caught up. */
+/**
+ * The swipe offset shown, the one the latest move set, which a release reads before the view caught up, and
+ * whether a finger drags the bubble now, which follows it without easing.
+ */
 const useOffset = () => {
   const [offset, setShown] = useState(0);
+  const [dragging, setDragging] = useState(false);
   const moved = useRef(0);
-  const setOffset = (next: number) => {
+  const setOffset = (next: number, held: boolean) => {
     moved.current = next;
     setShown(next);
+    setDragging(held);
   };
-  return { offset, moved, setOffset };
+  return { offset, dragging, moved, setOffset };
+};
+
+/** How long after a double tap the browser's own click of that tap may still come. */
+const GHOST_CLICK_MS = 500;
+
+/**
+ * Swallows the click the browser makes of the tap that just reacted: the reaction's pill shows under the finger as
+ * the list moves, and that click would open who reacted.
+ */
+const swallowNextClick = (): void => {
+  const until = performance.now() + GHOST_CLICK_MS;
+  const swallow = (event: Event) => {
+    window.removeEventListener('click', swallow, true);
+    if (performance.now() < until) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+  window.addEventListener('click', swallow, true);
+  window.setTimeout(() => window.removeEventListener('click', swallow, true), GHOST_CLICK_MS);
 };
 
 /** A tap, or the second of two quick taps, which reacts. */
@@ -62,6 +87,7 @@ const useDoubleTap = (onDoubleTap: () => void) => {
   return (at: number) => {
     if (at - lastTap.current < DOUBLE_TAP_MS) {
       lastTap.current = 0;
+      swallowNextClick();
       onDoubleTap();
     } else {
       lastTap.current = at;
@@ -82,7 +108,7 @@ const followMove = (held: Press, event: PointerEvent, swipe: ReturnType<typeof u
     if (next >= REPLY_AT_PX && swipe.moved.current < REPLY_AT_PX) {
       navigator.vibrate?.(10);
     }
-    swipe.setOffset(next);
+    swipe.setOffset(next, true);
   }
 };
 
@@ -100,23 +126,43 @@ const startPress = (event: PointerEvent, onMenu: () => void): Press => {
 };
 
 /**
+ * A right click opens the bubble's actions, unless the person selected text in it or clicked a link, which keep the
+ * browser's menu; a long press that opened them already is not doubled.
+ */
+const contextMenuOf = (enabled: boolean, press: RefObject<Press | null>, onMenu: () => void) => {
+  const onContextMenu = (event: MouseEvent<HTMLElement>) => {
+    if (!enabled || selectsTextIn(event.currentTarget) || (event.target as Element).closest('a')) {
+      return;
+    }
+    event.preventDefault();
+    if (!press.current?.menuOpened) {
+      onMenu();
+    }
+  };
+  return onContextMenu;
+};
+
+/**
  * The gestures of a bubble: a right click or a long press opens its actions, a double tap reacts, and a swipe to the
  * right prepares a reply. A mostly vertical move stays a scroll, and a swipe brought back before the reply point
- * does nothing.
+ * does nothing. However the touch ends, lifted, cancelled or taken by the system, the bubble springs back.
  */
 export const useBubbleGestures = ({ onMenu, onDoubleTap, onSwipeReply, enabled }: GestureHandlers) => {
   const press = useRef<Press | null>(null);
   const swipe = useOffset();
   const tap = useDoubleTap(onDoubleTap);
+  /** Lets go of the bubble, which springs back to its place from wherever it stands. */
   const end = () => {
     window.clearTimeout(press.current?.timer);
     press.current = null;
-    swipe.setOffset(0);
+    swipe.setOffset(0, false);
   };
-  const onPointerDown = (event: PointerEvent) => {
+  const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     if (!enabled || !isTouch(event)) {
       return;
     }
+    // The bubble keeps the finger's events while it drags, so the lift lands here even off the bubble.
+    event.currentTarget.setPointerCapture(event.pointerId);
     press.current = startPress(event, onMenu);
   };
   const onPointerMove = (event: PointerEvent) => press.current && followMove(press.current, event, swipe);
@@ -129,18 +175,13 @@ export const useBubbleGestures = ({ onMenu, onDoubleTap, onSwipeReply, enabled }
     }
     end();
   };
-  const onContextMenu = (event: MouseEvent<HTMLElement>) => {
-    if (!enabled || selectsTextIn(event.currentTarget) || (event.target as Element).closest('a')) {
-      return;
-    }
-    event.preventDefault();
-    if (!press.current?.menuOpened) {
-      onMenu();
-    }
-  };
+  const onContextMenu = contextMenuOf(enabled, press, onMenu);
   return {
     offset: swipe.offset,
+    dragging: swipe.dragging,
     armed: swipe.offset >= REPLY_AT_PX,
-    handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: end, onContextMenu },
+    handlers: {
+      onPointerDown, onPointerMove, onPointerUp, onPointerCancel: end, onLostPointerCapture: end, onContextMenu,
+    },
   };
 };
