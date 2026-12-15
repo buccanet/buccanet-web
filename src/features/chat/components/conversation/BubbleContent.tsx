@@ -1,11 +1,12 @@
 import { Forward } from 'lucide-react';
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, type MouseEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
 import { Icon } from '@/components/ui/Icon';
 import type { ChatMessage, MemberInfo, Quote } from '@/sdk/types';
 
 import { messageStrings } from '../../constants/messageStrings';
+import { useFold } from '../../hooks/useFold';
 import type { Interactions } from '../../hooks/useInteractions';
 import { EVERYONE } from '../../utils/mentionQuery';
 import type { NamedMember } from '../../utils/messageFormat';
@@ -47,24 +48,47 @@ const textSize = (largeEmoji: number): string => {
   }
 };
 
-/** The text of a message, with its time and tick at the end of its last line when they fit there. */
+/** Long words break anywhere, so a text without spaces never widens its bubble. */
+const TEXT = 'relative whitespace-pre-wrap [overflow-wrap:anywhere] select-text';
+const READ_MORE = 'text-label font-semibold text-accent-fg hover:underline';
+
+/**
+ * The text of a message, with its time and tick at the end of its last line when they fit there. A long text folds
+ * after about 30 lines, with Read more and its time under it; Read more opens it in place.
+ */
 const TextWithMeta = ({ message, interactions }: ContentProps) => {
+  const fold = useFold(message.id, message.text);
   const members = interactions?.members;
   const named = useMemo(() => namedIn(message, members ?? []), [message, members]);
   const openMember = interactions?.openMember;
   const onMention = openMember
     ? (deviceId: string) => (deviceId === EVERYONE.deviceId ? undefined : openMember(deviceId))
     : undefined;
+  const unfold = (event: MouseEvent) => {
+    event.stopPropagation();
+    fold.unfold();
+  };
   return (
-    <p dir="auto" className={`relative whitespace-pre-wrap break-words select-text ${textSize(message.largeEmoji)}`}>
-      {message.deleted ? (
-        <span className="italic text-muted">{messageStrings.deleted}</span>
-      ) : (
-        <MessageText text={message.text} named={named} onMention={onMention} />
-      )}
-      <span aria-hidden className="invisible ms-2 inline-block"><MessageMeta message={message} /></span>
-      <span className="absolute end-0 bottom-0"><MessageMeta message={message} /></span>
-    </p>
+    <>
+      <p
+        ref={fold.box} dir="auto"
+        className={`${TEXT} ${textSize(message.largeEmoji)} ${fold.folds ? 'line-clamp-[30]' : ''}`}
+      >
+        {message.deleted ? (
+          <span className="italic text-muted">{messageStrings.deleted}</span>
+        ) : (
+          <MessageText text={fold.shown} named={named} onMention={onMention} />
+        )}
+        <span aria-hidden className="invisible ms-2 inline-block"><MessageMeta message={message} /></span>
+        {fold.hiding ? null : <span className="absolute end-0 bottom-0"><MessageMeta message={message} /></span>}
+      </p>
+      {fold.hiding ? (
+        <p className="flex items-center justify-between gap-3 pt-1">
+          <button type="button" className={READ_MORE} onClick={unfold}>{messageStrings.readMore}</button>
+          <MessageMeta message={message} />
+        </p>
+      ) : null}
+    </>
   );
 };
 
