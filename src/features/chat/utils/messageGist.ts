@@ -5,8 +5,26 @@ import type { AttachmentKind, ChatMessage } from '@/sdk/types';
 import { messageStrings } from '../constants/messageStrings';
 import { systemText } from './systemText';
 
-/** A text on one line, as a list row shows it. */
-export const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim();
+/** The most characters a gist keeps, which a list row and its accessible name read; longer texts end with `…`. */
+const GIST_CHARS = 100;
+
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
+/**
+ * A text's first line that holds anything, its spaces folded, cut after about 100 characters on a character
+ * boundary with an ellipsis, so a row and its accessible name never carry the whole of a long message.
+ */
+export const oneLine = (text: string): string => {
+  const line = (text.split('\n').find((part) => part.trim() !== '') ?? '').replace(/\s+/g, ' ').trim();
+  const kept: string[] = [];
+  for (const { segment } of graphemes.segment(line)) {
+    if (kept.length === GIST_CHARS) {
+      return `${kept.join('').trimEnd()}…`;
+    }
+    kept.push(segment);
+  }
+  return line;
+};
 
 const KIND_ICONS: Record<AttachmentKind, string> = { image: '📷', video: '🎥', voice: '🎤', audio: '🎵', file: '📄' };
 
