@@ -18,9 +18,15 @@ const WORDS: Record<string, () => string> = {
   attachment_too_large: () => sessionStrings.attachmentTooLarge(formatSize(attachmentMaxBytes())),
 };
 
-const worded = (cause: unknown): unknown => {
+/** The stable code the core gave a failure, which apps match instead of its words. */
+export const errorCode = (cause: unknown): string | undefined => {
   const code = (cause as { code?: unknown } | null)?.code;
-  const words = typeof code === 'string' ? WORDS[code]?.() : undefined;
+  return typeof code === 'string' ? code : undefined;
+};
+
+const worded = (cause: unknown): unknown => {
+  const code = errorCode(cause);
+  const words = code ? WORDS[code]?.() : undefined;
   return words ? Object.assign(new Error(words), { code }) : cause;
 };
 

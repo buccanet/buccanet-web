@@ -19,8 +19,8 @@ const DISAPPEARING = [
   { value: 'week', label: t.week }, { value: 'quarter', label: t.quarter },
 ] as const;
 
-/** A room's settings as they stand, whole. */
-export type RoomSettingsValues = Required<SettingsEdit>;
+/** The settings these fields show, whole: who writes, how long messages stay, history for new members. */
+export type RoomSettingsValues = Required<Pick<SettingsEdit, 'adminsOnly' | 'disappearingSecs' | 'shareHistory'>>;
 
 interface RoomSettingsFieldsProps {
   values: RoomSettingsValues;

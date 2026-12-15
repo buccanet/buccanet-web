@@ -30,6 +30,13 @@ export const roomPhoto = async (session: DeviceSession, roomId: string): Promise
 export const leaveRoom = (session: DeviceSession, roomId: string) =>
   andRooms(session, session.requireClient().leaveRoom(roomId));
 
+/**
+ * Leaves a group this device is the only admin of, handing the role to `successorDeviceId` first with an admin key
+ * the relay knows, so the successor acts as admin once this device is gone.
+ */
+export const leaveRoomHandingOver = (session: DeviceSession, roomId: string, successorDeviceId: string) =>
+  andRooms(session, session.requireClient().leaveRoomHandingOver(roomId, successorDeviceId));
+
 /** The 60 digits two members compare to check each other's devices. */
 export const safetyNumber = (session: DeviceSession, deviceId: string): Promise<string> =>
   session.requireClient().safetyNumber(deviceId);

@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
+import { errorCode } from '@/sdk/errors';
 import type { Invitation } from '@/sdk/types';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
 
@@ -18,8 +19,6 @@ const invitationText = ({ name, direct, title }: Invitation): string => {
 
 /** The codes of an invitation whose room is gone: its link was revoked or no longer exists. */
 const GONE = new Set(['invite_expired', 'not_found']);
-
-const codeOf = (cause: unknown): string | undefined => (cause as { code?: string } | null)?.code;
 
 const messageOf = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
 
@@ -41,7 +40,7 @@ const InvitationRow = ({ invitation, onGone }: InvitationRowProps) => {
     setBusy(true);
     setError(null);
     await answerInvitation(session, invitation.letterId, accept).catch((cause: unknown) => {
-      if (GONE.has(codeOf(cause) ?? '')) {
+      if (GONE.has(errorCode(cause) ?? '')) {
         onGone(invitation);
         return session.refreshInvitations();
       }

@@ -81,4 +81,9 @@ export interface SettingsEdit {
   adminsOnly?: boolean;
   disappearingSecs?: number;
   shareHistory?: boolean;
+  /** New members wait for an admin's approval; turning it off lets in who waits. */
+  approval?: boolean;
+  /** The most members the room holds, from 2 to 1,000 and no fewer than it holds now. */
+  maxMembers?: number;
+  agentBurst?: number;
 }

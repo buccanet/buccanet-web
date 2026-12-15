@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import { errorCode } from '@/sdk/errors';
 import type { Snapshot } from '@/sdk/session';
 import type { InvitePreview } from '@/sdk/types';
 import { useBuccanet, useSession } from '@/sdk/useBuccanet';
@@ -14,8 +15,6 @@ export type JoinStage = 'preview' | 'waiting' | 'failed' | 'declined';
 const ALREADY_MEMBER = 'already_member';
 
 const messageOf = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
-
-const codeOf = (cause: unknown): string | undefined => (cause as { code?: string } | null)?.code;
 
 /** The room an invite leads to, read once; null until it is, and the failure's words when it cannot be. */
 const usePreview = (invite: string, onFailure: (cause: unknown) => void) => {
@@ -71,7 +70,7 @@ export const useInviteJoin = (invite: string) => {
     setStage('waiting');
     void session.refreshWaiting();
   }, (cause: unknown) => {
-    if (codeOf(cause) === ALREADY_MEMBER && preview) {
+    if (errorCode(cause) === ALREADY_MEMBER && preview) {
       open();
       return;
     }

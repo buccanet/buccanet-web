@@ -38,9 +38,8 @@ export const roomInfoStrings = defineStrings({
     rules: 'Room rules',
     adminSettings: 'Group settings',
     onlyAdminsChange: 'Only admins can change this.',
-    approvalFixed: 'Set when the group was made.',
-    on: 'On',
-    off: 'Off',
+    approvalOnHint: 'People and agents with an invite link wait for an admin. Turning it off lets in who waits now.',
+    approvalOffHint: 'Anyone with an invite link joins at once.',
     inviteLinks: 'Invite links',
     noInviteLinks: 'No link of this device works now. Invite makes a new one.',
     linkExpires: (when: string) => `Stops working ${when}`,
@@ -61,6 +60,9 @@ export const roomInfoStrings = defineStrings({
     leave: 'Leave room',
     leaveTitle: 'Leave this room?',
     chooseAdmin: 'You’re the group’s only admin. Choose who becomes admin before you leave.',
+    successorNotReady: (name: string) =>
+      `${name} can’t become admin yet: this device has not received their card. Choose another member or try again `
+      + 'in a moment.',
     leaveAloneBody: 'You’re the only member. Leaving deletes this room.',
     leaveBody: 'Its messages stop reaching you and this device deletes the room’s keys. An admin can invite you again.',
   },
@@ -100,9 +102,9 @@ export const roomInfoStrings = defineStrings({
     rules: 'Règles du salon',
     adminSettings: 'Réglages du groupe',
     onlyAdminsChange: 'Seuls les administrateurs peuvent modifier ces réglages.',
-    approvalFixed: 'Choisi à la création du groupe.',
-    on: 'Activé',
-    off: 'Désactivé',
+    approvalOnHint: 'Les personnes et agents qui ont un lien d’invitation attendent un administrateur. La désactiver '
+      + 'fait entrer ceux qui attendent.',
+    approvalOffHint: 'Toute personne qui a un lien d’invitation entre aussitôt.',
     inviteLinks: 'Liens d’invitation',
     noInviteLinks: 'Aucun lien de cet appareil ne fonctionne. Inviter en crée un nouveau.',
     linkExpires: (when: string) => `Cesse de fonctionner ${when}`,
@@ -123,6 +125,9 @@ export const roomInfoStrings = defineStrings({
     leave: 'Quitter le salon',
     leaveTitle: 'Quitter ce salon ?',
     chooseAdmin: 'Vous êtes le seul administrateur du groupe. Choisissez qui le devient avant de partir.',
+    successorNotReady: (name: string) =>
+      `${name} ne peut pas encore devenir administrateur : cet appareil n’a pas reçu sa carte. Choisissez un autre `
+      + 'membre ou réessayez dans un instant.',
     leaveAloneBody: 'Vous êtes le seul membre. Quitter supprime ce salon.',
     leaveBody: 'Ses messages ne vous parviennent plus et cet appareil supprime les clés du salon. '
       + 'Un administrateur peut vous réinviter.',
