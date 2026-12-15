@@ -8,6 +8,7 @@ import { NewGroupDialog } from '@/features/groups/components/NewGroupDialog';
 import { useUnlocked } from '@/features/lock/hooks/useUnlocked';
 import { MiniPlayer } from '@/features/media/components/MiniPlayer';
 import { useMessageNotifications } from '@/features/notifications/hooks/useMessageNotifications';
+import { ProfileDialog } from '@/features/profile/components/ProfileDialog';
 import { ContactInfoDialog } from '@/features/rooms/components/ContactInfoDialog';
 import { ContactPanel } from '@/features/rooms/components/ContactPanel';
 import { RoomInfoDialog } from '@/features/rooms/components/RoomInfoDialog';
@@ -76,7 +77,7 @@ const RoomDialogs = ({ room, dialog, pending, me, memberId, onDialog, onMember }
     <>
       {dialog === 'people' ? (
         <Modal title={roomStrings.people} onClose={close}>
-          <MembersList room={room} pending={pending} me={me} />
+          <MembersList room={room} pending={pending} me={me} onOpenMember={onMember} />
         </Modal>
       ) : null}
       {dialog === 'invite' ? <InviteDialog roomId={room.roomId} onClose={close} /> : null}
@@ -96,7 +97,10 @@ const RoomDialogs = ({ room, dialog, pending, me, memberId, onDialog, onMember }
         />
       ) : null}
       {dialog === 'add' ? <AddPeopleDialog room={room} onClose={close} /> : null}
-      {member ? <MemberSheet room={room} member={member} me={me} onClose={() => onMember(null)} /> : null}
+      {member && member.deviceId === me ? <ProfileDialog onClose={() => onMember(null)} /> : null}
+      {member && member.deviceId !== me ? (
+        <MemberSheet room={room} member={member} me={me} onClose={() => onMember(null)} />
+      ) : null}
     </>
   );
 };
@@ -116,14 +120,19 @@ const useRoomDialog = (roomId: string | undefined) => {
   };
 };
 
+/** The keyboard shortcuts sheet, which Cmd or Ctrl and / opens and closes from anywhere in the chat screen. */
+const ShortcutsSheet = () => {
+  const [open, setOpen] = useState(false);
+  useShortcut(SHORTCUTS.help, () => setOpen((shown) => !shown), 'anywhere');
+  return open ? <ShortcutsDialog onClose={() => setOpen(false)} /> : null;
+};
+
 /** The chat screen: the room list, the open room with its members, and the dialogs it opens. */
 export const ChatPage = () => {
   useMessageNotifications();
   const { roomId, messageId } = useParams();
   const state = useBuccanet();
   const [creating, setCreating] = useState(false);
-  const [shortcuts, setShortcuts] = useState(false);
-  useShortcut(SHORTCUTS.help, () => setShortcuts((open) => !open), 'anywhere');
   const { dialog, setDialog, memberId, setMemberId } = useRoomDialog(roomId);
   const room = state.rooms.find((candidate) => candidate.roomId === roomId);
   const pendingHere = state.pending.filter((request) => request.roomId === roomId);
@@ -135,7 +144,9 @@ export const ChatPage = () => {
       <RoomPane
         room={room} waiting={pendingHere.length} onOpen={setDialog} onOpenMember={setMemberId} messageId={messageId}
       />
-      {room && hasRoles(room) ? <MembersPanel room={room} pending={pendingHere} me={me} /> : null}
+      {room && hasRoles(room) ? (
+        <MembersPanel room={room} pending={pendingHere} me={me} onOpenMember={setMemberId} />
+      ) : null}
       {room && !hasRoles(room) ? <ContactPanel room={room} /> : null}
       {creating ? <NewGroupDialog onClose={() => setCreating(false)} /> : null}
       {room ? (
@@ -152,7 +163,7 @@ export const ChatPage = () => {
       <MiniPlayer />
       <Notice />
       <UnsentNotice />
-      {shortcuts ? <ShortcutsDialog onClose={() => setShortcuts(false)} /> : null}
+      <ShortcutsSheet />
     </div>
   );
 };

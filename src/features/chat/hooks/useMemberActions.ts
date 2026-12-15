@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
-import { addContact, openDirect, unblockPerson } from '@/features/contacts/actions';
+import { addContact, openDirect, removeContact, unblockPerson } from '@/features/contacts/actions';
 import { memberTarget } from '@/features/report/utils/reportTarget';
 import type { MemberInfo, RoomInfo } from '@/sdk/types';
 import type { Snapshot } from '@/sdk/session';
@@ -19,10 +19,12 @@ const abilitiesOf = (room: RoomInfo, member: MemberInfo, me: string, state: Snap
   // A member of another person: the person's own devices are no one to message, add or block.
   const someoneElse = Boolean(personId) && personId !== ownPerson;
   const blocked = state.blocked.some((person) => person.personId === personId);
+  const isContact = state.contacts.some((contact) => contact.personId === personId);
   return {
     blocked,
     canMessage: someoneElse && !blocked && room.peer !== personId,
-    canAdd: someoneElse && !blocked && !state.contacts.some((contact) => contact.personId === personId),
+    canAdd: someoneElse && !blocked && !isContact,
+    canRemoveContact: someoneElse && isContact,
     canBlock: someoneElse && !blocked,
     canUnblock: someoneElse && blocked,
     // A direct chat has no roles to change and no one to take out: both persons hold it.
@@ -57,6 +59,7 @@ export const useMemberActions = (room: RoomInfo, member: MemberInfo, me: string)
       await navigate(`/chat/${direct.roomId}`);
     }),
     add: () => run(() => addContact(session, personId)),
+    removeFromContacts: () => run(() => removeContact(session, personId)),
     unblock: () => run(() => unblockPerson(session, personId)),
     toggleAdmin: () => run(() => setAdmin(session, room.roomId, member.deviceId, !member.admin)),
     /** Its own errors show in the confirmation that asks for it. */

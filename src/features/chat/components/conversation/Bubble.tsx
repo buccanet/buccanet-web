@@ -10,6 +10,7 @@ import { PhotoAvatar } from '@/features/profile/components/PhotoAvatar';
 import type { ChatMessage } from '@/sdk/types';
 
 import { conversationStrings } from '../../constants/conversationStrings';
+import { roomDialogStrings } from '../../constants/roomDialogStrings';
 import { messageStrings } from '../../constants/messageStrings';
 import { useBubbleGestures } from '../../hooks/useBubbleGestures';
 import { QUICK_REACTIONS, useInteractions, type Interactions } from '../../hooks/useInteractions';
@@ -38,8 +39,14 @@ interface BubbleProps extends BubbleActions {
 /** Shown on hover or focus with a mouse; its 44 px target overlaps the rows around it, never spacing the bubbles. */
 const ACTIONS = '-my-2 self-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:hidden';
 
+/**
+ * A bubble leaves horizontal moves to its swipe and vertical ones to the scroll, so the browser never takes a swipe
+ * over midway; once let go it springs back to its place in 250 ms.
+ */
+const SWIPE = 'touch-pan-y transition-transform duration-250 ease-(--ease-spring) data-[dragging]:transition-none';
+
 const bubbleClass = ({ message, startsGroup, mentionsMe }: BubbleProps, glowing: boolean): string => [
-  'min-w-0 max-w-[78%] rounded-bubble px-3 py-2 transition-transform',
+  `min-w-0 max-w-[78%] rounded-bubble px-3 py-2 ${SWIPE}`,
   message.own ? 'bg-bubble-own' : 'bg-bubble',
   startsGroup && message.own ? 'rounded-se-small' : '',
   startsGroup && !message.own ? 'rounded-ss-small' : '',
@@ -95,14 +102,46 @@ const SwipeHint = ({ armed }: { armed: boolean }) => (
 );
 
 /** The author's photo on the first message of a run, its place kept on the others. */
-const AuthorPhoto = ({ message, startsGroup, photo }: Pick<BubbleProps, 'message' | 'startsGroup' | 'photo'>) => {
+type AuthorProps = Pick<BubbleProps, 'message' | 'startsGroup' | 'photo'> & { interactions: Interactions | null };
+
+const PROFILE = 'shrink-0 rounded-full transition hover:brightness-110 active:scale-95';
+
+/** The author's photo at the start of a run, which opens the author's profile, as WhatsApp does. */
+const AuthorPhoto = ({ message, startsGroup, photo, interactions }: AuthorProps) => {
   if (message.own) {
     return null;
   }
-  return startsGroup
-    ? <PhotoAvatar name={message.authorName} kind={message.authorKind} photo={photo} size={32} />
-    : <span aria-hidden className="w-8 shrink-0" />;
+  if (!startsGroup) {
+    return <span aria-hidden className="w-8 shrink-0" />;
+  }
+  const avatar = <PhotoAvatar name={message.authorName} kind={message.authorKind} photo={photo} size={32} />;
+  return interactions ? (
+    <button
+      type="button" className={PROFILE} aria-label={roomDialogStrings.profileOf(message.authorName)}
+      onClick={() => interactions.openMember(message.senderDeviceId)}
+    >
+      {avatar}
+    </button>
+  ) : avatar;
 };
+
+/** The author's name over the first bubble of a run, which opens the author's profile too. */
+const AuthorName = ({ message, interactions }: Pick<AuthorProps, 'message' | 'interactions'>) => (
+  <p className="mb-1">
+    {interactions ? (
+      <button
+        type="button" className={`text-caption font-semibold hover:underline ${authorClass(message)}`}
+        aria-label={roomDialogStrings.profileOf(message.authorName)}
+        onClick={(event) => {
+          event.stopPropagation();
+          interactions.openMember(message.senderDeviceId);
+        }}
+      >
+        {message.authorName}
+      </button>
+    ) : <span className={`text-caption font-semibold ${authorClass(message)}`}>{message.authorName}</span>}
+  </p>
+);
 
 /** The press handlers of a bubble: a press picks it while the person selects, gestures open or react otherwise. */
 const useBubblePress = (message: ChatMessage, interactions: Interactions | null, anchor: () => DOMRect | undefined) => {
@@ -147,16 +186,15 @@ export const Bubble = (props: BubbleProps) => {
       onClickCapture={onClickCapture} aria-selected={interactions?.selecting ? selected : undefined}
     >
       {interactions?.selecting ? <span className="self-center"><CheckMark on={selected} shape="round" /></span> : null}
-      <AuthorPhoto {...props} />
+      <AuthorPhoto {...props} interactions={interactions} />
       {gestures.offset > 0 ? <SwipeHint armed={gestures.armed} /> : null}
       <div
         ref={surface} className={bubbleClass(props, interactions?.highlight === message.id)}
         style={gestures.offset > 0 ? { transform: `translateX(${gestures.offset}px)` } : undefined}
+        data-dragging={gestures.dragging || undefined}
         {...gestures.handlers}
       >
-        {startsGroup && !message.own ? (
-          <p className={`mb-1 text-caption font-semibold ${authorClass(message)}`}>{message.authorName}</p>
-        ) : null}
+        {startsGroup && !message.own ? <AuthorName message={message} interactions={interactions} /> : null}
         <BubbleContent message={message} interactions={interactions}>{extras}</BubbleContent>
         {message.delivery === 'failed' ? <Failed {...props} /> : null}
       </div>

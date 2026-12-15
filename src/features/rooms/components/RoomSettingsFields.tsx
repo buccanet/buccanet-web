@@ -26,28 +26,38 @@ interface RoomSettingsFieldsProps {
   values: RoomSettingsValues;
   /** Takes the one setting the person changed. */
   onChange: (edit: SettingsEdit) => void;
+  /** Shows the settings without letting the person change them, as for a member who is not an admin. */
+  disabled?: boolean;
 }
 
 /** How long new messages stay: off, a day, a week or 90 days, for a group or a direct chat. */
-export const DisappearingChoice = ({ secs, onChange }: { secs: number; onChange: (secs: number) => void }) => (
+interface DisappearingChoiceProps {
+  secs: number;
+  onChange: (secs: number) => void;
+  disabled?: boolean;
+}
+
+export const DisappearingChoice = ({ secs, onChange, disabled = false }: DisappearingChoiceProps) => (
   <ChoiceList
     label={t.disappearing} choices={DISAPPEARING} value={spanOf(secs)} onChange={(value) => onChange(SPANS[value])}
+    disabled={disabled}
   />
 );
 
 /** Who writes, how long messages stay and history for new members, for a room or a group being made. */
-export const RoomSettingsFields = ({ values, onChange }: RoomSettingsFieldsProps) => (
+export const RoomSettingsFields = ({ values, onChange, disabled = false }: RoomSettingsFieldsProps) => (
   <>
     <ChoiceList
       label={t.whoWrites} choices={WRITERS} value={values.adminsOnly ? 'admins' : 'everyone'}
-      onChange={(value) => onChange({ adminsOnly: value === 'admins' })}
+      onChange={(value) => onChange({ adminsOnly: value === 'admins' })} disabled={disabled}
     />
     <DisappearingChoice
       secs={values.disappearingSecs} onChange={(disappearingSecs) => onChange({ disappearingSecs })}
+      disabled={disabled}
     />
     <Toggle
       label={t.history} hint={t.historyHint} checked={values.shareHistory}
-      onChange={(shareHistory) => onChange({ shareHistory })}
+      onChange={(shareHistory) => onChange({ shareHistory })} disabled={disabled}
     />
   </>
 );

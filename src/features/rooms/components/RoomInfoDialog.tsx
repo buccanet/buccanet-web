@@ -7,7 +7,6 @@ import type { RoomInfo } from '@/sdk/types';
 
 import { roomInfoStrings as t } from '../constants/roomInfoStrings';
 import { useRoomActions } from '../hooks/useRoomActions';
-import { InviteLinks } from './InviteLinks';
 import { RoomIdentity } from './RoomIdentity';
 import { ActionDialogs, InfoFoot, PersonalSettings, ROW, StarredHere } from './RoomInfoSections';
 import { RoomSettings } from './RoomSettings';
@@ -59,8 +58,7 @@ export const RoomInfoDialog = ({ room, onOpenMember, onOpenRules, onJump, onClos
       <SharedItemsView roomId={room.roomId} />
       <StarredHere room={room} onJump={jump} />
       <PersonalSettings room={room} actions={actions} onOpenRules={onOpenRules} />
-      {room.admin && hasRoles(room) ? <RoomSettings room={room} /> : null}
-      {room.admin && hasRoles(room) ? <InviteLinks roomId={room.roomId} /> : null}
+      {hasRoles(room) ? <RoomSettings room={room} /> : null}
       <InfoFoot room={room} onClose={onClose} />
       <ActionDialogs room={room} actions={actions} />
     </Modal>

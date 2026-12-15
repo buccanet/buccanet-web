@@ -15,13 +15,15 @@ interface ConfirmDialogProps {
   onConfirm: () => Promise<unknown>;
   /** Closes the dialog: on Cancel, and once the action succeeded. */
   onClose: () => void;
+  /** The action waits for a choice the dialog asks for, such as who takes a role. */
+  disabled?: boolean;
 }
 
 const messageOf = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
 
 /** The app's confirmation: a modal that says what the action does, with Cancel and the action. */
 export const ConfirmDialog = (props: ConfirmDialogProps) => {
-  const { title, children, confirmLabel, variant = 'primary', onConfirm, onClose } = props;
+  const { title, children, confirmLabel, variant = 'primary', onConfirm, onClose, disabled = false } = props;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const confirm = async () => {
@@ -38,7 +40,7 @@ export const ConfirmDialog = (props: ConfirmDialogProps) => {
       {error ? <p role="alert" className="text-label text-danger">{error}</p> : null}
       <div className="flex justify-end gap-2">
         <Button variant="ghost" disabled={busy} onClick={onClose}>{common.cancel}</Button>
-        <Button variant={variant} disabled={busy} onClick={() => void confirm()}>{confirmLabel}</Button>
+        <Button variant={variant} disabled={busy || disabled} onClick={() => void confirm()}>{confirmLabel}</Button>
       </div>
     </Modal>
   );

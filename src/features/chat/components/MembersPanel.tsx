@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
@@ -21,6 +21,8 @@ interface MembersPanelProps {
   room: RoomInfo;
   pending: PendingJoin[];
   me: string;
+  /** Opens a member's profile, or the person's own for its own row. */
+  onOpenMember?: (deviceId: string) => void;
 }
 
 const PendingRow = ({ request }: { request: PendingJoin }) => {
@@ -84,6 +86,9 @@ export const MemberButtons = ({ member, actions }: { member: MemberInfo; actions
     <div className="-ms-2 flex flex-wrap gap-1">
       {canMessage ? <Button {...props} onClick={() => void actions.message()}>{t.message}</Button> : null}
       {canAdd ? <Button {...props} onClick={() => void actions.add()}>{t.addContact}</Button> : null}
+      {actions.canRemoveContact ? (
+        <Button {...props} onClick={() => void actions.removeFromContacts()}>{t.removeContact}</Button>
+      ) : null}
       {canManage ? (
         <Button {...props} onClick={() => void actions.toggleAdmin()}>
           {member.admin ? t.removeAdmin : t.makeAdmin}
@@ -110,8 +115,33 @@ const presenceOf = (activity: Activity | undefined, member: MemberInfo, me: stri
   return activity?.presence ?? 'offline';
 };
 
+interface ProfileOpenerProps {
+  member: MemberInfo;
+  onOpenMember?: (deviceId: string) => void;
+  /** The member's name, which reads as a link; the photo needs no underline. */
+  name?: boolean;
+  children: ReactNode;
+}
+
+/** The member's photo or name, which opens its profile where the list can open one. */
+const ProfileOpener = ({ member, onOpenMember, name = false, children }: ProfileOpenerProps) => (onOpenMember ? (
+  <button
+    type="button" aria-label={t.profileOf(member.name)} onClick={() => onOpenMember(member.deviceId)}
+    className={name ? 'text-start hover:underline' : 'rounded-full transition hover:brightness-110 active:scale-95'}
+  >
+    {children}
+  </button>
+) : children);
+
+interface MemberRowProps {
+  room: RoomInfo;
+  member: MemberInfo;
+  me: string;
+  onOpenMember?: (deviceId: string) => void;
+}
+
 /** One member: its presence, name and role, the step an agent at work names, then what the person can do with it. */
-const MemberRow = ({ room, member, me }: { room: RoomInfo; member: MemberInfo; me: string }) => {
+const MemberRow = ({ room, member, me, onOpenMember }: MemberRowProps) => {
   const state = useBuccanet();
   const actions = useMemberActions(room, member, me);
   const activity = state.activity[room.roomId]?.[member.deviceId];
@@ -119,14 +149,18 @@ const MemberRow = ({ room, member, me }: { room: RoomInfo; member: MemberInfo; m
   return (
     <li className="flex gap-3 py-2">
       <div className="flex h-7.5 shrink-0 items-center gap-3">
-        <PhotoAvatar name={member.name} kind={member.kind} photo={member.photo} size={30} />
+        <ProfileOpener member={member} onOpenMember={onOpenMember}>
+          <PhotoAvatar name={member.name} kind={member.kind} photo={member.photo} size={30} />
+        </ProfileOpener>
         <PresenceDot presence={presence} />
       </div>
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex h-7.5 items-center gap-3">
           <span className={`min-w-0 flex-1 truncate text-label ${member.kind === 'agent' ? 'font-mono' : ''}`}>
-            {member.name}
-            {member.deviceId === me ? <span className="text-muted">{t.youSuffix}</span> : null}
+            <ProfileOpener member={member} onOpenMember={onOpenMember} name>
+              {member.name}
+              {member.deviceId === me ? <span className="text-muted">{t.youSuffix}</span> : null}
+            </ProfileOpener>
           </span>
           {presence === 'working' ? <span className="font-mono text-caption text-agent">{t.working}</span> : null}
           {actions.blocked ? <span className="text-caption text-danger">{t.blocked}</span> : null}
@@ -144,7 +178,7 @@ const MemberRow = ({ room, member, me }: { room: RoomInfo; member: MemberInfo; m
 };
 
 /** The member list with pending requests on top: a side panel on large screens, a sheet on phones. */
-export const MembersList = ({ room, pending, me }: MembersPanelProps) => (
+export const MembersList = ({ room, pending, me, onOpenMember }: MembersPanelProps) => (
   <div className="space-y-5">
     {pending.length > 0 ? (
       <ul className="space-y-2">
@@ -156,7 +190,9 @@ export const MembersList = ({ room, pending, me }: MembersPanelProps) => (
         {roomStrings.members(room.members.length)}
       </h2>
       <ul className="space-y-1">
-        {room.members.map((member) => <MemberRow key={member.deviceId} room={room} member={member} me={me} />)}
+        {room.members.map((member) => (
+          <MemberRow key={member.deviceId} room={room} member={member} me={me} onOpenMember={onOpenMember} />
+        ))}
       </ul>
     </section>
     <p className="text-caption leading-relaxed text-muted">
