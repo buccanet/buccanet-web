@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type RefObject } from 'react';
 
+import { textMaxChars } from '@/sdk/session';
 import type { MemberInfo } from '@/sdk/types';
 
 import { insertMention, mentionCandidates, mentionQuery } from '../utils/mentionQuery';
+import { charCount, pasteWithin } from '../utils/textLimit';
 
 const PICKER_KEYS = ['ArrowUp', 'ArrowDown', 'Enter', 'Tab'];
 
@@ -51,15 +53,38 @@ const useCaretAfter = (field: RefObject<HTMLTextAreaElement | null>, text: strin
 };
 
 /**
+ * The text of a message field within the core's limit, and its caret: typing past the limit changes nothing, and
+ * text put over a selection, such as an emoji or a paste, is cut at it.
+ */
+const useLimitedText = (initial: string, field: RefObject<HTMLTextAreaElement | null>) => {
+  const [text, setText] = useState(initial);
+  const [caret, setCaret] = useState(initial.length);
+  const placeCaret = useCaretAfter(field, text);
+  const change = (value: string, at: number) => {
+    if (charCount(value) <= textMaxChars()) {
+      setText(value);
+      setCaret(at);
+    }
+  };
+  /** Puts text over the selection, cut at the limit; true when it had to be cut. */
+  const insertOver = (added: string, range: { start: number; end: number }): boolean => {
+    const next = pasteWithin(text, added, range, textMaxChars());
+    setText(next.text);
+    setCaret(next.caret);
+    placeCaret(next.caret);
+    return next.cut;
+  };
+  return { text, setText, caret, setCaret, placeCaret, change, insertOver };
+};
+
+/**
  * The text of a message field and the `@` picker over it: the members to name, `@all` for an admin, the one picked,
  * and the keys that move it.
  */
 export const useMentionPicker = (members: MemberInfo[], me: string, initial = '', admin = false) => {
-  const [text, setText] = useState(initial);
-  const [caret, setCaret] = useState(initial.length);
-  const [picked, setPicked] = useState(0);
   const field = useRef<HTMLTextAreaElement>(null);
-  const placeCaret = useCaretAfter(field, text);
+  const { text, setText, caret, setCaret, placeCaret, change, insertOver } = useLimitedText(initial, field);
+  const [picked, setPicked] = useState(0);
   const query = mentionQuery(text, caret);
   const candidates = query ? mentionCandidates(query, members, me, admin) : [];
 
@@ -68,6 +93,9 @@ export const useMentionPicker = (members: MemberInfo[], me: string, initial = ''
       return;
     }
     const next = insertMention(text, caret, query, member);
+    if (charCount(next.text) > textMaxChars()) {
+      return;
+    }
     setText(next.text);
     setCaret(next.caret);
     setPicked(0);
@@ -78,18 +106,15 @@ export const useMentionPicker = (members: MemberInfo[], me: string, initial = ''
   const pickerKey = keysOf({ candidates, picked, setPicked, mention });
 
   const onChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
-    setText(event.target.value);
-    setCaret(event.target.selectionStart);
+    change(event.target.value, event.target.selectionStart);
     setPicked(0);
   };
 
   /** Puts text at the caret, such as an emoji from the panel, and the caret after it. */
   const insert = (added: string) => {
     const at = Math.min(caret, text.length);
-    setText(text.slice(0, at) + added + text.slice(at));
-    setCaret(at + added.length);
-    placeCaret(at + added.length);
+    insertOver(added, { start: at, end: at });
   };
 
-  return { text, setText, field, candidates, picked, mention, insert, pickerKey, onChange, setCaret };
+  return { text, setText, field, candidates, picked, mention, insert, insertOver, pickerKey, onChange, setCaret };
 };

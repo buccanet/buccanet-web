@@ -14,6 +14,8 @@ import { mediaStrings } from '@/features/media/constants/mediaStrings';
 import type { ComposerMedia } from '@/features/media/hooks/useComposerMedia';
 import type { Interruption } from '@/features/media/hooks/useVoiceRecorder';
 import { pickFiles } from '@/features/media/utils/filePicker';
+import { formatCount } from '@/i18n/catalog';
+import { textMaxChars } from '@/sdk/session';
 import type { ChatMessage, MemberInfo } from '@/sdk/types';
 import { useSession } from '@/sdk/useBuccanet';
 
@@ -25,6 +27,7 @@ import { useComposerExtras } from '../hooks/useComposerExtras';
 import { useDraft } from '../hooks/useDraft';
 import { useMentionPicker } from '../hooks/useMentionPicker';
 import { useQueuedSend } from '../hooks/useQueuedSend';
+import { charCount, showsCount } from '../utils/textLimit';
 import { ComposerBanner } from './ComposerBanner';
 import { EmojiGrid } from './conversation/EmojiGrid';
 import { MentionList } from './MentionList';
@@ -120,13 +123,42 @@ const keysOf = (picker: Picker, { leave, send }: { leave: (() => void) | null; s
     }
   };
 
-/** Files pasted in the field go to the preview; pasted text stays the browser's. */
-const pasteFiles = (event: ClipboardEvent, addFiles: (files: File[]) => void) => {
+/**
+ * What a paste in the field does: files go to the preview; text the field has room for stays the browser's paste;
+ * longer text is cut at the limit, and the person is told so.
+ */
+const onPasteIn = (event: ClipboardEvent<HTMLTextAreaElement>, picker: Picker, props: ComposerProps, tell: Tell) => {
   const files = [...event.clipboardData.files];
   if (files.length > 0) {
     event.preventDefault();
-    addFiles(files);
+    props.media.addFiles(files);
+    return;
   }
+  const { selectionStart: start, selectionEnd: end } = event.currentTarget;
+  const pasted = event.clipboardData.getData('text');
+  if (charCount(picker.text) - charCount(picker.text.slice(start, end)) + charCount(pasted) <= textMaxChars()) {
+    return;
+  }
+  event.preventDefault();
+  if (picker.insertOver(pasted, { start, end })) {
+    tell(conversationStrings.textCut(formatCount(textMaxChars())));
+  }
+};
+
+type Tell = (notice: string) => void;
+
+/** The count of a text near its limit, such as `15,620 / 16,000`; nothing before the last few hundred characters. */
+const LimitCount = ({ text }: { text: string }) => {
+  const count = charCount(text);
+  const max = textMaxChars();
+  if (!showsCount(count, max)) {
+    return null;
+  }
+  return (
+    <span aria-live="polite" className="shrink-0 self-end pb-3.5 text-caption tabular-nums text-muted">
+      {conversationStrings.textCount(formatCount(count), formatCount(max))}
+    </span>
+  );
 };
 
 const SendButton = ({ editing, disabled }: { editing: boolean; disabled: boolean }) => (
@@ -165,7 +197,7 @@ interface FieldProps {
 
 const Field = ({ picker, props, onKeyDown }: FieldProps) => {
   const session = useSession();
-  const { roomId, placeholder, media } = props;
+  const { roomId, placeholder } = props;
   return (
     <textarea
       ref={picker.field} aria-label={conversationStrings.field} rows={1} value={picker.text}
@@ -175,7 +207,7 @@ const Field = ({ picker, props, onKeyDown }: FieldProps) => {
         void setTyping(session, roomId, event.target.value.trim() !== '');
       }}
       onSelect={(event) => picker.setCaret(event.currentTarget.selectionStart)}
-      onPaste={(event) => pasteFiles(event, media.addFiles)}
+      onPaste={(event) => onPasteIn(event, picker, props, session.showNotice)}
     />
   );
 };
@@ -215,6 +247,7 @@ const ComposerRow = ({ props, picker, send, emoji, extras }: ComposerRowProps) =
       {phase === 'idle'
         ? <Field picker={picker} props={props} onKeyDown={keysOf(picker, { leave: mode ? end : null, send })} />
         : <RecordingBar recorder={media.recorder} onSend={sendVoice} />}
+      <LimitCount text={picker.text} />
       {typed ? <SendButton editing={mode?.kind === 'edit'} disabled={!picker.text.trim()} /> : null}
       {!typed && (phase === 'idle' || phase === 'recording')
         ? <MicButton recorder={media.recorder} onSend={sendVoice} />

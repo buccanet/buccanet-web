@@ -4,6 +4,8 @@ import { defineStrings, formatCount, formatList, plural } from '@/i18n/catalog';
 export const conversationStrings = defineStrings({
   en: {
     label: 'Messages',
+    textCount: (count: string, max: string) => `${count} / ${max}`,
+    textCut: (max: string) => `Text cut at ${max} characters`,
     unsentLeft: (title: string | null, count: number) =>
       `You’re no longer in ${title ?? 'this room'}. ${formatCount(count)} `
       + `${plural(count, { one: 'message wasn’t sent', other: 'messages weren’t sent' })}.`,
@@ -51,6 +53,8 @@ export const conversationStrings = defineStrings({
   },
   fr: {
     label: 'Messages',
+    textCount: (count: string, max: string) => `${count} / ${max}`,
+    textCut: (max: string) => `Texte coupé à ${max} caractères`,
     unsentLeft: (title: string | null, count: number) =>
       `Vous n’êtes plus dans ${title ? `« ${title} »` : 'ce salon'}. ${formatCount(count)} `
       + `${plural(count, { one: 'message n’a pas été envoyé', other: 'messages n’ont pas été envoyés' })}.`,

@@ -20,7 +20,7 @@ import type {
 } from './types';
 
 export {
-  agentJoinCommand, agentPrompt, agentSilent, agentWakes, attachmentMaxBytes, checkSecret, inviteMessage,
+  agentJoinCommand, agentPrompt, agentSilent, agentWakes, attachmentMaxBytes, checkSecret, inviteMessage, textMaxChars,
 } from './pkg/buccanet.js';
 export type { Me, SessionOptions, SessionStatus, Snapshot } from './snapshot';
 
