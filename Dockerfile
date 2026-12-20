@@ -1,3 +1,5 @@
+# syntax = docker/dockerfile:1
+#
 # The hosted Buccanet: the relay and the web app it serves from the same origin, built from the
 # vendor/buccanet (core) and vendor/buccanet-relay submodules. Both submodules point at the same
 # core commit as the relay's own vendor/buccanet, so the relay is built against this repository's
@@ -38,7 +40,12 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
 COPY --from=sdk /out/pkg ./src/sdk/pkg
-RUN python3 vendor/buccanet/design/logo/build-icons.py web . && npx vite build
+# The account's ~/buccanet/.env is mounted as .env.production.local for this step alone, when vps-automation's
+# apps/buccanet.conf passes it as the app_env build secret (BUILD_ENV_SECRET=app_env). Vite writes its VITE_ values,
+# such as the public site key VITE_TENSORPASS_SITE_KEY, into the bundle, and none of the file reaches a layer. A build
+# without the secret builds the app with no site key.
+RUN --mount=type=secret,id=app_env,target=/src/.env.production.local \
+    python3 vendor/buccanet/design/logo/build-icons.py web . && npx vite build
 
 FROM debian:trixie-slim
 # Distribution security fixes reach trixie-security before the debian image is rebuilt with them.
