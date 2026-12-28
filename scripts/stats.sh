@@ -13,15 +13,15 @@
 set -euo pipefail
 
 readonly APP_NAME='buccanet'
-# More lines than the machine writes in an hour.
-readonly LINES_READ=5000
+# The most hangar gives, and more than the machine writes in an hour.
+readonly LINES_READ=1000
 
 figures="$(hangar logs --app "${APP_NAME}" --lines "${LINES_READ}" | grep -F ' {"devices":{"registered":' | tail -n 1)" ||
   { echo 'the log holds no figures of the last hour' >&2; exit 1; }
 
 printf 'Read at %s\n\n' "${figures%% *}"
 jq -r '
-  def line($label; $value): "  \($label + " " * (34 - ($label | length)))\($value)";
+  def line($label; $value): "  \($label + " " * (36 - ($label | length)))\($value)";
   (now / 86400 | floor) as $today
   | "Devices",
     line("registered"; .devices.registered),
