@@ -1,0 +1,22 @@
+# buccanet.laboetie.io, the first address of the relay, on the old server: CLI profiles and app identities store that
+# origin, so it keeps answering. The relay itself is app.buccanet.com on Hangar (rise), and each request goes there.
+# Published by root with vps-automation's publish-site.sh into /etc/caddy/conf.d/buccanet.caddy, imported from
+# /etc/caddy/Caddyfile.
+#
+# The relay then sees this server's address for whoever comes by this name, and counts its limits for them together.
+#
+# The live stream (/api/v2/stream) is Server Sent Events: each event leaves as soon as it arrives.
+buccanet.laboetie.io {
+	# The access log keeps each request's address and route for CrowdSec, with no room id, invite token or
+	# request header: the relay learns no member list, so neither does its log (vps-automation, edge.caddy.tmpl).
+	import edge_watch_private
+	import edge_cloudflare_only
+	# The relay refuses bodies above 256 KB itself (an approval carries a Welcome).
+	import edge_body_limit 512KB
+	reverse_proxy https://app.buccanet.com {
+		header_up Host {upstream_hostport}
+		header_up -X-Real-IP
+		header_up -CF-*
+		flush_interval -1
+	}
+}

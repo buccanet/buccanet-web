@@ -1,30 +1,35 @@
 #!/usr/bin/env bash
 #
-# Deploy Buccanet (https://app.buccanet.com): the relay and the web app it serves.
+# Deploy the hosted Buccanet (https://app.buccanet.com) on Hangar: the relay and the web app it serves.
 #
-# The VPS deploys what is pushed. Its buccanet account fetches main from GitHub with the
-# vendor/buccanet and vendor/buccanet-relay submodules, builds the image and starts it,
-# restoring the previous release if the health check fails (vps-automation,
-# containers/deploy-app.sh). This script only asks it to, so a deploy needs nothing from the
-# machine it is run on. On the VPS itself, the quoted command below does the same.
+# What runs is always a commit of origin/main with the submodules it names: the script refuses a tree with changes or
+# another commit, builds the WebAssembly the image holds, then `hangar deploy` sends this folder (hangar.toml). The
+# relay stops for some fifteen seconds while its machine is replaced, and its clients connect again by themselves.
+# Hangar puts the previous release back when the new one fails its check.
 
 set -euo pipefail
 
-readonly REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-readonly APP_NAME='buccanet'
-readonly APP_USER='buccanet'
-readonly SSH_HOST="${VPS_AUTOMATION_VPS_HOST:-vps}"
-readonly DEPLOY_APP='/opt/vps-automation/containers/deploy-app.sh'
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+readonly REPO_ROOT
+# The builder of rise and its certificate, for docker buildx.
+readonly BUILDER_CONFIG="${HANGAR_BUILDER_CONFIG:-${HOME}/.config/fleet/builder}"
 
-# A commit that is not pushed is not deployed, so say which one will be.
-report_pushed_commit() {
-  local pushed
-  pushed="$(git -C "${REPO_ROOT}" ls-remote origin refs/heads/main | cut -c1-7)"
-  printf 'Deploying %s at origin/main %s\n' "${APP_NAME}" "${pushed}"
-  if [[ "$(git -C "${REPO_ROOT}" rev-parse --short=7 HEAD)" != "${pushed}" ]]; then
-    printf 'Note: the local HEAD is a different commit and is not what gets deployed.\n' >&2
-  fi
+fail() {
+  printf 'deploy stopped: %s\n' "$1" >&2
+  exit 1
 }
 
-report_pushed_commit
-ssh "${SSH_HOST}" "su - ${APP_USER} -c '${DEPLOY_APP} ${APP_NAME}'"
+require_pushed_clean_tree() {
+  git fetch --quiet origin main
+  git submodule update --init --quiet
+  [[ -z "$(git status --porcelain --untracked-files=no)" ]] || fail 'the working tree has uncommitted changes'
+  [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || fail 'HEAD is not origin/main'
+}
+
+cd "${REPO_ROOT}"
+require_pushed_clean_tree
+npm ci --no-audit --no-fund
+npm run sdk
+npm run lint
+# .env.production is committed and holds public settings alone.
+DOCKER_CONFIG="${BUILDER_CONFIG}" hangar deploy --send .env.production
