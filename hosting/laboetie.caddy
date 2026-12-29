@@ -18,5 +18,10 @@ buccanet.laboetie.io {
 		header_up -X-Real-IP
 		header_up -CF-*
 		flush_interval -1
+		# From the address rise's CrowdSec knows as this server's own. Over IPv6 a scan passed on here banned every visitor
+		# who comes this way, on 29 December 2026. rise still refuses each attack by itself.
+		transport http {
+			local_address 31.97.47.39
+		}
 	}
 }
